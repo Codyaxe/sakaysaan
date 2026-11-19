@@ -1,0 +1,69 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../domain/models/data_models.dart';
+import '../../domain/repositories/transit_repository.dart';
+import '../../domain/services/assistant_service.dart';
+import '../../domain/services/distance_service.dart';
+import '../../domain/services/fare_calculator.dart';
+import '../../domain/services/notification_service.dart';
+
+class ThemeModeNotifier extends Notifier<ThemeMode> {
+  @override
+  ThemeMode build() => ThemeMode.system;
+
+  void setThemeMode(ThemeMode mode) {
+    state = mode;
+  }
+}
+
+final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(
+  ThemeModeNotifier.new,
+);
+
+class SelectedTabNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void setTab(int index) {
+    state = index;
+  }
+}
+
+final selectedTabProvider = NotifierProvider<SelectedTabNotifier, int>(
+  SelectedTabNotifier.new,
+);
+
+final transitRepositoryProvider = Provider<TransitRepository>((ref) {
+  throw UnimplementedError(
+    'transitRepositoryProvider must be overridden at app startup.',
+  );
+});
+
+final distanceServiceProvider = Provider<DistanceService>(
+  (ref) => const HaversineDistanceService(),
+);
+
+final fareCalculatorProvider = Provider<FareCalculator>(
+  (ref) => const FareCalculator(),
+);
+
+final assistantServiceProvider = Provider<AssistantService>(
+  (ref) => const StubAssistantService(),
+);
+
+final notificationServiceProvider = Provider<NotificationService>(
+  (ref) => StubNotificationService(),
+);
+
+final metaProvider = FutureProvider<DataMeta?>((ref) {
+  return ref.watch(transitRepositoryProvider).getMeta();
+});
+
+final placesProvider = FutureProvider<List<Place>>((ref) {
+  return ref.watch(transitRepositoryProvider).getPlaces();
+});
+
+final dataStatusProvider = FutureProvider<DataStatusSummary>((ref) {
+  return ref.watch(transitRepositoryProvider).getDataStatusSummary();
+});

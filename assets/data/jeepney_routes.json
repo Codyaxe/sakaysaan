@@ -1,0 +1,24 @@
+[
+  {
+    "id": "sample_route_1",
+    "code": "SAMPLE-01",
+    "name": "Sample Route A to B",
+    "origin": "Sample Place A",
+    "destination": "Sample Place B",
+    "notes": "Sample placeholder route for testing only.",
+    "source": "sample",
+    "last_verified": "2026-01-01",
+    "is_sample": true
+  },
+  {
+    "id": "sample_route_2",
+    "code": "SAMPLE-02",
+    "name": "Sample Route Without Stops",
+    "origin": "Sample Place B",
+    "destination": "Sample Place C (No Coordinates)",
+    "notes": null,
+    "source": "sample",
+    "last_verified": "2026-01-01",
+    "is_sample": true
+  }
+]

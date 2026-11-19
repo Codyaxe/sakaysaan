@@ -1,0 +1,15 @@
+[
+  {
+    "id": "sample_fare_rule_1",
+    "mode": "jeepney",
+    "fare_type": "distance_based",
+    "base_fare": 10.0,
+    "base_distance_km": 2.0,
+    "per_additional_km": 1.0,
+    "discount_pct": 10.0,
+    "effective_date": "2026-01-01",
+    "source": "sample",
+    "last_verified": "2026-01-01",
+    "is_sample": true
+  }
+]

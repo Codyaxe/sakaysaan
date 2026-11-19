@@ -1,0 +1,191 @@
+import 'dart:io';
+
+import 'package:sqflite/sqflite.dart';
+
+class AppDatabase {
+  AppDatabase._();
+
+  static const String databaseName = 'sakaysaan.db';
+  static const int databaseVersion = 1;
+
+  static Database? _instance;
+
+  static Future<Database> open() async {
+    if (_instance != null && _instance!.isOpen) {
+      return _instance!;
+    }
+
+    final databasesPath = await getDatabasesPath();
+    final dbPath = '$databasesPath${Platform.pathSeparator}$databaseName';
+
+    _instance = await openDatabase(
+      dbPath,
+      version: databaseVersion,
+      onConfigure: (db) async {
+        await db.execute('PRAGMA foreign_keys = ON;');
+      },
+      onCreate: (db, version) async {
+        await createSchema(db);
+      },
+    );
+    return _instance!;
+  }
+
+  static Future<void> createSchema(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE app_meta (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        data_version TEXT NOT NULL,
+        min_lat REAL NOT NULL,
+        max_lat REAL NOT NULL,
+        min_lng REAL NOT NULL,
+        max_lng REAL NOT NULL,
+        source TEXT,
+        last_verified TEXT,
+        is_sample INTEGER NOT NULL DEFAULT 0
+      );
+    ''');
+
+    await db.execute('''
+      CREATE TABLE places (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        category TEXT,
+        latitude REAL,
+        longitude REAL,
+        source TEXT NOT NULL,
+        last_verified TEXT NOT NULL,
+        is_sample INTEGER NOT NULL DEFAULT 0
+      );
+    ''');
+
+    await db.execute('''
+      CREATE TABLE jeepney_routes (
+        id TEXT PRIMARY KEY,
+        code TEXT NOT NULL,
+        name TEXT NOT NULL,
+        origin TEXT NOT NULL,
+        destination TEXT NOT NULL,
+        notes TEXT,
+        source TEXT NOT NULL,
+        last_verified TEXT NOT NULL,
+        is_sample INTEGER NOT NULL DEFAULT 0
+      );
+    ''');
+
+    await db.execute('''
+      CREATE TABLE route_stops (
+        id TEXT PRIMARY KEY,
+        route_id TEXT NOT NULL,
+        stop_order INTEGER NOT NULL,
+        stop_name TEXT NOT NULL,
+        latitude REAL,
+        longitude REAL,
+        source TEXT,
+        last_verified TEXT,
+        is_sample INTEGER NOT NULL DEFAULT 0,
+        FOREIGN KEY (route_id) REFERENCES jeepney_routes(id) ON DELETE CASCADE
+      );
+    ''');
+
+    await db.execute('''
+      CREATE TABLE tricycle_zones (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        description TEXT,
+        boundary_notes TEXT,
+        source TEXT NOT NULL,
+        last_verified TEXT NOT NULL,
+        is_sample INTEGER NOT NULL DEFAULT 0
+      );
+    ''');
+
+    await db.execute('''
+      CREATE TABLE tricycle_zone_places (
+        id TEXT PRIMARY KEY,
+        zone_id TEXT NOT NULL,
+        place_id TEXT NOT NULL,
+        source TEXT,
+        last_verified TEXT,
+        is_sample INTEGER NOT NULL DEFAULT 0,
+        FOREIGN KEY (zone_id) REFERENCES tricycle_zones(id) ON DELETE CASCADE,
+        FOREIGN KEY (place_id) REFERENCES places(id) ON DELETE CASCADE
+      );
+    ''');
+
+    await db.execute('''
+      CREATE TABLE fare_rules (
+        id TEXT PRIMARY KEY,
+        mode TEXT NOT NULL,
+        fare_type TEXT NOT NULL,
+        base_fare REAL NOT NULL,
+        base_distance_km REAL,
+        per_additional_km REAL,
+        discount_pct REAL,
+        effective_date TEXT NOT NULL,
+        source TEXT NOT NULL,
+        last_verified TEXT NOT NULL,
+        is_sample INTEGER NOT NULL DEFAULT 0
+      );
+    ''');
+
+    await db.execute('''
+      CREATE TABLE fixed_fares (
+        id TEXT PRIMARY KEY,
+        mode TEXT NOT NULL,
+        origin_place_id TEXT NOT NULL,
+        destination_place_id TEXT NOT NULL,
+        fare REAL NOT NULL,
+        source TEXT NOT NULL,
+        last_verified TEXT NOT NULL,
+        is_sample INTEGER NOT NULL DEFAULT 0,
+        FOREIGN KEY (origin_place_id) REFERENCES places(id) ON DELETE CASCADE,
+        FOREIGN KEY (destination_place_id) REFERENCES places(id) ON DELETE CASCADE
+      );
+    ''');
+
+    await db.execute('''
+      CREATE TABLE fare_history (
+        id TEXT PRIMARY KEY,
+        mode TEXT NOT NULL,
+        old_fare REAL,
+        new_fare REAL,
+        effective_date TEXT NOT NULL,
+        announcement_text TEXT NOT NULL,
+        source TEXT NOT NULL,
+        last_verified TEXT,
+        is_sample INTEGER NOT NULL DEFAULT 0
+      );
+    ''');
+
+    await db.execute('''
+      CREATE TABLE travel_time_rules (
+        id TEXT PRIMARY KEY,
+        mode TEXT NOT NULL,
+        avg_speed_kmh REAL NOT NULL,
+        notes TEXT,
+        source TEXT NOT NULL,
+        last_verified TEXT NOT NULL,
+        is_sample INTEGER NOT NULL DEFAULT 0
+      );
+    ''');
+
+    await db.execute(
+      'CREATE INDEX idx_route_stops_route_order ON route_stops(route_id, stop_order);',
+    );
+    await db.execute(
+      'CREATE INDEX idx_tzp_zone ON tricycle_zone_places(zone_id);',
+    );
+    await db.execute(
+      'CREATE INDEX idx_fixed_fares_lookup ON fixed_fares(mode, origin_place_id, destination_place_id);',
+    );
+    await db.execute(
+      'CREATE INDEX idx_fare_history_date ON fare_history(effective_date DESC);',
+    );
+  }
+
+  static Future<void> close() async {
+    await _instance?.close();
+    _instance = null;
+  }
+}

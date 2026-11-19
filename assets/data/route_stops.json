@@ -1,0 +1,24 @@
+[
+  {
+    "id": "sample_stop_1",
+    "route_id": "sample_route_1",
+    "stop_order": 1,
+    "stop_name": "Sample Stop 1",
+    "latitude": 0.1,
+    "longitude": 0.1,
+    "source": "sample",
+    "last_verified": "2026-01-01",
+    "is_sample": true
+  },
+  {
+    "id": "sample_stop_2",
+    "route_id": "sample_route_1",
+    "stop_order": 2,
+    "stop_name": "Sample Stop 2",
+    "latitude": 0.14,
+    "longitude": 0.14,
+    "source": "sample",
+    "last_verified": "2026-01-01",
+    "is_sample": true
+  }
+]

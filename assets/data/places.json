@@ -1,0 +1,32 @@
+[
+  {
+    "id": "sample_place_a",
+    "name": "Sample Place A",
+    "category": "sample_landmark",
+    "latitude": 0.1,
+    "longitude": 0.1,
+    "source": "sample",
+    "last_verified": "2026-01-01",
+    "is_sample": true
+  },
+  {
+    "id": "sample_place_b",
+    "name": "Sample Place B",
+    "category": "sample_terminal",
+    "latitude": 0.14,
+    "longitude": 0.14,
+    "source": "sample",
+    "last_verified": "2026-01-01",
+    "is_sample": true
+  },
+  {
+    "id": "sample_place_c",
+    "name": "Sample Place C (No Coordinates)",
+    "category": null,
+    "latitude": null,
+    "longitude": null,
+    "source": "sample",
+    "last_verified": "2026-01-01",
+    "is_sample": true
+  }
+]

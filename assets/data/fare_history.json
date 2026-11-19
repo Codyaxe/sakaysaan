@@ -1,0 +1,24 @@
+[
+  {
+    "id": "sample_history_1",
+    "mode": "jeepney",
+    "old_fare": 9.0,
+    "new_fare": 10.0,
+    "effective_date": "2026-01-01",
+    "announcement_text": "Sample placeholder fare notice (older).",
+    "source": "sample",
+    "last_verified": "2026-01-01",
+    "is_sample": true
+  },
+  {
+    "id": "sample_history_2",
+    "mode": "tricycle",
+    "old_fare": null,
+    "new_fare": 25.0,
+    "effective_date": "2026-01-15",
+    "announcement_text": "Sample placeholder fare notice (newer).",
+    "source": "sample",
+    "last_verified": "2026-01-15",
+    "is_sample": true
+  }
+]
