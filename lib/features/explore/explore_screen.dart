@@ -202,7 +202,18 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
 
   void _fitCameraToEntireTrip(ExploreUiState uiState) {
     final List<LatLng> points;
-    if (uiState.sheetMode == ExploreSheetMode.navigationPreview &&
+    if (uiState.isNavigating &&
+        uiState.activeNavigation != null &&
+        uiState.activeNavigation!.legs.isNotEmpty) {
+      final nav = uiState.activeNavigation!;
+      points = <LatLng>[
+        nav.originCoordinate,
+        for (final leg in nav.legs) ...[
+          leg.coordinate,
+          ...leg.routeCoordinates,
+        ],
+      ];
+    } else if (uiState.sheetMode == ExploreSheetMode.navigationPreview &&
         uiState.routeCoordinates.length >= 2) {
       points = uiState.routeCoordinates;
     } else if (uiState.createdStops.isNotEmpty) {
@@ -596,9 +607,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
 
     ref.listen<ExploreUiState>(exploreUiProvider, (prev, next) {
       final nav = next.activeNavigation;
+      final prevNav = prev?.activeNavigation;
       if (nav != null && !nav.isShowingSummary && nav.isCameraFollowing) {
         final target = next.userCoordinate ?? nav.originCoordinate;
-        final prevNav = prev?.activeNavigation;
         final startedFollowing = prevNav == null || !prevNav.isCameraFollowing;
         final moved = prev?.userCoordinate != next.userCoordinate;
         final rotated = prevNav?.headingDegrees != nav.headingDegrees;
@@ -610,11 +621,16 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             } catch (_) {}
           });
         }
-      } else if (prev?.isNavigating == true && !next.isNavigating) {
+      } else if ((prevNav != null &&
+              !prevNav.isShowingSummary &&
+              nav != null &&
+              nav.isShowingSummary) ||
+          (prev?.isNavigating == true && !next.isNavigating)) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           try {
             _mapController.rotate(0.0);
+            _fitCameraToEntireTrip(next);
           } catch (_) {}
         });
       }
@@ -680,14 +696,25 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final dimmedLegPolylines = <Polyline>[];
     final normalLegPolylines = <Polyline>[];
     final highlightedLegPolylines = <Polyline>[];
-    final activeLegs = uiState.isNavigating && uiState.activeNavigation != null
-        ? uiState.activeNavigation!.legs
+    final navState = uiState.activeNavigation;
+    final activeLegs = uiState.isNavigating && navState != null
+        ? navState.legs
         : uiState.createdStops;
     for (var i = 0; i < activeLegs.length; i++) {
       final pts = uiState.isNavigating
           ? activeLegs[i].routeCoordinates
           : uiState.displayPolylineForLeg(i);
       if (pts.length < 2) continue;
+      final isNavLegActive =
+          uiState.isNavigating &&
+          navState != null &&
+          !navState.isShowingSummary &&
+          !navState.isCompleted;
+      final isUpcomingNavLeg =
+          isNavLegActive && i > navState.currentLegIndex;
+      final isCompletedNavLeg =
+          isNavLegActive && i < navState.currentLegIndex;
+
       final isHighlighted =
           uiState.selectionKind == TripSelectionKind.entireRoute ||
           (uiState.selectionKind == TripSelectionKind.leg &&
@@ -695,29 +722,45 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
           (uiState.selectionKind == TripSelectionKind.stop &&
               uiState.selectedStopId == activeLegs[i].id) ||
           (uiState.isNavigating &&
-              !uiState.activeNavigation!.isCompleted &&
-              uiState.activeNavigation!.currentLegIndex == i);
+              navState != null &&
+              (navState.isShowingSummary || navState.currentLegIndex == i));
       final isDimmed =
           (uiState.selectionKind == TripSelectionKind.leg &&
               uiState.selectedLegIndex != i) ||
-          (uiState.isNavigating &&
-              !uiState.activeNavigation!.isCompleted &&
-              uiState.activeNavigation!.currentLegIndex != i);
+          isUpcomingNavLeg ||
+          isCompletedNavLeg;
 
       final isWalk = activeLegs[i].mode == ExploreOptionMode.walk;
+      final Color lineColor;
+      if (isUpcomingNavLeg) {
+        lineColor = const Color(0xFF757575);
+      } else if (isCompletedNavLeg) {
+        lineColor = const Color(0xFFA5ADBA);
+      } else if (isHighlighted) {
+        lineColor = AppColors.primary;
+      } else if (isDimmed) {
+        lineColor = AppColors.accent.withAlpha(90);
+      } else {
+        lineColor = AppColors.accent;
+      }
+
       final polyline = Polyline(
         points: pts,
         strokeWidth: isHighlighted
             ? 6.5
-            : (isDimmed ? 3.5 : (isWalk ? 5.5 : 4.5)),
+            : ((isUpcomingNavLeg || isCompletedNavLeg)
+                  ? 5.0
+                  : (isDimmed ? 3.5 : (isWalk ? 5.5 : 4.5))),
         pattern: isWalk
             ? const StrokePattern.dotted(spacingFactor: 2.0)
             : const StrokePattern.solid(),
-        color: isHighlighted
-            ? AppColors.primary
-            : (isDimmed ? AppColors.accent.withAlpha(90) : AppColors.accent),
-        borderStrokeWidth: isDimmed ? 1.0 : (isWalk ? 1.5 : 2.0),
-        borderColor: isDimmed ? Colors.white.withAlpha(140) : Colors.white,
+        color: lineColor,
+        borderStrokeWidth: isUpcomingNavLeg
+            ? 1.5
+            : (isDimmed ? 1.0 : (isWalk ? 1.5 : 2.0)),
+        borderColor: (isDimmed && !isUpcomingNavLeg)
+            ? Colors.white.withAlpha(140)
+            : Colors.white,
       );
       if (isHighlighted) {
         highlightedLegPolylines.add(polyline);
@@ -993,16 +1036,21 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                           ),
                         );
                       }(),
-                    if (uiState.isNavigating &&
-                        uiState.createdStops.isEmpty &&
-                        uiState.activeNavigation != null)
-                      for (final navLeg in uiState.activeNavigation!.legs)
+                    if (uiState.isNavigating && uiState.activeNavigation != null)
+                      for (
+                        var i = uiState.createdStops.length;
+                        i < uiState.activeNavigation!.legs.length;
+                        i++
+                      )
                         Marker(
-                          point: navLeg.coordinate,
+                          point: uiState.activeNavigation!.legs[i].coordinate,
                           width: 150,
                           height: 66,
                           alignment: Alignment.topCenter,
-                          child: _DroppedMapPinMarker(label: navLeg.place.name),
+                          child: _DroppedMapPinMarker(
+                            label:
+                                uiState.activeNavigation!.legs[i].place.name,
+                          ),
                         ),
                     if (uiState.droppedPinCoordinate != null)
                       Marker(

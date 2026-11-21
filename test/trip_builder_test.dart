@@ -672,6 +672,13 @@ void main() {
       expect(find.byKey(const ValueKey('nav_speed_badge')), findsOneWidget);
       expect(find.byKey(const ValueKey('nav_fare_badge')), findsOneWidget);
 
+      // Next-in-line path renders in grey instead of disappearing
+      final polyLayer = tester.widget<PolylineLayer>(find.byType(PolylineLayer));
+      expect(
+        polyLayer.polylines.any((p) => p.color == const Color(0xFF757575)),
+        isTrue,
+      );
+
       // Switch to Bookmarks tab mid-navigation & verify saved routes appear under Routes filter
       await tester.tap(find.text('Bookmarks'));
       await tester.pumpAndSettle();
@@ -726,8 +733,16 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('navigation_summary_done_btn')));
       await tester.pumpAndSettle();
       expect(container.read(exploreUiProvider).isNavigating, isFalse);
-      // Search bar returns after navigation summary is dismissed
+      // Search bar returns and all trip stops remain visible on the map
       expect(find.text('Where do you want to go?'), findsOneWidget);
+      expect(
+        find.byKey(ValueKey('trip_stop_marker_${stops[0].id}')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(ValueKey('trip_stop_marker_${stops[1].id}')),
+        findsOneWidget,
+      );
 
       // Clear trip, reload saved route from Bookmarks -> editable again!
       await tester.tap(find.text('Clear trip'));

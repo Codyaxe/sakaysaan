@@ -2433,6 +2433,9 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
       clearSelectedStopId: true,
       clearSelectedLegIndex: true,
       clearRouteStatusMessage: true,
+      tripCameraFitTrigger: hasTripStops
+          ? state.tripCameraFitTrigger + 1
+          : state.tripCameraFitTrigger,
     );
   }
 
