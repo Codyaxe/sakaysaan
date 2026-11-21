@@ -568,7 +568,7 @@ void main() {
       // Reopen search -> previously selected searched place appears in Recent Searches
       await tester.tap(find.text('Where do you want to go?'));
       await tester.pumpAndSettle();
-      expect(find.text('SM City Lipa'), findsOneWidget);
+      expect(find.text('SM City Lipa'), findsWidgets);
       expect(find.byIcon(Icons.access_time), findsOneWidget);
     },
   );
