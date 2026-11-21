@@ -9,6 +9,7 @@ import '../../domain/models/data_models.dart';
 import '../../domain/services/distance_service.dart';
 import '../../domain/services/fare_calculator.dart';
 import '../../domain/services/location_service.dart';
+import '../../domain/services/trip_planner_service.dart';
 
 enum ExploreSheetMode {
   none,
@@ -1750,8 +1751,6 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
 
   void loadSavedTrip(SavedTrip trip) {
     if (state.isNavigating) return;
-    _tripMutationSeq++;
-    _routeRequestCounter++;
 
     final originCoord = LatLng(trip.originLatitude, trip.originLongitude);
     final originPlace = Place(
@@ -1815,10 +1814,78 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
       );
     }
 
+    _applyLoadedTrip(
+      originCoord: originCoord,
+      originPlace: originPlace,
+      stops: restoredStops,
+    );
+  }
+
+  /// Puts a chosen [TripPlanOption] from the AI assistant's `plan_trip` tool
+  /// into the map trip builder so the user can edit, save, and navigate.
+  void loadPlannedTrip(TripPlanOption option) {
+    if (state.isNavigating || option.legs.isEmpty) return;
+
+    final originCoord = option.origin;
+    final originPlace = Place(
+      id: 'planned_origin_${option.optionId}',
+      name: option.originName,
+      category: 'Trip Origin',
+      latitude: originCoord.latitude,
+      longitude: originCoord.longitude,
+      source: 'AI Trip Planner',
+      lastVerified: '2026-01-01',
+      isSample: option.legs.any((l) => l.isSample),
+    );
+
+    final stops = <CreatedLegStop>[];
+    for (var i = 0; i < option.legs.length; i++) {
+      final leg = option.legs[i];
+      final mode = ExploreOptionMode.fromValue(leg.mode.value);
+      stops.add(
+        CreatedLegStop(
+          id: 'stop_${++_stopIdSeq}',
+          place: Place(
+            id: 'planned_stop_${option.optionId}_$i',
+            name: leg.toName,
+            category: leg.tricycleZoneName ?? leg.jeepneyRoute?.name,
+            latitude: leg.to.latitude,
+            longitude: leg.to.longitude,
+            source: leg.source ?? 'AI Trip Planner',
+            lastVerified: leg.lastVerified ?? '2026-01-01',
+            isSample: leg.isSample,
+          ),
+          coordinate: leg.to,
+          mode: mode,
+          jeepneyRoute: leg.jeepneyRoute,
+          routeCoordinates: leg.polyline.length >= 2
+              ? leg.polyline
+              : [leg.from, leg.to],
+          distanceKm: leg.distanceKm,
+          durationMinutes: leg.durationMinutes,
+          isFallbackEstimate: leg.isEstimate,
+        ),
+      );
+    }
+
+    _applyLoadedTrip(
+      originCoord: originCoord,
+      originPlace: originPlace,
+      stops: stops,
+    );
+  }
+
+  void _applyLoadedTrip({
+    required LatLng originCoord,
+    required Place originPlace,
+    required List<CreatedLegStop> stops,
+  }) {
+    _tripMutationSeq++;
+    _routeRequestCounter++;
     state = state.copyWith(
       tripOriginCoordinate: originCoord,
       tripOriginPlace: originPlace,
-      createdStops: restoredStops,
+      createdStops: stops,
       clearUndoSnapshot: true,
       clearDragState: true,
       clearDroppedPin: true,
@@ -1826,12 +1893,12 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
       clearPendingMetrics: true,
       clearActiveNavigation: true,
       isEditingSelectedItem: false,
-      selectionKind: restoredStops.isNotEmpty
+      selectionKind: stops.isNotEmpty
           ? TripSelectionKind.entireRoute
           : TripSelectionKind.none,
       clearSelectedStopId: true,
       clearSelectedLegIndex: true,
-      sheetMode: restoredStops.isNotEmpty
+      sheetMode: stops.isNotEmpty
           ? ExploreSheetMode.entireRoute
           : ExploreSheetMode.none,
       tripCameraFitTrigger: state.tripCameraFitTrigger + 1,

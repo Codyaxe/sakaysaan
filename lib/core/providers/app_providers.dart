@@ -10,6 +10,7 @@ import '../../domain/services/distance_service.dart';
 import '../../domain/services/fare_calculator.dart';
 import '../../domain/services/location_service.dart';
 import '../../domain/services/notification_service.dart';
+import '../../domain/services/trip_planner_service.dart';
 
 class ThemeModeNotifier extends Notifier<ThemeMode> {
   @override
@@ -86,6 +87,14 @@ final locationServiceProvider = Provider<LocationService>(
 final fareCalculatorProvider = Provider<FareCalculator>(
   (ref) => const FareCalculator(),
 );
+
+final tripPlannerServiceProvider = Provider<TripPlannerService>((ref) {
+  return DefaultTripPlannerService(
+    repository: ref.watch(transitRepositoryProvider),
+    roadRouteService: ref.watch(roadRouteServiceProvider),
+    fareCalculator: ref.watch(fareCalculatorProvider),
+  );
+});
 
 final assistantServiceProvider = Provider<AssistantService>(
   (ref) => const StubAssistantService(),

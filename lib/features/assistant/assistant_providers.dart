@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers/app_providers.dart';
 import '../../domain/services/assistant_service.dart';
+import '../../domain/services/assistant_tools.dart';
+import '../explore/explore_providers.dart';
 
 class AssistantChatState {
   const AssistantChatState({
@@ -80,3 +82,16 @@ final assistantChatProvider =
     NotifierProvider<AssistantChatNotifier, AssistantChatState>(
   AssistantChatNotifier.new,
 );
+
+final assistantToolboxProvider = Provider<AssistantToolbox>((ref) {
+  return AssistantToolbox(
+    repository: ref.watch(transitRepositoryProvider),
+    geocodingService: ref.watch(geocodingServiceProvider),
+    tripPlannerService: ref.watch(tripPlannerServiceProvider),
+    readPassengerType: () => ref.read(passengerTypeProvider),
+    onLoadTripOnMap: (option) {
+      ref.read(exploreUiProvider.notifier).loadPlannedTrip(option);
+      ref.read(selectedTabProvider.notifier).setTab(0);
+    },
+  );
+});
