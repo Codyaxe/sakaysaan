@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -171,6 +169,8 @@ class ExploreUiState {
 }
 
 class ExploreUiNotifier extends Notifier<ExploreUiState> {
+  int _routeRequestCounter = 0;
+
   @override
   ExploreUiState build() => const ExploreUiState();
 
@@ -179,6 +179,7 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
   }
 
   void closeOverlay() {
+    _routeRequestCounter++;
     state = state.copyWith(
       sheetMode: ExploreSheetMode.none,
       searchQuery: '',
@@ -204,6 +205,7 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
   }
 
   void selectPlace(Place place) {
+    _routeRequestCounter++;
     final updatedRecent = [
       place,
       ...state.recentSearches.where((p) => p.id != place.id),
@@ -228,10 +230,26 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
   }
 
   void setOptionMode(ExploreOptionMode mode) {
+    final modeChanged = state.optionMode != mode;
     state = state.copyWith(
       optionMode: mode,
       clearSelectedJeepneyRouteId: mode != ExploreOptionMode.jeepney,
     );
+    if (modeChanged &&
+        state.sheetMode == ExploreSheetMode.createStop &&
+        state.droppedPinCoordinate != null &&
+        (state.locationPermissionGranted || state.createdStops.isNotEmpty)) {
+      final origin = state.createdStops.isNotEmpty
+          ? state.createdStops.last.coordinate
+          : state.userCoordinate;
+      if (origin != null) {
+        _fetchRoadRoute(
+          origin: origin,
+          destination: state.droppedPinCoordinate!,
+          mode: mode,
+        );
+      }
+    }
   }
 
   void setSelectedJeepneyRouteId(String? routeId) {
@@ -303,6 +321,7 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
   /// Confirms the pending dropped pin as a stop for the current leg.
   /// The next leg will start from this confirmed stop.
   void confirmCurrentStop({required List<JeepneyRoute> availableRoutes}) {
+    _routeRequestCounter++;
     final pinPlace = state.droppedPinPlace;
     final pinCoord = state.droppedPinCoordinate;
     if (pinPlace == null || pinCoord == null) return;
@@ -345,14 +364,15 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
 
   /// Handles long-pressing any coordinate on the map:
   /// 1. Drops a pin at [pinCoordinate] (replacing any pending pin/route).
-  /// 2. Computes the shortest route from the current leg start (user's current
-  ///    location, or the last confirmed stop) to the pin.
-  /// 3. Opens the Create Stop bottom sheet directly.
-  void dropPinAndCalculateRoute({
+  /// 2. Opens the Create Stop bottom sheet immediately and fetches a
+  ///    road-snapped route from the current leg start to [pinCoordinate] via
+  ///    [roadRouteServiceProvider], falling back to a straight-line estimate if
+  ///    offline or unavailable.
+  Future<void> dropPinAndCalculateRoute({
     required LatLng pinCoordinate,
     required BoundingBox? boundingBox,
     required List<Place> knownPlaces,
-  }) {
+  }) async {
     final userCoord = state.userCoordinate ?? _defaultCenter(boundingBox);
     final legStartCoord = state.createdStops.isNotEmpty
         ? state.createdStops.last.coordinate
@@ -406,6 +426,7 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
           );
 
     if (!state.locationPermissionGranted && state.createdStops.isEmpty) {
+      _routeRequestCounter++;
       state = state.copyWith(
         sheetMode: ExploreSheetMode.createStop,
         selectedPlace: droppedPlace,
@@ -420,45 +441,6 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
       return;
     }
 
-    if (placesWithCoords.isEmpty) {
-      state = state.copyWith(
-        sheetMode: ExploreSheetMode.createStop,
-        selectedPlace: droppedPlace,
-        originPlace: legOriginPlace,
-        userCoordinate: userCoord,
-        droppedPinCoordinate: pinCoordinate,
-        droppedPinPlace: droppedPlace,
-        routeCoordinates: const [],
-        routeStatusMessage:
-            'No route found for this pinned location (no transit stops with coordinates).',
-      );
-      return;
-    }
-
-    final routePoints = _computeShortestPathLatLng(
-      start: legStartCoord,
-      end: pinCoordinate,
-      knownPlaces: placesWithCoords,
-    );
-
-    if (routePoints.length < 2) {
-      state = state.copyWith(
-        sheetMode: ExploreSheetMode.createStop,
-        selectedPlace: droppedPlace,
-        originPlace: legOriginPlace,
-        userCoordinate: userCoord,
-        droppedPinCoordinate: pinCoordinate,
-        droppedPinPlace: droppedPlace,
-        routeCoordinates: const [],
-        routeStatusMessage: 'No route found to the pinned location.',
-      );
-      return;
-    }
-
-    final statusMsg = state.isOffline
-        ? 'No internet connection — showing offline shortest-route estimate.'
-        : null;
-
     state = state.copyWith(
       sheetMode: ExploreSheetMode.createStop,
       selectedPlace: droppedPlace,
@@ -466,83 +448,53 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
       userCoordinate: userCoord,
       droppedPinCoordinate: pinCoordinate,
       droppedPinPlace: droppedPlace,
-      routeCoordinates: routePoints,
-      routeStatusMessage: statusMsg,
-      clearRouteStatusMessage: statusMsg == null,
+    );
+
+    await _fetchRoadRoute(
+      origin: legStartCoord,
+      destination: pinCoordinate,
+      mode: state.optionMode,
     );
   }
 
-  List<LatLng> _computeShortestPathLatLng({
-    required LatLng start,
-    required LatLng end,
-    required List<Place> knownPlaces,
-  }) {
-    final waypoints = knownPlaces
-        .map((p) => LatLng(p.latitude!, p.longitude!))
-        .toList();
+  static String _orsProfileFor(ExploreOptionMode mode) {
+    return mode == ExploreOptionMode.walk ? 'foot-walking' : 'driving-car';
+  }
 
-    final nodes = <LatLng>[start, ...waypoints, end];
-    final n = nodes.length;
-    const startIdx = 0;
-    final endIdx = n - 1;
-
-    final dist = List<double>.filled(n, double.infinity);
-    final prev = List<int?>.filled(n, null);
-    final visited = List<bool>.filled(n, false);
-    dist[startIdx] = 0;
-
-    double segKm(LatLng a, LatLng b) {
-      return HaversineDistanceService.computeHaversineKm(
-        a.latitude,
-        a.longitude,
-        b.latitude,
-        b.longitude,
+  Future<void> _fetchRoadRoute({
+    required LatLng origin,
+    required LatLng destination,
+    required ExploreOptionMode mode,
+  }) async {
+    final requestId = ++_routeRequestCounter;
+    if (state.isOffline) {
+      state = state.copyWith(
+        routeCoordinates: [origin, destination],
+        routeStatusMessage:
+            'No internet connection — showing offline straight-line estimate.',
       );
+      return;
     }
 
-    final directDist = segKm(start, end);
+    state = state.copyWith(
+      routeCoordinates: [origin, destination],
+      routeStatusMessage: 'Calculating shortest road route...',
+    );
 
-    for (var step = 0; step < n; step++) {
-      int? u;
-      var best = double.infinity;
-      for (var i = 0; i < n; i++) {
-        if (!visited[i] && dist[i] < best) {
-          best = dist[i];
-          u = i;
-        }
-      }
-      if (u == null || u == endIdx) break;
-      visited[u] = true;
+    final result = await ref.read(roadRouteServiceProvider).getRoadRoute(
+          origin: origin,
+          destination: destination,
+          profile: _orsProfileFor(mode),
+        );
 
-      for (var v = 0; v < n; v++) {
-        if (visited[v] || v == u) continue;
-        final edgeLen = segKm(nodes[u], nodes[v]);
-        final weight =
-            (u == startIdx && v == endIdx && waypoints.isNotEmpty)
-                ? edgeLen * 1.18
-                : edgeLen;
-        if (edgeLen <= math.max(directDist * 0.95, 1.5) ||
-            (u == startIdx && v == endIdx)) {
-          final alt = dist[u] + weight;
-          if (alt < dist[v]) {
-            dist[v] = alt;
-            prev[v] = u;
-          }
-        }
-      }
-    }
+    if (requestId != _routeRequestCounter) return;
+    if (state.droppedPinCoordinate == null) return;
 
-    final path = <LatLng>[];
-    int? cur = endIdx;
-    while (cur != null) {
-      path.insert(0, nodes[cur]);
-      cur = prev[cur];
-    }
-
-    if (path.length < 2) {
-      return [start, end];
-    }
-    return path;
+    state = state.copyWith(
+      routeCoordinates: result.points,
+      routeStatusMessage: result.statusMessage,
+      clearRouteStatusMessage: result.statusMessage == null,
+    );
   }
 }
 

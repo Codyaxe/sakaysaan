@@ -46,6 +46,10 @@ final distanceServiceProvider = Provider<DistanceService>(
   (ref) => const HaversineDistanceService(),
 );
 
+final roadRouteServiceProvider = Provider<RoadRouteService>(
+  (ref) => const HaversineDistanceService(),
+);
+
 final mapTileProviderProvider = Provider<TileProvider?>(
   (ref) => null,
 );

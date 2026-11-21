@@ -10,7 +10,9 @@ import 'package:sakaysaan/core/constants/app_strings.dart';
 import 'package:sakaysaan/core/providers/app_providers.dart';
 import 'package:sakaysaan/domain/models/data_models.dart';
 import 'package:sakaysaan/domain/repositories/transit_repository.dart';
+import 'package:sakaysaan/domain/services/distance_service.dart';
 import 'package:sakaysaan/domain/services/location_service.dart';
+import 'package:sakaysaan/features/explore/explore_providers.dart';
 
 class _TestMemoryTileProvider extends TileProvider {
   // 1x1 transparent PNG bytes.
@@ -202,9 +204,51 @@ class _FakeLocationService implements LocationService {
   Future<LocationFetchResult> getCurrentLocation() async => result;
 }
 
+class _FakeRoadRouteService implements RoadRouteService {
+  final List<String> requestedProfiles = [];
+
+  @override
+  Future<RoadRouteResult> getRoadRoute({
+    required LatLng origin,
+    required LatLng destination,
+    String profile = 'driving-car',
+  }) async {
+    requestedProfiles.add(profile);
+    if (profile == 'foot-walking') {
+      return RoadRouteResult(
+        points: [
+          origin,
+          LatLng(
+            (origin.latitude + destination.latitude) / 2 - 0.002,
+            (origin.longitude + destination.longitude) / 2,
+          ),
+          LatLng(
+            (origin.latitude + destination.latitude) / 2 + 0.002,
+            (origin.longitude + destination.longitude) / 2,
+          ),
+          destination,
+        ],
+        isRoadRouted: true,
+      );
+    }
+    return RoadRouteResult(
+      points: [
+        origin,
+        LatLng(
+          (origin.latitude + destination.latitude) / 2,
+          (origin.longitude + destination.longitude) / 2 + 0.003,
+        ),
+        destination,
+      ],
+      isRoadRouted: true,
+    );
+  }
+}
+
 Widget _buildTestApp({
   required bool isSample,
   LocationService locationService = const _FakeLocationService(),
+  RoadRouteService roadRouteService = const HaversineDistanceService(),
 }) {
   return ProviderScope(
     overrides: [
@@ -213,6 +257,7 @@ Widget _buildTestApp({
       ),
       mapTileProviderProvider.overrideWithValue(_TestMemoryTileProvider()),
       locationServiceProvider.overrideWithValue(locationService),
+      roadRouteServiceProvider.overrideWithValue(roadRouteService),
     ],
     child: const SakaySaanApp(),
   );
@@ -403,4 +448,35 @@ void main() {
     expect(find.textContaining('Location permission denied'), findsOneWidget);
     expect(find.text('Enable'), findsOneWidget);
   });
+
+  testWidgets(
+    'long-press fetches road-snapped polyline and updates profile on Walk switch',
+    (tester) async {
+      final fakeRoadService = _FakeRoadRouteService();
+      await tester.pumpWidget(
+        _buildTestApp(
+          isSample: true,
+          roadRouteService: fakeRoadService,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.longPressAt(const Offset(200, 260));
+      await tester.pumpAndSettle();
+
+      expect(fakeRoadService.requestedProfiles, ['driving-car']);
+      final mapContext = tester.element(find.byType(FlutterMap));
+      final container = ProviderScope.containerOf(mapContext);
+      expect(container.read(exploreUiProvider).routeCoordinates, hasLength(3));
+
+      await tester.tap(find.text('Walk'));
+      await tester.pumpAndSettle();
+
+      expect(
+        fakeRoadService.requestedProfiles,
+        ['driving-car', 'foot-walking'],
+      );
+      expect(container.read(exploreUiProvider).routeCoordinates, hasLength(4));
+    },
+  );
 }

@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:latlong2/latlong.dart';
+
 import '../models/data_models.dart';
 
 class DistanceResult {
@@ -14,11 +16,32 @@ class DistanceResult {
   final bool isStraightLineEstimate;
 }
 
+class RoadRouteResult {
+  const RoadRouteResult({
+    required this.points,
+    required this.isRoadRouted,
+    this.statusMessage,
+  });
+
+  final List<LatLng> points;
+  final bool isRoadRouted;
+  final String? statusMessage;
+}
+
 abstract interface class DistanceService {
   Future<DistanceResult?> getDistance(Place origin, Place destination);
 }
 
-class HaversineDistanceService implements DistanceService {
+abstract interface class RoadRouteService {
+  Future<RoadRouteResult> getRoadRoute({
+    required LatLng origin,
+    required LatLng destination,
+    String profile = 'driving-car',
+  });
+}
+
+class HaversineDistanceService
+    implements DistanceService, RoadRouteService {
   const HaversineDistanceService();
 
   static const double _earthRadiusKm = 6371.0;
@@ -40,6 +63,19 @@ class HaversineDistanceService implements DistanceService {
       distanceKm: distanceKm,
       label: 'straight-line estimate',
       isStraightLineEstimate: true,
+    );
+  }
+
+  @override
+  Future<RoadRouteResult> getRoadRoute({
+    required LatLng origin,
+    required LatLng destination,
+    String profile = 'driving-car',
+  }) async {
+    return RoadRouteResult(
+      points: [origin, destination],
+      isRoadRouted: false,
+      statusMessage: 'Showing straight-line estimate.',
     );
   }
 

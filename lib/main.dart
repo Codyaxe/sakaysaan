@@ -30,6 +30,7 @@ Future<void> main() async {
             SqliteTransitRepository(db),
           ),
           distanceServiceProvider.overrideWithValue(distanceService),
+          roadRouteServiceProvider.overrideWithValue(distanceService),
         ],
         child: const SakaySaanApp(),
       ),

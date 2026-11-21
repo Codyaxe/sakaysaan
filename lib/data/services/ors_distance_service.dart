@@ -3,12 +3,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
+import 'package:latlong2/latlong.dart';
 
 import '../../domain/models/data_models.dart';
 import '../../domain/services/distance_service.dart';
 import 'distance_cache_store.dart';
 
-class OrsDistanceService implements DistanceService {
+class OrsDistanceService implements DistanceService, RoadRouteService {
   OrsDistanceService({
     required this.cacheStore,
     http.Client? httpClient,
@@ -20,6 +21,8 @@ class OrsDistanceService implements DistanceService {
 
   static const String _directionsEndpoint =
       'https://api.openrouteservice.org/v2/directions/driving-car';
+  static const String _baseDirectionsUrl =
+      'https://api.openrouteservice.org/v2/directions';
 
   final DistanceCacheStore cacheStore;
   final http.Client _httpClient;
@@ -142,5 +145,126 @@ class OrsDistanceService implements DistanceService {
     }
 
     return null;
+  }
+
+  @override
+  Future<RoadRouteResult> getRoadRoute({
+    required LatLng origin,
+    required LatLng destination,
+    String profile = 'driving-car',
+  }) async {
+    final trimmedKey = _apiKey.trim();
+    if (trimmedKey.isEmpty) {
+      return RoadRouteResult(
+        points: [origin, destination],
+        isRoadRouted: false,
+        statusMessage:
+            'ORS_API_KEY not set — showing straight-line fallback instead of road route.',
+      );
+    }
+
+    try {
+      final url = Uri.parse('$_baseDirectionsUrl/$profile/geojson');
+      final response = await _httpClient
+          .post(
+            url,
+            headers: {
+              'Authorization': trimmedKey,
+              'Content-Type': 'application/json',
+              'Accept': 'application/geo+json, application/json',
+            },
+            body: jsonEncode({
+              'coordinates': [
+                [origin.longitude, origin.latitude],
+                [destination.longitude, destination.latitude],
+              ],
+            }),
+          )
+          .timeout(requestTimeout);
+
+      if (response.statusCode == 429) {
+        return RoadRouteResult(
+          points: [origin, destination],
+          isRoadRouted: false,
+          statusMessage:
+              'Routing rate-limited (HTTP 429) — showing straight-line fallback.',
+        );
+      }
+
+      if (response.statusCode != 200) {
+        return RoadRouteResult(
+          points: [origin, destination],
+          isRoadRouted: false,
+          statusMessage:
+              'No road route found for this location — showing straight-line fallback.',
+        );
+      }
+
+      final points = _extractGeoJsonLine(response.body);
+      if (points.length < 2) {
+        return RoadRouteResult(
+          points: [origin, destination],
+          isRoadRouted: false,
+          statusMessage:
+              'No road route found for this location — showing straight-line fallback.',
+        );
+      }
+
+      return RoadRouteResult(
+        points: points,
+        isRoadRouted: true,
+      );
+    } on SocketException {
+      return RoadRouteResult(
+        points: [origin, destination],
+        isRoadRouted: false,
+        statusMessage:
+            'No internet connection — showing offline straight-line fallback.',
+      );
+    } on TimeoutException {
+      return RoadRouteResult(
+        points: [origin, destination],
+        isRoadRouted: false,
+        statusMessage:
+            'Routing timed out — showing straight-line fallback.',
+      );
+    } on http.ClientException {
+      return RoadRouteResult(
+        points: [origin, destination],
+        isRoadRouted: false,
+        statusMessage:
+            'Network error while routing — showing straight-line fallback.',
+      );
+    } on FormatException {
+      return RoadRouteResult(
+        points: [origin, destination],
+        isRoadRouted: false,
+        statusMessage:
+            'No road route found — showing straight-line fallback.',
+      );
+    }
+  }
+
+  static List<LatLng> _extractGeoJsonLine(String responseBody) {
+    final decoded = jsonDecode(responseBody);
+    if (decoded is! Map<String, dynamic>) return const [];
+    final features = decoded['features'];
+    if (features is! List || features.isEmpty) return const [];
+    final first = features.first;
+    if (first is! Map<String, dynamic>) return const [];
+    final geometry = first['geometry'];
+    if (geometry is! Map<String, dynamic>) return const [];
+    final coords = geometry['coordinates'];
+    if (coords is! List) return const [];
+
+    final points = <LatLng>[];
+    for (final item in coords) {
+      if (item is List && item.length >= 2 && item[0] is num && item[1] is num) {
+        final lng = (item[0] as num).toDouble();
+        final lat = (item[1] as num).toDouble();
+        points.add(LatLng(lat, lng));
+      }
+    }
+    return points;
   }
 }

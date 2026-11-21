@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:sakaysaan/data/services/distance_cache_store.dart';
 import 'package:sakaysaan/data/services/ors_distance_service.dart';
 import 'package:sakaysaan/domain/models/data_models.dart';
@@ -206,6 +207,167 @@ void main() {
       );
 
       expect(await service.getDistance(origin, missingCoords), isNull);
+    });
+  });
+
+  group('OrsDistanceService.getRoadRoute', () {
+    const start = LatLng(13.9411, 121.1631);
+    const end = LatLng(13.9511, 121.1731);
+
+    test('parses GeoJSON road-snapped coordinates on HTTP 200', () async {
+      final cache = _InMemoryDistanceCacheStore();
+      final client = MockClient((request) async {
+        expect(
+          request.url.toString(),
+          'https://api.openrouteservice.org/v2/directions/driving-car/geojson',
+        );
+        expect(request.headers['Authorization'], 'test-key');
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        expect(body['coordinates'], [
+          [start.longitude, start.latitude],
+          [end.longitude, end.latitude],
+        ]);
+        return http.Response(
+          jsonEncode({
+            'type': 'FeatureCollection',
+            'features': [
+              {
+                'type': 'Feature',
+                'geometry': {
+                  'type': 'LineString',
+                  'coordinates': [
+                    [121.1631, 13.9411],
+                    [121.1665, 13.9455],
+                    [121.1731, 13.9511],
+                  ],
+                },
+              },
+            ],
+          }),
+          200,
+        );
+      });
+
+      final service = OrsDistanceService(
+        cacheStore: cache,
+        httpClient: client,
+        apiKey: 'test-key',
+      );
+
+      final result = await service.getRoadRoute(
+        origin: start,
+        destination: end,
+      );
+      expect(result.isRoadRouted, isTrue);
+      expect(result.statusMessage, isNull);
+      expect(result.points, hasLength(3));
+      expect(result.points[1].latitude, closeTo(13.9455, 0.0001));
+      expect(result.points[1].longitude, closeTo(121.1665, 0.0001));
+    });
+
+    test('uses foot-walking profile when specified', () async {
+      final cache = _InMemoryDistanceCacheStore();
+      var requestedUrl = '';
+      final client = MockClient((request) async {
+        requestedUrl = request.url.toString();
+        return http.Response(
+          jsonEncode({
+            'features': [
+              {
+                'geometry': {
+                  'coordinates': [
+                    [121.1631, 13.9411],
+                    [121.1731, 13.9511],
+                  ],
+                },
+              },
+            ],
+          }),
+          200,
+        );
+      });
+
+      final service = OrsDistanceService(
+        cacheStore: cache,
+        httpClient: client,
+        apiKey: 'test-key',
+      );
+
+      final result = await service.getRoadRoute(
+        origin: start,
+        destination: end,
+        profile: 'foot-walking',
+      );
+      expect(
+        requestedUrl,
+        'https://api.openrouteservice.org/v2/directions/foot-walking/geojson',
+      );
+      expect(result.isRoadRouted, isTrue);
+    });
+
+    test('falls back to straight-line endpoints on HTTP 429', () async {
+      final cache = _InMemoryDistanceCacheStore();
+      final client = MockClient((_) async => http.Response('rate limit', 429));
+
+      final service = OrsDistanceService(
+        cacheStore: cache,
+        httpClient: client,
+        apiKey: 'test-key',
+      );
+
+      final result = await service.getRoadRoute(
+        origin: start,
+        destination: end,
+      );
+      expect(result.isRoadRouted, isFalse);
+      expect(result.points, [start, end]);
+      expect(result.statusMessage, contains('429'));
+    });
+
+    test('falls back to straight-line endpoints when offline', () async {
+      final cache = _InMemoryDistanceCacheStore();
+      final client = MockClient((_) async {
+        throw const SocketException('Offline');
+      });
+
+      final service = OrsDistanceService(
+        cacheStore: cache,
+        httpClient: client,
+        apiKey: 'test-key',
+      );
+
+      final result = await service.getRoadRoute(
+        origin: start,
+        destination: end,
+      );
+      expect(result.isRoadRouted, isFalse);
+      expect(result.points, [start, end]);
+      expect(result.statusMessage, contains('No internet connection'));
+    });
+
+    test('falls back to straight-line endpoints when ORS_API_KEY is empty',
+        () async {
+      final cache = _InMemoryDistanceCacheStore();
+      var httpCalled = false;
+      final client = MockClient((_) async {
+        httpCalled = true;
+        return http.Response('{}', 200);
+      });
+
+      final service = OrsDistanceService(
+        cacheStore: cache,
+        httpClient: client,
+        apiKey: '',
+      );
+
+      final result = await service.getRoadRoute(
+        origin: start,
+        destination: end,
+      );
+      expect(httpCalled, isFalse);
+      expect(result.isRoadRouted, isFalse);
+      expect(result.points, [start, end]);
+      expect(result.statusMessage, contains('ORS_API_KEY'));
     });
   });
 }
