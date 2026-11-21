@@ -8,6 +8,8 @@ import 'core/theme/app_theme.dart';
 import 'data/db/app_database.dart';
 import 'data/loader/json_data_loader.dart';
 import 'data/repositories/sqlite_transit_repository.dart';
+import 'data/services/distance_cache_store.dart';
+import 'data/services/ors_distance_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -17,12 +19,17 @@ Future<void> main() async {
     const loader = JsonDataLoader();
     await loader.importIfNeeded(db);
 
+    final distanceService = OrsDistanceService(
+      cacheStore: SqliteDistanceCacheStore(db),
+    );
+
     runApp(
       ProviderScope(
         overrides: [
           transitRepositoryProvider.overrideWithValue(
             SqliteTransitRepository(db),
           ),
+          distanceServiceProvider.overrideWithValue(distanceService),
         ],
         child: const SakaySaanApp(),
       ),

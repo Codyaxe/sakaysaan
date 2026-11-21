@@ -126,6 +126,14 @@ class JsonDataLoader {
       await txn.delete('tricycle_zones');
       await txn.delete('places');
       await txn.delete('app_meta');
+      // Clear cached distances if the cache table exists so updated place
+      // coordinates never serve stale cached distances.
+      final cacheTable = await txn.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='distance_cache'",
+      );
+      if (cacheTable.isNotEmpty) {
+        await txn.delete('distance_cache');
+      }
 
       final batch = txn.batch();
 

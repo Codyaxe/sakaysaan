@@ -1,11 +1,28 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:sakaysaan/app.dart';
 import 'package:sakaysaan/core/constants/app_strings.dart';
 import 'package:sakaysaan/core/providers/app_providers.dart';
 import 'package:sakaysaan/domain/models/data_models.dart';
 import 'package:sakaysaan/domain/repositories/transit_repository.dart';
+import 'package:sakaysaan/domain/services/location_service.dart';
+
+class _TestMemoryTileProvider extends TileProvider {
+  // 1x1 transparent PNG bytes.
+  static final _transparentPng = base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+  );
+
+  @override
+  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) {
+    return MemoryImage(_transparentPng);
+  }
+}
 
 class _FakeTransitRepository implements TransitRepository {
   _FakeTransitRepository({required this.isSample});
@@ -32,8 +49,8 @@ class _FakeTransitRepository implements TransitRepository {
           id: 'p1',
           name: 'Test Place A',
           category: 'test',
-          latitude: 0.1,
-          longitude: 0.1,
+          latitude: 0.48,
+          longitude: 0.48,
           source: 'test',
           lastVerified: '2026-01-01',
           isSample: isSample,
@@ -42,8 +59,8 @@ class _FakeTransitRepository implements TransitRepository {
           id: 'p2',
           name: 'Test Place B',
           category: null,
-          latitude: null,
-          longitude: null,
+          latitude: 0.52,
+          longitude: 0.52,
           source: 'test',
           lastVerified: '2026-01-01',
           isSample: isSample,
@@ -72,7 +89,30 @@ class _FakeTransitRepository implements TransitRepository {
   }
 
   @override
-  Future<List<RouteStop>> getRouteStops(String routeId) async => const [];
+  Future<List<RouteStop>> getRouteStops(String routeId) async => [
+        RouteStop(
+          id: 's1',
+          routeId: routeId,
+          stopOrder: 1,
+          stopName: 'Stop 1',
+          latitude: 0.48,
+          longitude: 0.48,
+          source: 'test',
+          lastVerified: '2026-01-01',
+          isSample: isSample,
+        ),
+        RouteStop(
+          id: 's2',
+          routeId: routeId,
+          stopOrder: 2,
+          stopName: 'Stop 2',
+          latitude: 0.52,
+          longitude: 0.52,
+          source: 'test',
+          lastVerified: '2026-01-01',
+          isSample: isSample,
+        ),
+      ];
 
   @override
   Future<List<TricycleZone>> getTricycleZones({String? query}) async => [
@@ -94,8 +134,9 @@ class _FakeTransitRepository implements TransitRepository {
   }
 
   @override
-  Future<List<Place>> getPlacesForTricycleZone(String zoneId) async =>
-      getPlaces();
+  Future<List<Place>> getPlacesForTricycleZone(String zoneId) async => [
+        (await getPlaces()).first,
+      ];
 
   @override
   Future<FixedFare?> getFixedFare({
@@ -132,57 +173,72 @@ class _FakeTransitRepository implements TransitRepository {
         tableCounts: const {
           'places': 2,
           'jeepney_routes': 1,
-          'route_stops': 0,
+          'route_stops': 2,
           'tricycle_zones': 1,
-          'tricycle_zone_places': 2,
+          'tricycle_zone_places': 1,
           'fare_rules': 0,
           'fixed_fares': 0,
           'fare_history': 1,
           'travel_time_rules': 0,
         },
-        routesWithZeroStops: 1,
-        placesLackingCoordinates: 1,
+        routesWithZeroStops: 0,
+        placesLackingCoordinates: 0,
         oldestLastVerified: '2026-01-01',
         hasSampleData: isSample,
       );
 }
 
-void main() {
-  testWidgets('renders Figma 3-tab shell and sample data banner', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          transitRepositoryProvider.overrideWithValue(
-            _FakeTransitRepository(isSample: true),
-          ),
-        ],
-        child: const SakaySaanApp(),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Explore'), findsOneWidget);
-    expect(find.text('Bookmarks'), findsWidgets);
-    expect(find.text('Settings'), findsWidgets);
-    expect(find.text('Where do you want to go?'), findsOneWidget);
-    expect(find.text(AppStrings.sampleDataBanner), findsWidgets);
+class _FakeLocationService implements LocationService {
+  const _FakeLocationService({
+    this.result = const LocationFetchResult(
+      status: LocationFetchStatus.ok,
+      coordinate: LatLng(0.5, 0.5),
+    ),
   });
+
+  final LocationFetchResult result;
+
+  @override
+  Future<LocationFetchResult> getCurrentLocation() async => result;
+}
+
+Widget _buildTestApp({
+  required bool isSample,
+  LocationService locationService = const _FakeLocationService(),
+}) {
+  return ProviderScope(
+    overrides: [
+      transitRepositoryProvider.overrideWithValue(
+        _FakeTransitRepository(isSample: isSample),
+      ),
+      mapTileProviderProvider.overrideWithValue(_TestMemoryTileProvider()),
+      locationServiceProvider.overrideWithValue(locationService),
+    ],
+    child: const SakaySaanApp(),
+  );
+}
+
+void main() {
+  testWidgets(
+    'renders Figma 3-tab shell, flutter_map with OSM attribution, and sample banner',
+    (tester) async {
+      await tester.pumpWidget(_buildTestApp(isSample: true));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FlutterMap), findsOneWidget);
+      expect(find.text('OpenStreetMap contributors'), findsOneWidget);
+      expect(find.text('Explore'), findsOneWidget);
+      expect(find.text('Bookmarks'), findsWidgets);
+      expect(find.text('Settings'), findsWidgets);
+      expect(find.text('Where do you want to go?'), findsOneWidget);
+      expect(find.text(AppStrings.sampleDataBanner), findsWidgets);
+    },
+  );
 
   testWidgets('hides sample banner when records are not sample', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          transitRepositoryProvider.overrideWithValue(
-            _FakeTransitRepository(isSample: false),
-          ),
-        ],
-        child: const SakaySaanApp(),
-      ),
-    );
+    await tester.pumpWidget(_buildTestApp(isSample: false));
     await tester.pumpAndSettle();
 
     expect(find.text(AppStrings.sampleDataBanner), findsNothing);
@@ -191,31 +247,19 @@ void main() {
   testWidgets(
     'explore search -> destination selected -> bookmark & navigation preview',
     (tester) async {
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            transitRepositoryProvider.overrideWithValue(
-              _FakeTransitRepository(isSample: true),
-            ),
-          ],
-          child: const SakaySaanApp(),
-        ),
-      );
+      await tester.pumpWidget(_buildTestApp(isSample: true));
       await tester.pumpAndSettle();
 
-      // Open Search dropdown
       await tester.tap(find.text('Where do you want to go?'));
       await tester.pumpAndSettle();
       expect(find.text('Places & Recent Searches'), findsOneWidget);
       expect(find.text('Search by route'), findsOneWidget);
 
-      // Select place from search dropdown
       await tester.tap(find.text('Test Place A').last);
       await tester.pumpAndSettle();
       expect(find.text('Navigate'), findsOneWidget);
       expect(find.text('Jeepney'), findsOneWidget);
 
-      // Bookmark it, then inspect Bookmarks tab
       await tester.tap(find.byTooltip('Bookmark place'));
       await tester.pumpAndSettle();
 
@@ -223,7 +267,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Saved Destination'), findsOneWidget);
 
-      // Return to Explore and open Navigation Preview
       await tester.tap(find.text('Explore').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Navigate'));
@@ -236,30 +279,18 @@ void main() {
   testWidgets(
     'empty bookmarks -> Find a Place, AI Assistant sheet, and Settings -> Data Status',
     (tester) async {
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            transitRepositoryProvider.overrideWithValue(
-              _FakeTransitRepository(isSample: true),
-            ),
-          ],
-          child: const SakaySaanApp(),
-        ),
-      );
+      await tester.pumpWidget(_buildTestApp(isSample: true));
       await tester.pumpAndSettle();
 
-      // Empty Bookmarks screen
       await tester.tap(find.text('Bookmarks').last);
       await tester.pumpAndSettle();
       expect(find.text('No Data Yet'), findsOneWidget);
       expect(find.text('Find a Place'), findsOneWidget);
 
-      // Tap Find a Place -> returns to Explore search
       await tester.tap(find.text('Find a Place'));
       await tester.pumpAndSettle();
       expect(find.text('Places & Recent Searches'), findsOneWidget);
 
-      // Open AI Assistant sheet from FAB (slides up & runs flowing gradient)
       await tester.tap(find.byTooltip('Ask SakaySaan AI'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
@@ -273,11 +304,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
       expect(find.text('Coming soon'), findsOneWidget);
 
-      // Close AI sheet so repeating gradient controller is disposed
       await tester.tap(find.byIcon(Icons.close));
       await tester.pumpAndSettle();
 
-      // Open Settings -> About SakaySaan -> Data Status
       await tester.tap(find.text('Settings').last);
       await tester.pumpAndSettle();
       expect(find.text('Locations'), findsOneWidget);
@@ -291,21 +320,33 @@ void main() {
   );
 
   testWidgets(
-    'long-press on map drops pin, previews route, shows Create stop (no Estimate), and chains next leg from confirmed stop',
+    'selecting jeepney route & tricycle zone layers updates map polylines & markers',
     (tester) async {
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            transitRepositoryProvider.overrideWithValue(
-              _FakeTransitRepository(isSample: true),
-            ),
-          ],
-          child: const SakaySaanApp(),
-        ),
-      );
+      await tester.pumpWidget(_buildTestApp(isSample: true));
       await tester.pumpAndSettle();
 
-      // First long-press on the map
+      // Select jeepney route layer
+      await tester.tap(find.text('Jeepney Route'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('TEST-01 • Test Route'));
+      await tester.pumpAndSettle();
+      expect(find.text('Route: TEST-01'), findsOneWidget);
+
+      // Select tricycle zone layer
+      await tester.tap(find.text('Tricycle Zone'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Test Zone'));
+      await tester.pumpAndSettle();
+      expect(find.text('Zone: Test Zone'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'long-press on map drops pin, previews route, shows Create stop and Navigate (no Estimate), and chains next leg',
+    (tester) async {
+      await tester.pumpWidget(_buildTestApp(isSample: true));
+      await tester.pumpAndSettle();
+
       await tester.longPressAt(const Offset(200, 260));
       await tester.pumpAndSettle();
 
@@ -318,7 +359,6 @@ void main() {
       expect(find.text('Walk'), findsOneWidget);
       expect(find.text('TEST-01 • Test Route'), findsOneWidget);
 
-      // Second long-press before confirming replaces the old pin and preview
       await tester.longPressAt(const Offset(320, 410));
       await tester.pumpAndSettle();
 
@@ -327,13 +367,11 @@ void main() {
       expect(find.text('Navigate'), findsOneWidget);
       expect(find.text('Estimate'), findsNothing);
 
-      // Choose Walk and confirm the stop
       await tester.tap(find.text('Walk'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Create stop'));
       await tester.pumpAndSettle();
 
-      // Next long-press starts Leg 2 from that confirmed stop
       await tester.longPressAt(const Offset(360, 220));
       await tester.pumpAndSettle();
       expect(find.textContaining('Leg 2'), findsOneWidget);
@@ -341,10 +379,28 @@ void main() {
       expect(find.text('Navigate'), findsOneWidget);
       expect(find.text('Estimate'), findsNothing);
 
-      // Tapping Navigate opens Navigation Preview with Start Navigation
       await tester.tap(find.text('Navigate'));
       await tester.pumpAndSettle();
       expect(find.text('Start Navigation'), findsOneWidget);
     },
   );
+
+  testWidgets('handles GPS permission denied banner gracefully', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _buildTestApp(
+        isSample: true,
+        locationService: const _FakeLocationService(
+          result: LocationFetchResult(
+            status: LocationFetchStatus.permissionDenied,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Location permission denied'), findsOneWidget);
+    expect(find.text('Enable'), findsOneWidget);
+  });
 }

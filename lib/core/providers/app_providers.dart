@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/models/data_models.dart';
@@ -6,6 +7,7 @@ import '../../domain/repositories/transit_repository.dart';
 import '../../domain/services/assistant_service.dart';
 import '../../domain/services/distance_service.dart';
 import '../../domain/services/fare_calculator.dart';
+import '../../domain/services/location_service.dart';
 import '../../domain/services/notification_service.dart';
 
 class ThemeModeNotifier extends Notifier<ThemeMode> {
@@ -42,6 +44,14 @@ final transitRepositoryProvider = Provider<TransitRepository>((ref) {
 
 final distanceServiceProvider = Provider<DistanceService>(
   (ref) => const HaversineDistanceService(),
+);
+
+final mapTileProviderProvider = Provider<TileProvider?>(
+  (ref) => null,
+);
+
+final locationServiceProvider = Provider<LocationService>(
+  (ref) => const MethodChannelLocationService(),
 );
 
 final fareCalculatorProvider = Provider<FareCalculator>(

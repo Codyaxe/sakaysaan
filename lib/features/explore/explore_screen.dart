@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../core/constants/app_strings.dart';
 import '../../core/providers/app_providers.dart';
@@ -13,14 +15,17 @@ import '../assistant/assistant_providers.dart';
 import '../bookmarks/bookmarks_providers.dart';
 import '../routes/route_detail_screen.dart';
 import '../routes/routes_providers.dart';
+import '../tricycle_areas/tricycle_areas_providers.dart';
 import 'explore_providers.dart';
 
-/// Implements Figma nodes:
+/// Phase 2 interactive OpenStreetMap screen implementing Figma nodes:
 /// - 17:35 (SakaySaan Explore Default)
 /// - 58:80 (SakaySaan Explore - Search)
 /// - 21:949 (SakaySaan Explore - Destination Selected)
 /// - 45:17 (SakaySaan Explore - Navigation Preview)
 /// - 21:344 (SakaySaan AI Assistant Open)
+/// Plus Create Stop leg builder, selected jeepney route polyline, and
+/// tricycle zone place markers.
 class ExploreScreen extends ConsumerStatefulWidget {
   const ExploreScreen({super.key});
 
@@ -29,20 +34,58 @@ class ExploreScreen extends ConsumerStatefulWidget {
 }
 
 class _ExploreScreenState extends ConsumerState<ExploreScreen> {
+  final _mapController = MapController();
   final _searchController = TextEditingController();
   final _aiInputController = TextEditingController();
+  bool _hasCenteredInitialBounds = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _recenterToGps(showControlsIfUnavailable: false);
+    });
+  }
+
+  Future<void> _recenterToGps({bool showControlsIfUnavailable = true}) async {
+    final coord =
+        await ref.read(exploreUiProvider.notifier).refreshUserLocation();
+    if (!mounted) return;
+    if (coord != null) {
+      _hasCenteredInitialBounds = true;
+      _mapController.move(coord, 14.5);
+    } else if (showControlsIfUnavailable) {
+      _showLocationControlsSheet(context);
+    }
+  }
 
   @override
   void dispose() {
     _searchController.dispose();
     _aiInputController.dispose();
+    _mapController.dispose();
     super.dispose();
+  }
+
+  LatLng _centerFor(BoundingBox? bbox, List<Place> places) {
+    final firstCoord = places.where((p) => p.hasCoordinates).firstOrNull;
+    if (bbox != null) {
+      return LatLng(
+        (bbox.minLat + bbox.maxLat) / 2.0,
+        (bbox.minLng + bbox.maxLng) / 2.0,
+      );
+    }
+    if (firstCoord != null) {
+      return LatLng(firstCoord.latitude!, firstCoord.longitude!);
+    }
+    return const LatLng(0.12, 0.12);
   }
 
   Widget? _buildActiveBottomSheet(
     ExploreUiState uiState,
     List<Place> places,
     List<JeepneyRoute> routes,
+    BoundingBox? boundingBox,
   ) {
     if (uiState.sheetMode == ExploreSheetMode.createStop &&
         uiState.droppedPinPlace != null) {
@@ -81,7 +124,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         onClose: () => ref.read(exploreUiProvider.notifier).closeOverlay(),
         onCreateStop: () => ref
             .read(exploreUiProvider.notifier)
-            .openCreateStopForSelectedPlace(),
+            .openCreateStopForSelectedPlace(boundingBox),
         onNavigate: () =>
             ref.read(exploreUiProvider.notifier).openNavigationPreview(),
       );
@@ -122,14 +165,33 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final uiState = ref.watch(exploreUiProvider);
     final placesAsync = ref.watch(placesProvider);
     final routesAsync = ref.watch(jeepneyRoutesProvider);
+    final zonesAsync = ref.watch(tricycleZonesProvider);
     final metaAsync = ref.watch(metaProvider);
+    final routeStopsAsync = ref.watch(selectedMapRouteStopsProvider);
+    final zonePlacesAsync = ref.watch(selectedMapZonePlacesProvider);
+    final customTileProvider = ref.watch(mapTileProviderProvider);
+
     final places = placesAsync.value ?? const <Place>[];
     final routes = routesAsync.value ?? const <JeepneyRoute>[];
+    final zones = zonesAsync.value ?? const <TricycleZone>[];
+    final selectedRouteStops = routeStopsAsync.value ?? const <RouteStop>[];
+    final selectedZonePlaces = zonePlacesAsync.value ?? const <Place>[];
     final boundingBox = metaAsync.value?.boundingBox;
     final hasSample =
         (metaAsync.value?.isSample ?? false) ||
         places.any((p) => p.isSample) ||
-        routes.any((r) => r.isSample);
+        routes.any((r) => r.isSample) ||
+        zones.any((z) => z.isSample);
+
+    final initialCenter = _centerFor(boundingBox, places);
+    if (!_hasCenteredInitialBounds && boundingBox != null) {
+      _hasCenteredInitialBounds = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _mapController.move(initialCenter, 12.0);
+        }
+      });
+    }
 
     final isBottomSheetOpen =
         uiState.sheetMode == ExploreSheetMode.createStop ||
@@ -137,129 +199,233 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         uiState.sheetMode == ExploreSheetMode.navigationPreview;
     final isAiOpen = uiState.sheetMode == ExploreSheetMode.aiAssistant;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final activeSheet = _buildActiveBottomSheet(uiState, places, routes);
+    final activeSheet = _buildActiveBottomSheet(
+      uiState,
+      places,
+      routes,
+      boundingBox,
+    );
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final mapSize = Size(constraints.maxWidth, constraints.maxHeight);
+    final routeStopLatLngs = selectedRouteStops
+        .where((s) => s.hasCoordinates)
+        .map((s) => LatLng(s.latitude!, s.longitude!))
+        .toList();
 
-        return Stack(
-          children: [
-            // Background map visual from Figma (node 21:107) with long-press
-            // pin drop & shortest route calculation.
-            Positioned.fill(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () {
-                  if (uiState.sheetMode == ExploreSheetMode.search) {
-                    ref.read(exploreUiProvider.notifier).closeOverlay();
-                  }
-                },
-                onLongPressStart: (details) {
-                  if (mapSize.width <= 0 || mapSize.height <= 0) return;
-                  final normalized = Offset(
-                    details.localPosition.dx / mapSize.width,
-                    details.localPosition.dy / mapSize.height,
-                  );
-                  ref
-                      .read(exploreUiProvider.notifier)
-                      .dropPinAndCalculateRoute(
-                        normalizedPinOffset: normalized,
-                        boundingBox: boundingBox,
-                        knownPlaces: places,
-                      );
-                },
-                child: Image.asset(
-                  'assets/images/explore_map_bg.png',
-                  fit: BoxFit.cover,
-                ),
-              ),
+    final zonePlaceIds = selectedZonePlaces.map((p) => p.id).toSet();
+    final userCoord = uiState.userCoordinate ?? initialCenter;
+
+    return Stack(
+      children: [
+        // OpenStreetMap tile map via flutter_map
+        Positioned.fill(
+          child: FlutterMap(
+            mapController: _mapController,
+            options: MapOptions(
+              initialCenter: initialCenter,
+              initialZoom: 12.0,
+              minZoom: 1.0,
+              maxZoom: 18.0,
+              onTap: (_, _) {
+                if (uiState.sheetMode == ExploreSheetMode.search) {
+                  ref.read(exploreUiProvider.notifier).closeOverlay();
+                }
+              },
+              onLongPress: (_, latLng) {
+                ref.read(exploreUiProvider.notifier).dropPinAndCalculateRoute(
+                      pinCoordinate: latLng,
+                      boundingBox: boundingBox,
+                      knownPlaces: places,
+                    );
+              },
             ),
-
-            // Confirmed route legs from previously created stops
-            for (final stop in uiState.createdStops)
-              if (stop.routeNormalizedPoints.length >= 2)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: CustomPaint(
-                      painter: _ShortestRouteMapPainter(
-                        normalizedPoints: stop.routeNormalizedPoints,
+            children: [
+              TileLayer(
+                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                userAgentPackageName: 'com.sakaysaan.sakaysaan',
+                tileProvider: customTileProvider,
+              ),
+              // Polylines: selected jeepney route stops + confirmed legs + active preview
+              PolylineLayer(
+                polylines: [
+                  if (routeStopLatLngs.length >= 2)
+                    Polyline(
+                      points: routeStopLatLngs,
+                      strokeWidth: 5.0,
+                      color: AppColors.primary,
+                      borderStrokeWidth: 2.0,
+                      borderColor: Colors.white,
+                    ),
+                  for (final stop in uiState.createdStops)
+                    if (stop.routeCoordinates.length >= 2)
+                      Polyline(
+                        points: stop.routeCoordinates,
+                        strokeWidth: 4.5,
+                        color: AppColors.accent,
+                        borderStrokeWidth: 2.0,
+                        borderColor: Colors.white,
+                      ),
+                  if (uiState.routeCoordinates.length >= 2)
+                    Polyline(
+                      points: uiState.routeCoordinates,
+                      strokeWidth: 5.0,
+                      color: AppColors.primary,
+                      borderStrokeWidth: 2.0,
+                      borderColor: Colors.white,
+                    ),
+                ],
+              ),
+              // Markers: places, tricycle zone places, route stops, user location, confirmed stops, dropped pin
+              MarkerLayer(
+                markers: [
+                  if (uiState.locationPermissionGranted)
+                    Marker(
+                      point: userCoord,
+                      width: 28,
+                      height: 28,
+                      child: const _UserCurrentLocationDot(),
+                    ),
+                  for (final place in places.where((p) => p.hasCoordinates))
+                    Marker(
+                      point: LatLng(place.latitude!, place.longitude!),
+                      width: 120,
+                      height: 62,
+                      child: GestureDetector(
+                        onTap: () => ref
+                            .read(exploreUiProvider.notifier)
+                            .selectPlace(place),
+                        child: _MapPlaceMarker(
+                          label: place.name,
+                          selected: uiState.selectedPlace?.id == place.id,
+                          isTricycleZonePlace: zonePlaceIds.contains(place.id),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-
-            // Drawn shortest route polyline from current leg start to pin
-            Positioned.fill(
-              child: IgnorePointer(
-                child: AnimatedSwitcher(
-                  duration: kThemeAnimationDuration,
-                  child: uiState.routeNormalizedPoints.length >= 2
-                      ? SizedBox.expand(
-                          key: ValueKey(
-                            uiState.routeNormalizedPoints.last.toString(),
-                          ),
-                          child: CustomPaint(
-                            painter: _ShortestRouteMapPainter(
-                              normalizedPoints: uiState.routeNormalizedPoints,
-                            ),
-                          ),
-                        )
-                      : const SizedBox.shrink(),
-                ),
-              ),
-            ),
-
-            // Confirmed stop markers on the map
-            for (final entry in uiState.createdStops.indexed)
-              Positioned(
-                left: entry.$2.normalizedOffset.dx * mapSize.width - 14,
-                top: entry.$2.normalizedOffset.dy * mapSize.height - 14,
-                child: IgnorePointer(
-                  child: _ConfirmedStopDot(stopNumber: entry.$1 + 1),
-                ),
-              ),
-
-            // User's current location marker (when location permission is granted)
-            Positioned(
-              left: uiState.userNormalizedOffset.dx * mapSize.width - 14,
-              top: uiState.userNormalizedOffset.dy * mapSize.height - 14,
-              child: IgnorePointer(
-                child: AnimatedOpacity(
-                  duration: kThemeAnimationDuration,
-                  opacity: uiState.locationPermissionGranted ? 1.0 : 0.0,
-                  child: const _UserCurrentLocationDot(),
-                ),
-              ),
-            ),
-
-            // Interactive place markers from SQLite (no hardcoded locations)
-            if (places.isNotEmpty)
-              ...places.indexed.map((entry) {
-                final idx = entry.$1;
-                final place = entry.$2;
-                final isSelected = uiState.selectedPlace?.id == place.id;
-                final topOffset = 185.0 + (idx % 3) * 90.0;
-                final leftOffset = 58.0 + ((idx * 95) % 210);
-                return Positioned(
-                  top: topOffset,
-                  left: leftOffset,
-                  child: GestureDetector(
-                    onTap: () =>
-                        ref.read(exploreUiProvider.notifier).selectPlace(place),
-                    child: _MapPlaceMarker(
-                      label: place.name,
-                      selected: isSelected,
+                  for (final stop in selectedRouteStops.where(
+                    (s) => s.hasCoordinates,
+                  ))
+                    Marker(
+                      point: LatLng(stop.latitude!, stop.longitude!),
+                      width: 34,
+                      height: 34,
+                      child: Tooltip(
+                        message: '${stop.stopOrder}. ${stop.stopName}',
+                        child: _RouteStopBadgeMarker(order: stop.stopOrder),
+                      ),
                     ),
-                  ),
-                );
-              }),
+                  for (final entry in uiState.createdStops.indexed)
+                    Marker(
+                      point: entry.$2.coordinate,
+                      width: 28,
+                      height: 28,
+                      child: _ConfirmedStopDot(stopNumber: entry.$1 + 1),
+                    ),
+                  if (uiState.droppedPinCoordinate != null)
+                    Marker(
+                      point: uiState.droppedPinCoordinate!,
+                      width: 150,
+                      height: 66,
+                      alignment: Alignment.topCenter,
+                      child: _DroppedMapPinMarker(
+                        label: uiState.droppedPinPlace?.name ?? 'Dropped Pin',
+                      ),
+                    ),
+                ],
+              ),
+              // Required OpenStreetMap attribution (always visible)
+              SimpleAttributionWidget(
+                alignment: Alignment.bottomLeft,
+                source: const Text('OpenStreetMap contributors'),
+                onTap: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Map data © OpenStreetMap contributors (ODbL).',
+                      ),
+                      duration: Duration(seconds: 2),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
 
-            // Long-press dropped pin marker at the exact pressed map location
-            Positioned.fill(
-              child: IgnorePointer(
+        // Top Sample Banner + Route Status Banner + Floating Search Bar + Layer Chips
+        SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              SampleDataBanner(visible: hasSample),
+              AnimatedSwitcher(
+                duration: kThemeAnimationDuration,
+                transitionBuilder: (child, animation) =>
+                    FadeTransition(opacity: animation, child: child),
+                child: uiState.routeStatusMessage != null
+                    ? _RouteStatusBanner(
+                        key: ValueKey(uiState.routeStatusMessage),
+                        message: uiState.routeStatusMessage!,
+                        showGrantAction: !uiState.locationPermissionGranted,
+                        onGrantPermission: () =>
+                            _recenterToGps(showControlsIfUnavailable: true),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+              const SizedBox(height: 16),
+              Center(
                 child: AnimatedSwitcher(
                   duration: kThemeAnimationDuration,
+                  transitionBuilder: (child, animation) =>
+                      FadeTransition(opacity: animation, child: child),
+                  child: uiState.sheetMode == ExploreSheetMode.search
+                      ? _ActiveSearchBar(
+                          key: const ValueKey('active_search_bar'),
+                          controller: _searchController,
+                          onBack: () {
+                            _searchController.clear();
+                            ref
+                                .read(exploreUiProvider.notifier)
+                                .closeOverlay();
+                          },
+                          onChanged: (value) => ref
+                              .read(exploreUiProvider.notifier)
+                              .setSearchQuery(value),
+                          onClear: () {
+                            _searchController.clear();
+                            ref
+                                .read(exploreUiProvider.notifier)
+                                .setSearchQuery('');
+                          },
+                        )
+                      : _IdleSearchBar(
+                          key: const ValueKey('idle_search_bar'),
+                          onTap: () {
+                            _searchController.text = uiState.searchQuery;
+                            ref.read(exploreUiProvider.notifier).openSearch();
+                          },
+                        ),
+                ),
+              ),
+              if (uiState.sheetMode != ExploreSheetMode.search) ...[
+                const SizedBox(height: 10),
+                _MapLayerControlsRow(
+                  routes: routes,
+                  zones: zones,
+                  selectedRouteId: uiState.selectedMapRouteId,
+                  selectedZoneId: uiState.selectedMapZoneId,
+                  onPickRoute: (routeId) {
+                    ref.read(exploreUiProvider.notifier).selectMapRoute(routeId);
+                  },
+                  onPickZone: (zoneId) {
+                    ref.read(exploreUiProvider.notifier).selectMapZone(zoneId);
+                  },
+                ),
+              ],
+              const SizedBox(height: 6),
+              Flexible(
+                child: AnimatedSwitcher(
+                  duration: kThemeAnimationDuration,
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeInCubic,
                   transitionBuilder: (child, animation) {
                     if (reduceMotion) {
                       return FadeTransition(opacity: animation, child: child);
@@ -267,216 +433,107 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                     return FadeTransition(
                       opacity: animation,
                       child: ScaleTransition(
-                        scale: Tween<double>(begin: 0.85, end: 1.0).animate(
-                          CurvedAnimation(
-                            parent: animation,
-                            curve: Curves.easeOutBack,
-                          ),
+                        alignment: Alignment.topCenter,
+                        scale: Tween<double>(begin: 0.95, end: 1.0).animate(
+                          animation,
                         ),
                         child: child,
                       ),
                     );
                   },
-                  child: uiState.droppedPinNormalizedOffset != null
-                      ? Stack(
-                          key: ValueKey(uiState.droppedPinNormalizedOffset),
-                          children: [
-                            Positioned(
-                              left: uiState.droppedPinNormalizedOffset!.dx *
-                                      mapSize.width -
-                                  20,
-                              top: uiState.droppedPinNormalizedOffset!.dy *
-                                      mapSize.height -
-                                  38,
-                              child: _DroppedMapPinMarker(
-                                label: uiState.droppedPinPlace?.name ??
-                                    'Dropped Pin',
+                  child: uiState.sheetMode == ExploreSheetMode.search
+                      ? _SearchDropdownMenu(
+                          key: const ValueKey('search_dropdown_menu'),
+                          query: uiState.searchQuery,
+                          places: places,
+                          recentSearches: uiState.recentSearches,
+                          routes: routes,
+                          onSelectPlace: (place) {
+                            _searchController.clear();
+                            ref
+                                .read(exploreUiProvider.notifier)
+                                .selectPlace(place);
+                            if (place.hasCoordinates) {
+                              _mapController.move(
+                                LatLng(place.latitude!, place.longitude!),
+                                14.0,
+                              );
+                            }
+                          },
+                          onSelectRoute: (route) {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    RouteDetailScreen(routeId: route.id),
                               ),
-                            ),
-                          ],
+                            );
+                          },
                         )
                       : const SizedBox.shrink(),
                 ),
               ),
-            ),
+            ],
+          ),
+        ),
 
-            // Top Sample Banner + Route Status Banner + Floating Search Bar
-            SafeArea(
-              bottom: false,
-              child: Column(
-                children: [
-                  SampleDataBanner(visible: hasSample),
-                  AnimatedSwitcher(
-                    duration: kThemeAnimationDuration,
-                    transitionBuilder: (child, animation) =>
-                        FadeTransition(opacity: animation, child: child),
-                    child: uiState.routeStatusMessage != null
-                        ? _RouteStatusBanner(
-                            key: ValueKey(uiState.routeStatusMessage),
-                            message: uiState.routeStatusMessage!,
-                            showGrantAction:
-                                !uiState.locationPermissionGranted,
-                            onGrantPermission: () => ref
-                                .read(exploreUiProvider.notifier)
-                                .setLocationPermissionGranted(true),
-                          )
-                        : const SizedBox.shrink(),
-                  ),
-                  const SizedBox(height: 16),
-                  Center(
-                    child: AnimatedSwitcher(
-                      duration: kThemeAnimationDuration,
-                      transitionBuilder: (child, animation) =>
-                          FadeTransition(opacity: animation, child: child),
-                      child: uiState.sheetMode == ExploreSheetMode.search
-                          ? _ActiveSearchBar(
-                              key: const ValueKey('active_search_bar'),
-                              controller: _searchController,
-                              onBack: () {
-                                _searchController.clear();
-                                ref
-                                    .read(exploreUiProvider.notifier)
-                                    .closeOverlay();
-                              },
-                              onChanged: (value) => ref
-                                  .read(exploreUiProvider.notifier)
-                                  .setSearchQuery(value),
-                              onClear: () {
-                                _searchController.clear();
-                                ref
-                                    .read(exploreUiProvider.notifier)
-                                    .setSearchQuery('');
-                              },
-                            )
-                          : _IdleSearchBar(
-                              key: const ValueKey('idle_search_bar'),
-                              onTap: () {
-                                _searchController.text = uiState.searchQuery;
-                                ref
-                                    .read(exploreUiProvider.notifier)
-                                    .openSearch();
-                              },
-                            ),
+        // Floating GPS & Ask AI buttons
+        Positioned(
+          right: 15,
+          bottom: 60,
+          child: IgnorePointer(
+            ignoring: isAiOpen,
+            child: AnimatedOpacity(
+              duration: kThemeAnimationDuration,
+              curve: Curves.easeOutCubic,
+              opacity: isAiOpen ? 0.0 : 1.0,
+              child: AnimatedSlide(
+                duration: reduceMotion ? Duration.zero : kTabScrollDuration,
+                curve: Curves.easeOutCubic,
+                offset: Offset(0, isBottomSheetOpen ? -2.1 : 0.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _FloatingCircleButton(
+                      tooltip: 'Recenter map',
+                      backgroundColor: AppColors.background,
+                      borderColor: AppColors.stroke,
+                      onTap: () =>
+                          _recenterToGps(showControlsIfUnavailable: true),
+                      child: Icon(
+                        uiState.locationPermissionGranted
+                            ? Icons.gps_fixed
+                            : Icons.location_disabled,
+                        size: 28,
+                        color: uiState.locationPermissionGranted
+                            ? AppColors.textPrimary
+                            : AppColors.dimmerText,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  Flexible(
-                    child: AnimatedSwitcher(
-                      duration: kThemeAnimationDuration,
-                      switchInCurve: Curves.easeOutCubic,
-                      switchOutCurve: Curves.easeInCubic,
-                      transitionBuilder: (child, animation) {
-                        if (reduceMotion) {
-                          return FadeTransition(
-                            opacity: animation,
-                            child: child,
-                          );
-                        }
-                        return FadeTransition(
-                          opacity: animation,
-                          child: ScaleTransition(
-                            alignment: Alignment.topCenter,
-                            scale:
-                                Tween<double>(begin: 0.95, end: 1.0).animate(
-                              animation,
-                            ),
-                            child: child,
-                          ),
-                        );
-                      },
-                      child: uiState.sheetMode == ExploreSheetMode.search
-                          ? _SearchDropdownMenu(
-                              key: const ValueKey('search_dropdown_menu'),
-                              query: uiState.searchQuery,
-                              places: places,
-                              recentSearches: uiState.recentSearches,
-                              routes: routes,
-                              onSelectPlace: (place) {
-                                _searchController.clear();
-                                ref
-                                    .read(exploreUiProvider.notifier)
-                                    .selectPlace(place);
-                              },
-                              onSelectRoute: (route) {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) =>
-                                        RouteDetailScreen(routeId: route.id),
-                                  ),
-                                );
-                              },
-                            )
-                          : const SizedBox.shrink(),
+                    const SizedBox(height: 16),
+                    _FloatingCircleButton(
+                      tooltip: 'Ask SakaySaan AI',
+                      backgroundColor: AppColors.primary,
+                      onTap: () => ref
+                          .read(exploreUiProvider.notifier)
+                          .openAiAssistant(),
+                      child: const AiSparkleIcon(
+                        size: 27,
+                        color: Colors.white,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-
-            // Floating GPS & Ask AI buttons (transform-animated slide & opacity,
-            // never unmounted abruptly or animating layout properties).
-            Positioned(
-              right: 15,
-              bottom: 60,
-              child: IgnorePointer(
-                ignoring: isAiOpen,
-                child: AnimatedOpacity(
-                  duration: kThemeAnimationDuration,
-                  curve: Curves.easeOutCubic,
-                  opacity: isAiOpen ? 0.0 : 1.0,
-                  child: AnimatedSlide(
-                    duration:
-                        reduceMotion ? Duration.zero : kTabScrollDuration,
-                    curve: Curves.easeOutCubic,
-                    offset: Offset(0, isBottomSheetOpen ? -2.1 : 0.0),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _FloatingCircleButton(
-                          tooltip: 'Recenter map',
-                          backgroundColor: AppColors.background,
-                          borderColor: AppColors.stroke,
-                          onTap: () => _showLocationControlsSheet(context),
-                          child: Icon(
-                            uiState.locationPermissionGranted
-                                ? Icons.gps_fixed
-                                : Icons.location_disabled,
-                            size: 28,
-                            color: uiState.locationPermissionGranted
-                                ? AppColors.textPrimary
-                                : AppColors.dimmerText,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        _FloatingCircleButton(
-                          tooltip: 'Ask SakaySaan AI',
-                          backgroundColor: AppColors.primary,
-                          onTap: () => ref
-                              .read(exploreUiProvider.notifier)
-                              .openAiAssistant(),
-                          child: const AiSparkleIcon(
-                            size: 27,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  ],
                 ),
               ),
             ),
+          ),
+        ),
 
-            // Animated Bottom Sheet Host (slides up on open, slides down on
-            // close, follows vertical drag gesture, fades background dim, and
-            // delays unmounting until exit animation completes).
-            _AnimatedExploreBottomSheetHost(
-              activeChild: activeSheet,
-              onDismiss: () =>
-                  ref.read(exploreUiProvider.notifier).closeOverlay(),
-            ),
-          ],
-        );
-      },
+        // Animated Bottom Sheet Host
+        _AnimatedExploreBottomSheetHost(
+          activeChild: activeSheet,
+          onDismiss: () => ref.read(exploreUiProvider.notifier).closeOverlay(),
+        ),
+      ],
     );
   }
 
@@ -546,9 +603,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                       'Uses offline shortest-route fallback on long-press',
                     ),
                     value: state.isOffline,
-                    onChanged: (v) => ref
-                        .read(exploreUiProvider.notifier)
-                        .setOfflineMode(v),
+                    onChanged: (v) =>
+                        ref.read(exploreUiProvider.notifier).setOfflineMode(v),
                   ),
                 ],
               ),
@@ -560,9 +616,214 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   }
 }
 
+class _MapLayerControlsRow extends StatelessWidget {
+  const _MapLayerControlsRow({
+    required this.routes,
+    required this.zones,
+    required this.selectedRouteId,
+    required this.selectedZoneId,
+    required this.onPickRoute,
+    required this.onPickZone,
+  });
+
+  final List<JeepneyRoute> routes;
+  final List<TricycleZone> zones;
+  final String? selectedRouteId;
+  final String? selectedZoneId;
+  final ValueChanged<String?> onPickRoute;
+  final ValueChanged<String?> onPickZone;
+
+  @override
+  Widget build(BuildContext context) {
+    final selectedRoute =
+        routes.where((r) => r.id == selectedRouteId).firstOrNull;
+    final selectedZone = zones.where((z) => z.id == selectedZoneId).firstOrNull;
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Row(
+        children: [
+          _LayerFilterPill(
+            icon: Icons.directions_bus_outlined,
+            label: selectedRoute != null
+                ? 'Route: ${selectedRoute.code}'
+                : 'Jeepney Route',
+            active: selectedRoute != null,
+            onTap: () async {
+              final chosen = await showModalBottomSheet<String?>(
+                context: context,
+                builder: (ctx) => SafeArea(
+                  child: ListView(
+                    shrinkWrap: true,
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.layers_clear_outlined),
+                        title: const Text('Hide jeepney route line'),
+                        onTap: () => Navigator.pop(ctx, '__none__'),
+                      ),
+                      for (final r in routes)
+                        ListTile(
+                          leading: const Icon(Icons.directions_bus_outlined),
+                          title: Text('${r.code} • ${r.name}'),
+                          subtitle: Text('${r.origin} → ${r.destination}'),
+                          trailing: r.id == selectedRouteId
+                              ? const Icon(
+                                  Icons.check,
+                                  color: AppColors.primary,
+                                )
+                              : null,
+                          onTap: () => Navigator.pop(ctx, r.id),
+                        ),
+                    ],
+                  ),
+                ),
+              );
+              if (chosen == '__none__') {
+                onPickRoute(null);
+              } else if (chosen != null) {
+                onPickRoute(chosen);
+              }
+            },
+          ),
+          const SizedBox(width: 8),
+          _LayerFilterPill(
+            icon: Icons.electric_rickshaw_outlined,
+            label: selectedZone != null
+                ? 'Zone: ${selectedZone.name}'
+                : 'Tricycle Zone',
+            active: selectedZone != null,
+            activeColor: AppColors.accent,
+            onTap: () async {
+              final chosen = await showModalBottomSheet<String?>(
+                context: context,
+                builder: (ctx) => SafeArea(
+                  child: ListView(
+                    shrinkWrap: true,
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.layers_clear_outlined),
+                        title: const Text('Hide tricycle zone markers'),
+                        onTap: () => Navigator.pop(ctx, '__none__'),
+                      ),
+                      for (final z in zones)
+                        ListTile(
+                          leading: const Icon(Icons.electric_rickshaw_outlined),
+                          title: Text(z.name),
+                          subtitle: Text(
+                            AppStrings.textOrNoData(z.description),
+                          ),
+                          trailing: z.id == selectedZoneId
+                              ? const Icon(
+                                  Icons.check,
+                                  color: AppColors.accent,
+                                )
+                              : null,
+                          onTap: () => Navigator.pop(ctx, z.id),
+                        ),
+                    ],
+                  ),
+                ),
+              );
+              if (chosen == '__none__') {
+                onPickZone(null);
+              } else if (chosen != null) {
+                onPickZone(chosen);
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LayerFilterPill extends StatelessWidget {
+  const _LayerFilterPill({
+    required this.icon,
+    required this.label,
+    required this.active,
+    required this.onTap,
+    this.activeColor = AppColors.primary,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+  final Color activeColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: active ? activeColor : AppColors.background,
+      borderRadius: BorderRadius.circular(20),
+      elevation: 2,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: active ? activeColor : AppColors.stroke,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 16,
+                color: active ? Colors.white : AppColors.textPrimary,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: active ? Colors.white : AppColors.textPrimary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RouteStopBadgeMarker extends StatelessWidget {
+  const _RouteStopBadgeMarker({required this.order});
+
+  final int order;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: AppColors.primary,
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white, width: 2.5),
+        boxShadow: AppColors.searchShadow,
+      ),
+      child: Text(
+        '$order',
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
+        ),
+      ),
+    );
+  }
+}
+
 /// Manages entrance, exit, drag-to-dismiss, background dim fade, and delayed
-/// unmounting for all Explore bottom sheets using GPU-friendly transforms
-/// ([SlideTransition] & [FadeTransition]) and platform duration [kTabScrollDuration].
+/// unmounting for all Explore bottom sheets using GPU-friendly transforms.
 class _AnimatedExploreBottomSheetHost extends StatefulWidget {
   const _AnimatedExploreBottomSheetHost({
     required this.activeChild,
@@ -661,19 +922,16 @@ class _AnimatedExploreBottomSheetHostState
 
     return Stack(
       children: [
-        // Background dim fade scrim
         if (widget.activeChild != null || _controller.isAnimating)
           Positioned.fill(
             child: IgnorePointer(
               ignoring: widget.activeChild == null,
               child: GestureDetector(
-                behavior: HitTestBehavior. translucent,
+                behavior: HitTestBehavior.translucent,
                 onTap: widget.onDismiss,
                 child: FadeTransition(
                   opacity: curved,
-                  child: const ColoredBox(
-                    color: Color(0x26000000),
-                  ),
+                  child: const ColoredBox(color: Color(0x26000000)),
                 ),
               ),
             ),
@@ -681,10 +939,7 @@ class _AnimatedExploreBottomSheetHostState
         Align(
           alignment: Alignment.bottomCenter,
           child: reduceMotion
-              ? FadeTransition(
-                  opacity: curved,
-                  child: sheetContent,
-                )
+              ? FadeTransition(opacity: curved, child: sheetContent)
               : FadeTransition(
                   opacity: curved,
                   child: SlideTransition(
@@ -747,6 +1002,8 @@ class _DroppedMapPinMarker extends StatelessWidget {
           ),
           child: Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
@@ -761,60 +1018,6 @@ class _DroppedMapPinMarker extends StatelessWidget {
         ),
       ],
     );
-  }
-}
-
-class _ShortestRouteMapPainter extends CustomPainter {
-  const _ShortestRouteMapPainter({required this.normalizedPoints});
-
-  final List<Offset> normalizedPoints;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (normalizedPoints.length < 2) return;
-
-    final pts = normalizedPoints
-        .map((p) => Offset(p.dx * size.width, p.dy * size.height))
-        .toList();
-
-    final path = Path()..moveTo(pts.first.dx, pts.first.dy);
-    for (var i = 1; i < pts.length; i++) {
-      path.lineTo(pts[i].dx, pts[i].dy);
-    }
-
-    final casingPaint = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 8.0
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
-    final routePaint = Paint()
-      ..color = AppColors.primary
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 5.0
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
-    canvas.drawPath(path, casingPaint);
-    canvas.drawPath(path, routePaint);
-
-    // Draw intermediate stop waypoints along the calculated route
-    final stopDotFill = Paint()..color = Colors.white;
-    final stopDotStroke = Paint()
-      ..color = AppColors.accent
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.5;
-
-    for (var i = 1; i < pts.length - 1; i++) {
-      canvas.drawCircle(pts[i], 5, stopDotFill);
-      canvas.drawCircle(pts[i], 5, stopDotStroke);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _ShortestRouteMapPainter oldDelegate) {
-    return oldDelegate.normalizedPoints != normalizedPoints;
   }
 }
 
@@ -871,26 +1074,34 @@ class _MapPlaceMarker extends StatelessWidget {
   const _MapPlaceMarker({
     required this.label,
     required this.selected,
+    required this.isTricycleZonePlace,
   });
 
   final String label;
   final bool selected;
+  final bool isTricycleZonePlace;
 
   @override
   Widget build(BuildContext context) {
+    final pinColor = selected
+        ? AppColors.primary
+        : (isTricycleZonePlace ? AppColors.accent : const Color(0xFF009999));
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
           padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
-            color: selected ? AppColors.primary : const Color(0xFF009999),
+            color: pinColor,
             shape: BoxShape.circle,
             border: Border.all(color: Colors.white, width: 2.5),
             boxShadow: AppColors.searchShadow,
           ),
-          child: const Icon(
-            Icons.bookmark,
+          child: Icon(
+            isTricycleZonePlace
+                ? Icons.electric_rickshaw_outlined
+                : Icons.bookmark,
             size: 16,
             color: Colors.white,
           ),
@@ -904,6 +1115,8 @@ class _MapPlaceMarker extends StatelessWidget {
           ),
           child: Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
@@ -2076,8 +2289,7 @@ class _AnimatedFlowingAiGradientState extends State<_AnimatedFlowingAiGradient>
         animation: _controller,
         child: widget.child,
         builder: (context, child) {
-          final angle =
-              (_controller.value + widget.phaseOffset) * 2.0 * math.pi;
+          final angle = (_controller.value + widget.phaseOffset) * 2.0 * math.pi;
           final dx = math.cos(angle);
           final dy = math.sin(angle);
           final midStop = 0.5 + 0.22 * math.sin(angle);
@@ -2173,7 +2385,6 @@ class _AiAssistantSheet extends ConsumerWidget {
               ],
             ),
           ),
-          // Smoothly flowing animated gradient accent divider bar
           const _AnimatedFlowingAiGradient(
             phaseOffset: 0.25,
             child: SizedBox(
