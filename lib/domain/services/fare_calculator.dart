@@ -47,6 +47,37 @@ class FareCalculator {
   static const String noFareDataMessage = 'No fare data for this trip';
   static const String noTravelTimeDataMessage = 'No travel time data';
 
+  /// Official Jeepney fare matrix:
+  /// - First 4 km: ₱14.00 regular (₱11.20 with 20% discount)
+  /// - Succeeding km: ₱2.00/km regular (₱1.60/km with 20% discount)
+  static const FareRule defaultJeepneyRule = FareRule(
+    id: 'default_jeepney_matrix',
+    mode: TransportMode.jeepney,
+    fareType: FareType.distanceBased,
+    baseFare: 14.0,
+    baseDistanceKm: 4.0,
+    perAdditionalKm: 2.0,
+    discountPct: 20.0,
+    effectiveDate: '2026-01-01',
+    source: 'LTFRB Jeepney Fare Matrix',
+    lastVerified: '2026-01-01',
+    isSample: false,
+  );
+
+  static const FareRule defaultTricycleRule = FareRule(
+    id: 'default_tricycle_matrix',
+    mode: TransportMode.tricycle,
+    fareType: FareType.distanceBased,
+    baseFare: 20.0,
+    baseDistanceKm: 2.0,
+    perAdditionalKm: 5.0,
+    discountPct: 20.0,
+    effectiveDate: '2026-01-01',
+    source: 'Sample Tricycle Fare Matrix',
+    lastVerified: '2026-01-01',
+    isSample: true,
+  );
+
   FareEstimateResult estimate({
     required Place origin,
     required Place destination,

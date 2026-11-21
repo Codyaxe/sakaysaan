@@ -24,6 +24,26 @@ final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(
   ThemeModeNotifier.new,
 );
 
+class PassengerTypeNotifier extends Notifier<PassengerType> {
+  @override
+  PassengerType build() => PassengerType.regular;
+
+  void setPassengerType(PassengerType type) {
+    state = type;
+  }
+
+  void toggleDiscounted() {
+    state = state == PassengerType.discounted
+        ? PassengerType.regular
+        : PassengerType.discounted;
+  }
+}
+
+final passengerTypeProvider =
+    NotifierProvider<PassengerTypeNotifier, PassengerType>(
+      PassengerTypeNotifier.new,
+    );
+
 class SelectedTabNotifier extends Notifier<int> {
   @override
   int build() => 0;

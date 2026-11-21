@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/sample_data_banner.dart';
+import '../../domain/models/data_models.dart';
 import '../alerts/alerts_screen.dart';
 import '../fare_estimator/fare_estimator_screen.dart';
 import '../routes/routes_screen.dart';
@@ -24,6 +25,8 @@ class SettingsScreen extends ConsumerWidget {
         isDark ? AppColors.darkDimmerText : AppColors.dimmerText;
     final statusAsync = ref.watch(dataStatusProvider);
     final hasSample = statusAsync.value?.hasSampleData ?? false;
+    final passengerType = ref.watch(passengerTypeProvider);
+    final isDiscounted = passengerType == PassengerType.discounted;
 
     return SafeArea(
       bottom: false,
@@ -56,6 +59,83 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 20),
+                Text(
+                  'Personalized Settings',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: textColor,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Material(
+                  color: isDiscounted
+                      ? AppColors.accentSurface
+                      : (isDark ? AppColors.darkSurface : AppColors.surface),
+                  borderRadius: BorderRadius.circular(16),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => ref
+                        .read(passengerTypeProvider.notifier)
+                        .toggleDiscounted(),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.discount_outlined,
+                            size: 28,
+                            color: isDiscounted
+                                ? AppColors.accent
+                                : AppColors.primary,
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'PWD/Senior/Student Fare',
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w700,
+                                    color: isDiscounted
+                                        ? AppColors.textPrimary
+                                        : textColor,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  isDiscounted
+                                      ? '20% Discount Active (₱11.20 first 4 km + ₱1.60/km)'
+                                      : 'Regular Fare (₱14.00 first 4 km + ₱2.00/km)',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                    color: isDiscounted
+                                        ? AppColors.textPrimary
+                                        : dimmerColor,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Switch(
+                            value: isDiscounted,
+                            activeThumbColor: AppColors.accent,
+                            onChanged: (_) => ref
+                                .read(passengerTypeProvider.notifier)
+                                .toggleDiscounted(),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
                 _SettingsMenuItem(
                   icon: Icons.location_on_outlined,
                   label: 'Locations',

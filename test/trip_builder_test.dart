@@ -164,6 +164,14 @@ class _MutableLocationService implements LocationService {
 
   @override
   Future<LocationFetchResult> getCurrentLocation() async => result;
+
+  @override
+  Future<void> startNavigationUpdates(
+    void Function(LocationFetchResult result) onUpdate,
+  ) async {}
+
+  @override
+  Future<void> stopNavigationUpdates() async {}
 }
 
 class _ControllableRoadRouteService implements RoadRouteService {
@@ -655,9 +663,14 @@ void main() {
       await tester.tap(find.text('Start navigation'));
       await tester.pumpAndSettle();
       expect(container.read(exploreUiProvider).isNavigating, isTrue);
-      expect(find.textContaining('Leg 1 of 2'), findsOneWidget);
-      expect(find.textContaining('Board near Current Location'), findsOneWidget);
-      expect(find.text('End navigation'), findsOneWidget);
+      expect(find.byKey(const ValueKey('stop_navigation_top_button')), findsOneWidget);
+      expect(find.text('Where do you want to go?'), findsNothing);
+      expect(
+        find.textContaining('Board at Your location • Alight at'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('nav_speed_badge')), findsOneWidget);
+      expect(find.byKey(const ValueKey('nav_fare_badge')), findsOneWidget);
 
       // Switch to Bookmarks tab mid-navigation & verify saved routes appear under Routes filter
       await tester.tap(find.text('Bookmarks'));
@@ -671,34 +684,50 @@ void main() {
       await tester.tap(find.text('Explore'));
       await tester.pumpAndSettle();
       expect(container.read(exploreUiProvider).isNavigating, isTrue);
-      expect(find.textContaining('Leg 1 of 2'), findsOneWidget);
+      expect(find.byKey(const ValueKey('stop_navigation_top_button')), findsOneWidget);
 
-      // Off-route asks before rerouting
+      // Off-route keeps current plan and does not silently reroute
+      final legsBeforeOffRoute = container.read(exploreUiProvider).activeNavigation!.legs;
       container
           .read(exploreUiProvider.notifier)
           .updateNavigationLocation(const LatLng(0.65, 0.65));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Off route detected'), findsOneWidget);
-      await tester.tap(find.text('Keep'));
-      await tester.pumpAndSettle();
+      expect(
+        container.read(exploreUiProvider).activeNavigation!.legs.first.routeCoordinates,
+        equals(legsBeforeOffRoute.first.routeCoordinates),
+      );
 
-      // Arrive at Stop 1 -> auto-advance to Leg 2
+      // Expand sheet to inspect per-stop ETAs and Done status
+      await tester.tap(find.byKey(const ValueKey('nav_sheet_header_toggle')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('nav_stop_row_0')), findsOneWidget);
+      expect(find.byKey(const ValueKey('nav_stop_row_1')), findsOneWidget);
+
+      // Arrive at Stop 1 -> auto-advance to Leg 2 and mark Stop 1 as Done
       final stops = container.read(exploreUiProvider).createdStops;
       container
           .read(exploreUiProvider.notifier)
           .updateNavigationLocation(stops[0].coordinate);
       await tester.pumpAndSettle();
-      expect(find.textContaining('Leg 2 of 2'), findsOneWidget);
+      expect(
+        container.read(exploreUiProvider).activeNavigation!.currentLegIndex,
+        1,
+      );
+      expect(find.text('Done'), findsOneWidget);
 
-      // Arrive at Stop 2 -> finished state + End navigation
+      // Arrive at Stop 2 -> summary sheet with total distance and total fare
       container
           .read(exploreUiProvider.notifier)
           .updateNavigationLocation(stops[1].coordinate);
       await tester.pumpAndSettle();
-      expect(find.text('Trip finished'), findsOneWidget);
-      await tester.tap(find.text('End navigation'));
+      expect(find.text('Destination reached'), findsOneWidget);
+      expect(find.byKey(const ValueKey('nav_summary_distance')), findsOneWidget);
+      expect(find.byKey(const ValueKey('nav_summary_fare')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('navigation_summary_done_btn')));
       await tester.pumpAndSettle();
       expect(container.read(exploreUiProvider).isNavigating, isFalse);
+      // Search bar returns after navigation summary is dismissed
+      expect(find.text('Where do you want to go?'), findsOneWidget);
 
       // Clear trip, reload saved route from Bookmarks -> editable again!
       await tester.tap(find.text('Clear trip'));
@@ -713,6 +742,147 @@ void main() {
       await tester.pumpAndSettle();
       expect(container.read(exploreUiProvider).createdStops, hasLength(2));
       expect(find.text('Trip Summary'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'full navigation checklist: single-pin Navigate without adding stop, walk-only no fare, Jeepney 14/2 regular vs 11.20/1.60 discounted setting, camera pan/recenter, GPS weak notice, early Stop navigation summary, and small screen non-overlap',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final roadService = _ControllableRoadRouteService();
+      final locationService = _MutableLocationService();
+      final tripStore = InMemorySavedTripStore();
+      await tester.pumpWidget(
+        _buildTripTestApp(
+          roadService: roadService,
+          locationService: locationService,
+          savedTripStore: tripStore,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final container = _mapContainer(tester);
+
+      // 1. Tap existing "Navigate" button on a long-press pin with no stops:
+      // creates route automatically, does NOT add pin to createdStops, and walk-only shows no fare badge.
+      await tester.longPressAt(const Offset(220, 260));
+      await tester.pumpAndSettle();
+      expect(find.text('Navigate'), findsOneWidget);
+      expect(find.text('Create stop'), findsOneWidget);
+      // Switch mode to Walk before tapping Navigate
+      await tester.tap(find.text('Walk'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Navigate'));
+      await tester.pumpAndSettle();
+
+      expect(container.read(exploreUiProvider).isNavigating, isTrue);
+      expect(container.read(exploreUiProvider).createdStops, isEmpty);
+      expect(
+        container.read(exploreUiProvider).activeNavigation!.isSingleDestination,
+        isTrue,
+      );
+      expect(
+        container.read(exploreUiProvider).activeNavigation!.isWalkOnly,
+        isTrue,
+      );
+      // Speed badge is shown, Fare badge is hidden on walk leg
+      expect(find.byKey(const ValueKey('nav_speed_badge')), findsOneWidget);
+      expect(find.byKey(const ValueKey('nav_fare_badge')), findsNothing);
+      // Search bar is hidden while navigating
+      expect(find.text('Where do you want to go?'), findsNothing);
+
+      // Small screen non-overlap check: top Stop navigation button, bottom-left badges, and collapsed sheet do not overlap
+      final stopBtnRect = tester.getRect(
+        find.byKey(const ValueKey('stop_navigation_top_button')),
+      );
+      final speedBadgeRect = tester.getRect(
+        find.byKey(const ValueKey('nav_speed_badge')),
+      );
+      final sheetRect = tester.getRect(
+        find.byKey(const ValueKey('active_navigation_trip_sheet')),
+      );
+      expect(stopBtnRect.overlaps(speedBadgeRect), isFalse);
+      expect(stopBtnRect.overlaps(sheetRect), isFalse);
+      expect(speedBadgeRect.overlaps(sheetRect), isFalse);
+
+      // Manual pan/zoom disengages camera follow and shows Recenter button on the right
+      container
+          .read(exploreUiProvider.notifier)
+          .setNavigationCameraFollowing(false);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('nav_recenter_button')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('nav_recenter_button')));
+      await tester.pumpAndSettle();
+      expect(
+        container.read(exploreUiProvider).activeNavigation!.isCameraFollowing,
+        isTrue,
+      );
+      expect(find.byKey(const ValueKey('nav_recenter_button')), findsNothing);
+
+      // GPS weak/lost keeps last known position, shows short notice, does not end navigation
+      final lastPos = container.read(exploreUiProvider).userCoordinate;
+      container
+          .read(exploreUiProvider.notifier)
+          .markNavigationGpsWeakOrLost();
+      await tester.pumpAndSettle();
+      expect(container.read(exploreUiProvider).isNavigating, isTrue);
+      expect(container.read(exploreUiProvider).userCoordinate, equals(lastPos));
+      expect(find.byKey(const ValueKey('gps_weak_notice_banner')), findsOneWidget);
+
+      // Stop navigation from top button -> asks confirmation -> ends session -> walk-only summary shows distance only (no fare)
+      await tester.tap(find.byKey(const ValueKey('stop_navigation_top_button')));
+      await tester.pumpAndSettle();
+      expect(find.text('Stop navigation?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Stop navigation'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('navigation_summary_sheet')), findsOneWidget);
+      expect(find.byKey(const ValueKey('nav_summary_distance')), findsOneWidget);
+      expect(find.byKey(const ValueKey('nav_summary_fare')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('navigation_summary_done_btn')));
+      await tester.pumpAndSettle();
+      expect(container.read(exploreUiProvider).isNavigating, isFalse);
+      expect(find.text('Where do you want to go?'), findsOneWidget);
+
+      // 2. Verify Jeepney fare calculation matrix (₱14.00 first 4 km + ₱2.00/km regular;
+      //    ₱11.20 first 4 km + ₱1.60/km discounted via Settings -> PWD/Senior/Student Fare button)
+      await tester.longPressAt(const Offset(240, 220));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Jeepney'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Navigate'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('nav_fare_badge')), findsOneWidget);
+      // Base minimum fare for Jeepney (first 4 km) = ₱14.00
+      expect(find.text('₱14.00'), findsOneWidget);
+
+      // Toggle PWD/Senior/Student Fare in Settings tab while navigating
+      await tester.tap(find.text('Settings').last);
+      await tester.pumpAndSettle();
+      expect(find.text('PWD/Senior/Student Fare'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('pwd_senior_student_fare_switch')));
+      await tester.pumpAndSettle();
+      expect(container.read(passengerTypeProvider), PassengerType.discounted);
+
+      // Return to Explore -> navigation state survived tab switch and fare updated to discounted ₱11.20
+      await tester.tap(find.text('Explore').last);
+      await tester.pumpAndSettle();
+      container.read(exploreUiProvider.notifier).updateNavigationTelemetry(
+            coordinate: container.read(exploreUiProvider).userCoordinate!,
+            speedMps: 0.4, // below 1 km/h threshold -> shows 0 km/h
+            compassHeadingDegrees: 45.0,
+          );
+      await tester.pumpAndSettle();
+      expect(find.text('₱11.20'), findsOneWidget);
+
+      // Clean up navigation
+      container.read(exploreUiProvider.notifier).stopNavigationEarly();
+      container.read(exploreUiProvider.notifier).dismissNavigationSummary();
+      await tester.pumpAndSettle();
+      expect(find.text('Where do you want to go?'), findsOneWidget);
     },
   );
 }

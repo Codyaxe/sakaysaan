@@ -152,26 +152,148 @@ class TripUndoSnapshot {
 class ActiveTripNavigationState {
   const ActiveTripNavigationState({
     required this.currentLegIndex,
+    this.legs = const [],
+    this.originCoordinate = const LatLng(13.9411, 121.1631),
+    this.originLabel = 'Current Location',
+    this.isSingleDestination = false,
+    this.isSheetExpanded = false,
+    this.isCameraFollowing = true,
     this.isCompleted = false,
+    this.isShowingSummary = false,
+    this.wasStoppedEarly = false,
+    this.isGpsWeakOrLost = false,
     this.askReroutePrompt = false,
+    this.headingDegrees = 0.0,
+    this.hasHeadingSample = false,
+    this.speedKmh = 0.0,
+    this.runningFare = 0.0,
+    this.completedLegsDistanceKm = 0.0,
+    this.currentLegTraveledKm = 0.0,
     this.distanceToTargetMeters,
   });
 
   final int currentLegIndex;
+  final List<CreatedLegStop> legs;
+  final LatLng originCoordinate;
+  final String originLabel;
+  final bool isSingleDestination;
+  final bool isSheetExpanded;
+  final bool isCameraFollowing;
   final bool isCompleted;
+  final bool isShowingSummary;
+  final bool wasStoppedEarly;
+  final bool isGpsWeakOrLost;
   final bool askReroutePrompt;
+  final double headingDegrees;
+  final bool hasHeadingSample;
+  final double speedKmh;
+  final double runningFare;
+  final double completedLegsDistanceKm;
+  final double currentLegTraveledKm;
   final double? distanceToTargetMeters;
+
+  bool get isWalkOnly =>
+      legs.isNotEmpty &&
+      legs.every((leg) => leg.mode == ExploreOptionMode.walk);
+
+  CreatedLegStop? get currentLeg {
+    if (legs.isEmpty) return null;
+    return legs[currentLegIndex.clamp(0, legs.length - 1)];
+  }
+
+  bool get showFareBadge =>
+      !isShowingSummary &&
+      !isWalkOnly &&
+      currentLeg != null &&
+      currentLeg!.mode != ExploreOptionMode.walk;
+
+  double get totalTraveledDistanceKm =>
+      completedLegsDistanceKm + currentLegTraveledKm;
+
+  LatLng legOriginCoordinate(int index) {
+    if (index <= 0) return originCoordinate;
+    return legs[index - 1].coordinate;
+  }
+
+  String legOriginLabel(int index) {
+    if (index <= 0) return originLabel;
+    return legs[index - 1].place.name;
+  }
+
+  double get remainingDistanceKm {
+    if (legs.isEmpty || isCompleted) return 0.0;
+    final idx = currentLegIndex.clamp(0, legs.length - 1);
+    final curTotal = legs[idx].computedDistanceKm(legOriginCoordinate(idx));
+    var sum = math.max(0.0, curTotal - currentLegTraveledKm);
+    for (var i = idx + 1; i < legs.length; i++) {
+      sum += legs[i].computedDistanceKm(legOriginCoordinate(i));
+    }
+    return sum;
+  }
+
+  double get remainingMinutes {
+    if (legs.isEmpty || isCompleted) return 0.0;
+    return cumulativeRemainingMinutesToStop(legs.length - 1);
+  }
+
+  double cumulativeRemainingMinutesToStop(int stopIndex) {
+    if (legs.isEmpty || isCompleted || stopIndex < currentLegIndex) {
+      return 0.0;
+    }
+    final idx = currentLegIndex.clamp(0, legs.length - 1);
+    final curStop = legs[idx];
+    final curOrigin = legOriginCoordinate(idx);
+    final curTotalKm = curStop.computedDistanceKm(curOrigin);
+    final curRemKm = math.max(0.0, curTotalKm - currentLegTraveledKm);
+    final curTotalMins = curStop.estimatedDurationMinutes(curOrigin);
+    var mins = curTotalKm > 1e-4 ? curTotalMins * (curRemKm / curTotalKm) : 0.0;
+    for (var i = idx + 1; i <= stopIndex && i < legs.length; i++) {
+      mins += legs[i].estimatedDurationMinutes(legOriginCoordinate(i));
+    }
+    return mins;
+  }
 
   ActiveTripNavigationState copyWith({
     int? currentLegIndex,
+    List<CreatedLegStop>? legs,
+    LatLng? originCoordinate,
+    String? originLabel,
+    bool? isSingleDestination,
+    bool? isSheetExpanded,
+    bool? isCameraFollowing,
     bool? isCompleted,
+    bool? isShowingSummary,
+    bool? wasStoppedEarly,
+    bool? isGpsWeakOrLost,
     bool? askReroutePrompt,
+    double? headingDegrees,
+    bool? hasHeadingSample,
+    double? speedKmh,
+    double? runningFare,
+    double? completedLegsDistanceKm,
+    double? currentLegTraveledKm,
     double? distanceToTargetMeters,
   }) {
     return ActiveTripNavigationState(
       currentLegIndex: currentLegIndex ?? this.currentLegIndex,
+      legs: legs ?? this.legs,
+      originCoordinate: originCoordinate ?? this.originCoordinate,
+      originLabel: originLabel ?? this.originLabel,
+      isSingleDestination: isSingleDestination ?? this.isSingleDestination,
+      isSheetExpanded: isSheetExpanded ?? this.isSheetExpanded,
+      isCameraFollowing: isCameraFollowing ?? this.isCameraFollowing,
       isCompleted: isCompleted ?? this.isCompleted,
+      isShowingSummary: isShowingSummary ?? this.isShowingSummary,
+      wasStoppedEarly: wasStoppedEarly ?? this.wasStoppedEarly,
+      isGpsWeakOrLost: isGpsWeakOrLost ?? this.isGpsWeakOrLost,
       askReroutePrompt: askReroutePrompt ?? this.askReroutePrompt,
+      headingDegrees: headingDegrees ?? this.headingDegrees,
+      hasHeadingSample: hasHeadingSample ?? this.hasHeadingSample,
+      speedKmh: speedKmh ?? this.speedKmh,
+      runningFare: runningFare ?? this.runningFare,
+      completedLegsDistanceKm:
+          completedLegsDistanceKm ?? this.completedLegsDistanceKm,
+      currentLegTraveledKm: currentLegTraveledKm ?? this.currentLegTraveledKm,
       distanceToTargetMeters:
           distanceToTargetMeters ?? this.distanceToTargetMeters,
     );
@@ -485,7 +607,6 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
   static const double _minMotorizedKm = 0.08;
   static const double _maxTricycleKm = 8.0;
   static const double _arrivalThresholdMeters = 60.0;
-  static const double _offRouteThresholdMeters = 250.0;
 
   int _routeRequestCounter = 0;
   bool _isPendingRouteInFlight = false;
@@ -499,6 +620,12 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
   ExploreUiState build() {
     ref.onDispose(() {
       _searchDebounceTimer?.cancel();
+      ref.read(locationServiceProvider).stopNavigationUpdates();
+    });
+    ref.listen<PassengerType>(passengerTypeProvider, (prev, next) {
+      if (prev != next && state.isNavigating) {
+        _refreshActiveNavigationFare();
+      }
     });
     return const ExploreUiState();
   }
@@ -590,10 +717,9 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
 
   Future<void> _runRemoteSearch(String query) async {
     final seq = ++_searchSeq;
-    final res = await ref.read(geocodingServiceProvider).searchPlaces(
-          query: query,
-          focusPoint: state.userCoordinate,
-        );
+    final res = await ref
+        .read(geocodingServiceProvider)
+        .searchPlaces(query: query, focusPoint: state.userCoordinate);
     if (seq != _searchSeq || state.searchQuery.trim() != query) return;
     state = state.copyWith(
       remoteSearchResults: res.places,
@@ -717,7 +843,14 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
   Future<LatLng?> refreshUserLocation() async {
     final result = await ref.read(locationServiceProvider).getCurrentLocation();
     if (result.status == LocationFetchStatus.ok && result.coordinate != null) {
-      updateNavigationLocation(result.coordinate!);
+      if (state.isNavigating) {
+        updateNavigationTelemetry(
+          coordinate: result.coordinate,
+          speedMps: result.speedMps,
+          gpsBearingDegrees: result.bearingDegrees,
+          compassHeadingDegrees: result.compassHeadingDegrees,
+        );
+      }
       state = state.copyWith(
         userCoordinate: result.coordinate,
         locationPermissionGranted: true,
@@ -734,6 +867,11 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
             : state.routeCoordinates,
       );
       return null;
+    }
+    if (state.isNavigating) {
+      markNavigationGpsWeakOrLost(
+        compassHeadingDegrees: result.compassHeadingDegrees,
+      );
     }
     return null;
   }
@@ -754,7 +892,8 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
   /// Confirms the pending dropped pin as a stop for the current leg.
   /// The next leg will start from this confirmed stop.
   void confirmCurrentStop({required List<JeepneyRoute> availableRoutes}) {
-    final shouldResolveRoadRoute = !state.isOffline &&
+    final shouldResolveRoadRoute =
+        !state.isOffline &&
         (_isPendingRouteInFlight || state.routeCoordinates.length <= 2);
     _routeRequestCounter++;
     _isPendingRouteInFlight = false;
@@ -851,7 +990,9 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
     required ExploreOptionMode mode,
   }) async {
     final baselineSeq = _tripMutationSeq;
-    final result = await ref.read(roadRouteServiceProvider).getRoadRoute(
+    final result = await ref
+        .read(roadRouteServiceProvider)
+        .getRoadRoute(
           origin: origin,
           destination: destination,
           profile: _orsProfileFor(mode),
@@ -1541,7 +1682,153 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
     );
   }
 
-  /// Starts step-by-step live navigation along [createdStops].
+  /// Entry point 1: Starts live navigation directly to the active dropped pin
+  /// (from the existing "Navigate" button in the long-press sheet), creating
+  /// the road route + off-road connector automatically if needed without
+  /// adding the pin to [createdStops] as a stop.
+  Future<bool> startNavigationToPendingPin({
+    required List<JeepneyRoute> availableRoutes,
+    BoundingBox? boundingBox,
+  }) async {
+    if (!state.locationPermissionGranted) {
+      state = state.copyWith(
+        routeStatusMessage:
+            'Location permission is required to start navigation.',
+      );
+      return false;
+    }
+
+    final pinPlace = state.droppedPinPlace ?? state.selectedPlace;
+    final pinCoord =
+        state.droppedPinCoordinate ??
+        (pinPlace?.hasCoordinates == true
+            ? LatLng(pinPlace!.latitude!, pinPlace.longitude!)
+            : null);
+    if (pinPlace == null || pinCoord == null) return false;
+
+    final originCoord =
+        state.currentLegStartCoordinate ?? _defaultCenter(boundingBox);
+    final originLabel = state.currentLegStartLabel;
+
+    List<LatLng> routePts = state.routeCoordinates;
+    double? distKm = state.pendingRouteDistanceKm;
+    double? durMins = state.pendingRouteDurationMinutes;
+    var isFallback = state.pendingRouteIsFallback;
+    String? offlineNotice;
+
+    final needsFreshRoute = _isPendingRouteInFlight || routePts.length < 2;
+    if (needsFreshRoute) {
+      if (state.isOffline) {
+        if (routePts.length < 2) {
+          state = state.copyWith(
+            routeStatusMessage: 'No internet connection — route data is required before starting navigation.',
+          );
+          return false;
+        }
+        offlineNotice = 'Offline — navigating with already calculated route.';
+      } else {
+        final result = await ref
+            .read(roadRouteServiceProvider)
+            .getRoadRoute(
+              origin: originCoord,
+              destination: pinCoord,
+              profile: _orsProfileFor(state.optionMode),
+            );
+        if (result.isHardFailure || result.points.length < 2) {
+          state = state.copyWith(
+            routeStatusMessage:
+                result.statusMessage ??
+                'Could not calculate route to start navigation.',
+          );
+          return false;
+        }
+        routePts = result.points;
+        distKm = result.distanceKm;
+        durMins = result.durationMinutes;
+        isFallback = !result.isRoadRouted;
+      }
+    } else if (state.isOffline) {
+      offlineNotice = 'Offline — navigating with already calculated route.';
+    }
+
+    JeepneyRoute? chosenRoute;
+    if (state.optionMode == ExploreOptionMode.jeepney &&
+        availableRoutes.isNotEmpty) {
+      chosenRoute =
+          availableRoutes
+              .where((r) => r.id == state.selectedJeepneyRouteId)
+              .firstOrNull ??
+          availableRoutes.first;
+    }
+
+    final singleLeg = CreatedLegStop(
+      id: 'nav_dest_${++_stopIdSeq}',
+      place: pinPlace,
+      coordinate: pinCoord,
+      mode: state.optionMode,
+      jeepneyRoute: chosenRoute,
+      routeCoordinates: routePts,
+      distanceKm: distKm,
+      durationMinutes: durMins,
+      isFallbackEstimate: isFallback,
+    );
+
+    final hasExistingStops = state.createdStops.isNotEmpty;
+    final navLegs = hasExistingStops
+        ? [...state.createdStops, singleLeg]
+        : [singleLeg];
+    final navOriginCoord = hasExistingStops
+        ? state.legOriginCoordinate(0)
+        : originCoord;
+    final navOriginLabel = hasExistingStops
+        ? state.legOriginLabel(0)
+        : originLabel;
+
+    _routeRequestCounter++;
+    _isPendingRouteInFlight = false;
+
+    final initialHeading = _bearingBetweenDegrees(
+      navOriginCoord,
+      navLegs.first.routeCoordinates.length >= 2
+          ? navLegs.first.routeCoordinates[1]
+          : navLegs.first.coordinate,
+    );
+
+    final navState = ActiveTripNavigationState(
+      currentLegIndex: 0,
+      legs: navLegs,
+      originCoordinate: navOriginCoord,
+      originLabel: navOriginLabel,
+      isSingleDestination: !hasExistingStops,
+      headingDegrees: initialHeading,
+      hasHeadingSample: true,
+    );
+
+    state = state.copyWith(
+      sheetMode: ExploreSheetMode.activeNavigation,
+      selectionKind: TripSelectionKind.none,
+      clearSelectedStopId: true,
+      clearSelectedLegIndex: true,
+      isEditingSelectedItem: false,
+      clearDragState: true,
+      clearDroppedPin: true,
+      routeCoordinates: const [],
+      clearPendingMetrics: true,
+      activeNavigation: navState,
+      routeStatusMessage: offlineNotice,
+      clearRouteStatusMessage: offlineNotice == null,
+    );
+
+    await _beginNativeNavigationStream();
+    await _refreshActiveNavigationFare();
+    if (state.userCoordinate != null) {
+      updateNavigationLocation(state.userCoordinate!);
+    }
+    return true;
+  }
+
+  /// Entry point 2: Starts step-by-step live navigation along [createdStops]
+  /// from the whole-trip summary's "Start navigation" button.
   bool startTripNavigation() {
     if (!state.locationPermissionGranted) {
       state = state.copyWith(
@@ -1553,11 +1840,24 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
     if (state.createdStops.isEmpty ||
         state.createdStops.any((s) => s.routeCoordinates.length < 2)) {
       state = state.copyWith(
-        routeStatusMessage:
-            'Cannot start navigation: every leg must have a valid route.',
+        routeStatusMessage: state.isOffline
+            ? 'Offline — route data is required before starting navigation.'
+            : 'Cannot start navigation: every leg must have a valid route.',
       );
       return false;
     }
+
+    final navOriginCoord = state.legOriginCoordinate(0);
+    final navOriginLabel = state.legOriginLabel(0);
+    final initialHeading = _bearingBetweenDegrees(
+      navOriginCoord,
+      state.createdStops.first.routeCoordinates.length >= 2
+          ? state.createdStops.first.routeCoordinates[1]
+          : state.createdStops.first.coordinate,
+    );
+    final offlineNotice = state.isOffline
+        ? 'Offline — navigating with already calculated route.'
+        : null;
 
     state = state.copyWith(
       sheetMode: ExploreSheetMode.activeNavigation,
@@ -1569,88 +1869,414 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
       clearDroppedPin: true,
       routeCoordinates: const [],
       clearPendingMetrics: true,
-      activeNavigation: const ActiveTripNavigationState(currentLegIndex: 0),
-      clearRouteStatusMessage: true,
+      activeNavigation: ActiveTripNavigationState(
+        currentLegIndex: 0,
+        legs: state.createdStops,
+        originCoordinate: navOriginCoord,
+        originLabel: navOriginLabel,
+        isSingleDestination: false,
+        headingDegrees: initialHeading,
+        hasHeadingSample: true,
+      ),
+      routeStatusMessage: offlineNotice,
+      clearRouteStatusMessage: offlineNotice == null,
     );
+
+    _beginNativeNavigationStream();
+    _refreshActiveNavigationFare();
     if (state.userCoordinate != null) {
       updateNavigationLocation(state.userCoordinate!);
     }
     return true;
   }
 
-  void updateNavigationLocation(LatLng gpsCoord) {
+  Future<void> _beginNativeNavigationStream() async {
+    await ref.read(locationServiceProvider).startNavigationUpdates((update) {
+      if (!state.isNavigating) return;
+      if (update.status == LocationFetchStatus.permissionDenied) {
+        setLocationPermissionGranted(false);
+        return;
+      }
+      if (update.status == LocationFetchStatus.unavailable &&
+          update.coordinate == null) {
+        markNavigationGpsWeakOrLost(
+          compassHeadingDegrees: update.compassHeadingDegrees,
+        );
+        return;
+      }
+      updateNavigationTelemetry(
+        coordinate: update.coordinate,
+        speedMps: update.speedMps,
+        gpsBearingDegrees: update.bearingDegrees,
+        compassHeadingDegrees: update.compassHeadingDegrees,
+      );
+    });
+  }
+
+  void setNavigationCameraFollowing(bool following) {
     final nav = state.activeNavigation;
-    if (nav == null || nav.isCompleted) return;
-    if (nav.currentLegIndex < 0 ||
-        nav.currentLegIndex >= state.createdStops.length) {
+    if (nav == null || nav.isCameraFollowing == following) return;
+    state = state.copyWith(
+      activeNavigation: nav.copyWith(isCameraFollowing: following),
+    );
+  }
+
+  void recenterNavigationCamera() {
+    final nav = state.activeNavigation;
+    if (nav == null) return;
+    state = state.copyWith(
+      activeNavigation: nav.copyWith(isCameraFollowing: true),
+    );
+  }
+
+  void setNavigationSheetExpanded(bool expanded) {
+    final nav = state.activeNavigation;
+    if (nav == null || nav.isSingleDestination) return;
+    if (nav.isSheetExpanded == expanded) return;
+    state = state.copyWith(
+      activeNavigation: nav.copyWith(isSheetExpanded: expanded),
+    );
+  }
+
+  void markNavigationGpsWeakOrLost({double? compassHeadingDegrees}) {
+    final nav = state.activeNavigation;
+    if (nav == null || nav.isShowingSummary) return;
+    var heading = nav.headingDegrees;
+    if (compassHeadingDegrees != null) {
+      heading = _smoothHeadingDegrees(
+        current: nav.headingDegrees,
+        hasSample: nav.hasHeadingSample,
+        target: compassHeadingDegrees,
+      );
+    }
+    state = state.copyWith(
+      activeNavigation: nav.copyWith(
+        isGpsWeakOrLost: true,
+        speedKmh: 0.0,
+        headingDegrees: heading,
+        hasHeadingSample: nav.hasHeadingSample || compassHeadingDegrees != null,
+      ),
+      routeStatusMessage:
+          'GPS signal weak or lost — keeping last known position.',
+    );
+  }
+
+  void updateNavigationLocation(LatLng gpsCoord) {
+    updateNavigationTelemetry(coordinate: gpsCoord);
+  }
+
+  void updateNavigationTelemetry({
+    LatLng? coordinate,
+    double? speedMps,
+    double? gpsBearingDegrees,
+    double? compassHeadingDegrees,
+  }) {
+    final nav = state.activeNavigation;
+    if (nav == null || nav.isShowingSummary || nav.legs.isEmpty) return;
+
+    // 1. Heading only update (e.g. phone compass rotation while stationary)
+    if (coordinate == null) {
+      if (compassHeadingDegrees != null) {
+        final nextHeading = _smoothHeadingDegrees(
+          current: nav.headingDegrees,
+          hasSample: nav.hasHeadingSample,
+          target: compassHeadingDegrees,
+        );
+        if ((nextHeading - nav.headingDegrees).abs() >= 0.1) {
+          state = state.copyWith(
+            activeNavigation: nav.copyWith(
+              headingDegrees: nextHeading,
+              hasHeadingSample: true,
+            ),
+          );
+        }
+      }
       return;
     }
 
-    final targetStop = state.createdStops[nav.currentLegIndex];
+    final prevCoord = state.userCoordinate;
+    final rawDeltaKm = prevCoord != null
+        ? HaversineDistanceService.computeHaversineKm(
+            prevCoord.latitude,
+            prevCoord.longitude,
+            coordinate.latitude,
+            coordinate.longitude,
+          )
+        : 0.0;
+
+    // Smooth tiny GPS position jitter (< 1.5m when speed is near 0)
+    final LatLng effectiveCoord =
+        (prevCoord != null &&
+            rawDeltaKm * 1000.0 < 1.5 &&
+            (speedMps ?? 0.0) < 0.4)
+        ? LatLng(
+            prevCoord.latitude * 0.7 + coordinate.latitude * 0.3,
+            prevCoord.longitude * 0.7 + coordinate.longitude * 0.3,
+          )
+        : coordinate;
+
+    // 2. Speed in km/h with < 1.0 km/h deadband showing 0
+    final rawSpeedKmh = speedMps != null ? speedMps * 3.6 : 0.0;
+    final cleanSpeedKmh = rawSpeedKmh < 1.0 ? 0.0 : rawSpeedKmh;
+
+    // 3. Compass vs GPS course blending + circular smoothing + 3° deadband
+    final inferredCourse = (prevCoord != null && rawDeltaKm * 1000.0 >= 2.0)
+        ? _bearingBetweenDegrees(prevCoord, effectiveCoord)
+        : null;
+    final effectiveGpsBearing = gpsBearingDegrees ?? inferredCourse;
+    final effectiveSpeedMps = speedMps ?? (rawDeltaKm > 0.002 ? 2.0 : 0.0);
+
+    final targetHeading = _blendCompassAndGpsHeading(
+      compassDegrees: compassHeadingDegrees,
+      gpsCourseDegrees: effectiveGpsBearing,
+      speedMps: effectiveSpeedMps,
+      fallbackDegrees: nav.headingDegrees,
+    );
+    final smoothedHeading = _smoothHeadingDegrees(
+      current: nav.headingDegrees,
+      hasSample: nav.hasHeadingSample,
+      target: targetHeading,
+    );
+
+    final legIdx = nav.currentLegIndex.clamp(0, nav.legs.length - 1);
+    final targetStop = nav.legs[legIdx];
+    final legOrigin = nav.legOriginCoordinate(legIdx);
+    final legTotalKm = targetStop.computedDistanceKm(legOrigin);
     final distMeters =
         HaversineDistanceService.computeHaversineKm(
-          gpsCoord.latitude,
-          gpsCoord.longitude,
+          effectiveCoord.latitude,
+          effectiveCoord.longitude,
           targetStop.coordinate.latitude,
           targetStop.coordinate.longitude,
         ) *
         1000.0;
+    final distFromOriginKm = HaversineDistanceService.computeHaversineKm(
+      legOrigin.latitude,
+      legOrigin.longitude,
+      effectiveCoord.latitude,
+      effectiveCoord.longitude,
+    );
+    final progressedKm = math.max(
+      nav.currentLegTraveledKm,
+      math.min(
+        legTotalKm,
+        math.max(distFromOriginKm, legTotalKm - (distMeters / 1000.0)),
+      ),
+    );
 
+    // 4. Check arrival at current leg target stop
     if (distMeters <= _arrivalThresholdMeters) {
-      if (nav.currentLegIndex < state.createdStops.length - 1) {
-        final nextIdx = nav.currentLegIndex + 1;
-        final nextTarget = state.createdStops[nextIdx].coordinate;
+      final newCompletedKm = nav.completedLegsDistanceKm + legTotalKm;
+      if (legIdx < nav.legs.length - 1) {
+        final nextIdx = legIdx + 1;
+        final nextTarget = nav.legs[nextIdx].coordinate;
         final nextDist =
             HaversineDistanceService.computeHaversineKm(
-              gpsCoord.latitude,
-              gpsCoord.longitude,
+              effectiveCoord.latitude,
+              effectiveCoord.longitude,
               nextTarget.latitude,
               nextTarget.longitude,
             ) *
             1000.0;
         state = state.copyWith(
-          userCoordinate: gpsCoord,
-          activeNavigation: ActiveTripNavigationState(
+          userCoordinate: effectiveCoord,
+          clearRouteStatusMessage: nav.isGpsWeakOrLost,
+          activeNavigation: nav.copyWith(
             currentLegIndex: nextIdx,
+            completedLegsDistanceKm: newCompletedKm,
+            currentLegTraveledKm: 0.0,
             isCompleted: false,
+            isGpsWeakOrLost: false,
             askReroutePrompt: false,
+            headingDegrees: smoothedHeading,
+            hasHeadingSample: true,
+            speedKmh: cleanSpeedKmh,
             distanceToTargetMeters: nextDist,
           ),
         );
+        _refreshActiveNavigationFare();
       } else {
+        ref.read(locationServiceProvider).stopNavigationUpdates();
         state = state.copyWith(
-          userCoordinate: gpsCoord,
+          userCoordinate: effectiveCoord,
+          clearRouteStatusMessage: nav.isGpsWeakOrLost,
           activeNavigation: nav.copyWith(
+            completedLegsDistanceKm: newCompletedKm,
+            currentLegTraveledKm: 0.0,
             isCompleted: true,
+            isShowingSummary: true,
+            wasStoppedEarly: false,
+            isGpsWeakOrLost: false,
             askReroutePrompt: false,
-            distanceToTargetMeters: distMeters,
+            headingDegrees: smoothedHeading,
+            hasHeadingSample: true,
+            speedKmh: 0.0,
+            distanceToTargetMeters: 0.0,
           ),
+        );
+        _refreshActiveNavigationFare();
+      }
+      return;
+    }
+
+    // Off-route: keep the current plan, do not silently reroute.
+    state = state.copyWith(
+      userCoordinate: effectiveCoord,
+      clearRouteStatusMessage: nav.isGpsWeakOrLost,
+      activeNavigation: nav.copyWith(
+        currentLegTraveledKm: progressedKm,
+        isGpsWeakOrLost: false,
+        headingDegrees: smoothedHeading,
+        hasHeadingSample: true,
+        speedKmh: cleanSpeedKmh,
+        distanceToTargetMeters: distMeters,
+      ),
+    );
+    _refreshActiveNavigationFare();
+  }
+
+  Future<void> _refreshActiveNavigationFare() async {
+    final nav = state.activeNavigation;
+    if (nav == null || nav.legs.isEmpty) return;
+    if (nav.isWalkOnly) {
+      if (nav.runningFare != 0.0) {
+        state = state.copyWith(
+          activeNavigation: nav.copyWith(runningFare: 0.0),
         );
       }
       return;
     }
 
-    final offRouteMeters =
-        _distanceToPolylineKm(gpsCoord, targetStop.routeCoordinates) * 1000.0;
+    final repo = ref.read(transitRepositoryProvider);
+    final calculator = ref.read(fareCalculatorProvider);
+    final passengerType = ref.read(passengerTypeProvider);
+    final jeepneyRule =
+        await repo.getActiveFareRule(TransportMode.jeepney) ??
+        FareCalculator.defaultJeepneyRule;
+    final tricycleRule =
+        await repo.getActiveFareRule(TransportMode.tricycle) ??
+        FareCalculator.defaultTricycleRule;
 
+    final latestNav = state.activeNavigation;
+    if (latestNav == null) return;
+
+    var totalFare = 0.0;
+    final maxLegIdx = latestNav.isCompleted
+        ? latestNav.legs.length - 1
+        : latestNav.currentLegIndex.clamp(0, latestNav.legs.length - 1);
+
+    for (var i = 0; i <= maxLegIdx; i++) {
+      final leg = latestNav.legs[i];
+      if (leg.mode == ExploreOptionMode.walk) continue;
+
+      final isFinishedLeg = latestNav.isCompleted || i < maxLegIdx;
+      final legOriginCoord = latestNav.legOriginCoordinate(i);
+      final legFullKm = leg.computedDistanceKm(legOriginCoord);
+      final legKmForFare = isFinishedLeg
+          ? legFullKm
+          : latestNav.currentLegTraveledKm.clamp(0.0, legFullKm);
+
+      final transportMode = leg.mode == ExploreOptionMode.tricycle
+          ? TransportMode.tricycle
+          : TransportMode.jeepney;
+      final originPlace = i == 0
+          ? (state.tripOriginPlace ?? leg.place)
+          : latestNav.legs[i - 1].place;
+      final fixedFare = await repo.getFixedFare(
+        mode: transportMode,
+        originPlaceId: originPlace.id,
+        destinationPlaceId: leg.place.id,
+      );
+      final rule = transportMode == TransportMode.tricycle
+          ? tricycleRule
+          : jeepneyRule;
+
+      final estimate = calculator.estimate(
+        origin: originPlace,
+        destination: leg.place,
+        mode: transportMode,
+        passengerType: passengerType,
+        distanceResult: DistanceResult(
+          distanceKm: legKmForFare,
+          label: 'live navigation distance',
+          isStraightLineEstimate: leg.isFallbackEstimate,
+        ),
+        matchingFixedFare: fixedFare,
+        activeFareRule: rule,
+        travelTimeRule: null,
+      );
+      if (estimate.fare != null) {
+        totalFare += estimate.fare!;
+      }
+    }
+
+    final currentNav = state.activeNavigation;
+    if (currentNav == null) return;
     state = state.copyWith(
-      userCoordinate: gpsCoord,
-      activeNavigation: nav.copyWith(
-        distanceToTargetMeters: distMeters,
-        askReroutePrompt:
-            nav.askReroutePrompt || offRouteMeters > _offRouteThresholdMeters,
-      ),
+      activeNavigation: currentNav.copyWith(runningFare: totalFare),
     );
+  }
+
+  static double _blendCompassAndGpsHeading({
+    double? compassDegrees,
+    double? gpsCourseDegrees,
+    required double speedMps,
+    required double fallbackDegrees,
+  }) {
+    if (speedMps >= 3.0 && gpsCourseDegrees != null) {
+      return (gpsCourseDegrees % 360.0 + 360.0) % 360.0;
+    }
+    if (speedMps >= 1.5 && gpsCourseDegrees != null && compassDegrees != null) {
+      final t = ((speedMps - 1.5) / 1.5).clamp(0.0, 1.0);
+      return _circularLerpDegrees(compassDegrees, gpsCourseDegrees, t);
+    }
+    if (compassDegrees != null) {
+      return (compassDegrees % 360.0 + 360.0) % 360.0;
+    }
+    if (gpsCourseDegrees != null) {
+      return (gpsCourseDegrees % 360.0 + 360.0) % 360.0;
+    }
+    return fallbackDegrees;
+  }
+
+  static double _smoothHeadingDegrees({
+    required double current,
+    required bool hasSample,
+    required double target,
+  }) {
+    final normTarget = (target % 360.0 + 360.0) % 360.0;
+    if (!hasSample) return normTarget;
+    final diff = ((normTarget - current + 540.0) % 360.0) - 180.0;
+    // Ignore tiny heading changes (< 3°) so map doesn't jitter or spin.
+    if (diff.abs() < 3.0) return current;
+    return (current + diff * 0.35 + 360.0) % 360.0;
+  }
+
+  static double _circularLerpDegrees(double a, double b, double t) {
+    final diff = ((b - a + 540.0) % 360.0) - 180.0;
+    return (a + diff * t + 360.0) % 360.0;
+  }
+
+  static double _bearingBetweenDegrees(LatLng from, LatLng to) {
+    final lat1 = from.latitude * math.pi / 180.0;
+    final lat2 = to.latitude * math.pi / 180.0;
+    final dLon = (to.longitude - from.longitude) * math.pi / 180.0;
+    final y = math.sin(dLon) * math.cos(lat2);
+    final x =
+        math.cos(lat1) * math.sin(lat2) -
+        math.sin(lat1) * math.cos(lat2) * math.cos(dLon);
+    final brng = math.atan2(y, x) * 180.0 / math.pi;
+    return (brng + 360.0) % 360.0;
   }
 
   Future<bool> confirmNavigationReroute() async {
     final nav = state.activeNavigation;
     if (nav == null || nav.isCompleted) return false;
     final legIdx = nav.currentLegIndex;
-    if (legIdx < 0 || legIdx >= state.createdStops.length) return false;
+    if (legIdx < 0 || legIdx >= nav.legs.length) return false;
     final currentOrigin =
-        state.userCoordinate ?? state.legOriginCoordinate(legIdx);
-    final stop = state.createdStops[legIdx];
+        state.userCoordinate ?? nav.legOriginCoordinate(legIdx);
+    final stop = nav.legs[legIdx];
 
     if (state.isOffline) {
       state = state.copyWith(
@@ -1680,8 +2306,8 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
       return false;
     }
 
-    final updatedStops = [...state.createdStops];
-    updatedStops[legIdx] = updatedStops[legIdx].copyWith(
+    final updatedLegs = [...latestNav.legs];
+    updatedLegs[legIdx] = updatedLegs[legIdx].copyWith(
       routeCoordinates: result.points,
       distanceKm: result.distanceKm,
       durationMinutes: result.durationMinutes,
@@ -1689,8 +2315,10 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
     );
 
     state = state.copyWith(
-      createdStops: updatedStops,
-      activeNavigation: latestNav.copyWith(askReroutePrompt: false),
+      activeNavigation: latestNav.copyWith(
+        legs: updatedLegs,
+        askReroutePrompt: false,
+      ),
       clearRouteStatusMessage: true,
     );
     return true;
@@ -1704,17 +2332,38 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
     );
   }
 
-  void endTripNavigation() {
+  /// Ends active navigation early (after user confirms "Stop navigation") and
+  /// transitions to the trip summary showing distance and fare traveled so far.
+  void stopNavigationEarly() {
+    final nav = state.activeNavigation;
+    if (nav == null) return;
+    ref.read(locationServiceProvider).stopNavigationUpdates();
     state = state.copyWith(
-      clearActiveNavigation: true,
-      sheetMode: state.createdStops.isNotEmpty
-          ? ExploreSheetMode.entireRoute
-          : ExploreSheetMode.none,
-      selectionKind: state.createdStops.isNotEmpty
-          ? TripSelectionKind.entireRoute
-          : TripSelectionKind.none,
+      activeNavigation: nav.copyWith(
+        isShowingSummary: true,
+        wasStoppedEarly: true,
+        speedKmh: 0.0,
+        isGpsWeakOrLost: false,
+      ),
       clearRouteStatusMessage: true,
     );
+  }
+
+  /// Dismisses the navigation summary and returns the map to normal Explore state.
+  void dismissNavigationSummary() {
+    ref.read(locationServiceProvider).stopNavigationUpdates();
+    state = state.copyWith(
+      clearActiveNavigation: true,
+      sheetMode: ExploreSheetMode.none,
+      selectionKind: TripSelectionKind.none,
+      clearSelectedStopId: true,
+      clearSelectedLegIndex: true,
+      clearRouteStatusMessage: true,
+    );
+  }
+
+  void endTripNavigation() {
+    dismissNavigationSummary();
   }
 
   static LatLng _defaultCenter(BoundingBox? bbox) {

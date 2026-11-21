@@ -202,6 +202,14 @@ class _FakeLocationService implements LocationService {
 
   @override
   Future<LocationFetchResult> getCurrentLocation() async => result;
+
+  @override
+  Future<void> startNavigationUpdates(
+    void Function(LocationFetchResult result) onUpdate,
+  ) async {}
+
+  @override
+  Future<void> stopNavigationUpdates() async {}
 }
 
 class _FakeRoadRouteService implements RoadRouteService {
@@ -347,8 +355,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Navigate'));
       await tester.pumpAndSettle();
-      expect(find.text('Ride 1'), findsOneWidget);
-      expect(find.text('Start Navigation'), findsOneWidget);
+      expect(find.text('Stop navigation'), findsOneWidget);
+      expect(find.byKey(const ValueKey('active_navigation_trip_sheet')), findsOneWidget);
     },
   );
 

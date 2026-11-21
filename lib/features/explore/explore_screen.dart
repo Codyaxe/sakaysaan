@@ -250,6 +250,31 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     }
   }
 
+  Future<void> _confirmStopNavigation() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Stop navigation?'),
+        content: const Text(
+          'End active navigation and view the summary for what you traveled so far?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Continue'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Stop'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      ref.read(exploreUiProvider.notifier).stopNavigationEarly();
+    }
+  }
+
   Future<void> _showSaveTripDialog() async {
     final enteredName = await showDialog<String>(
       context: context,
@@ -338,21 +363,20 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
 
     if (uiState.sheetMode == ExploreSheetMode.activeNavigation &&
         uiState.activeNavigation != null &&
-        uiState.createdStops.isNotEmpty) {
+        uiState.activeNavigation!.legs.isNotEmpty) {
+      final nav = uiState.activeNavigation!;
       return _ActiveNavigationSheet(
         key: ValueKey(
-          'active_nav_${uiState.activeNavigation!.currentLegIndex}_${uiState.activeNavigation!.isCompleted}',
+          'active_nav_${nav.currentLegIndex}_${nav.isShowingSummary}_${nav.isSheetExpanded}',
         ),
         uiState: uiState,
-        onReroute: () =>
-            ref.read(exploreUiProvider.notifier).confirmNavigationReroute(),
-        onDismissReroute: () => ref
-            .read(exploreUiProvider.notifier)
-            .dismissNavigationReroutePrompt(),
-        onRefreshLocation: () =>
-            _recenterToGps(showControlsIfUnavailable: true),
-        onEndNavigation: () =>
-            ref.read(exploreUiProvider.notifier).endTripNavigation(),
+        onToggleExpand: nav.isSingleDestination
+            ? null
+            : () => ref
+                  .read(exploreUiProvider.notifier)
+                  .setNavigationSheetExpanded(!nav.isSheetExpanded),
+        onDismissSummary: () =>
+            ref.read(exploreUiProvider.notifier).dismissNavigationSummary(),
       );
     }
 
@@ -465,8 +489,12 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               .read(exploreUiProvider.notifier)
               .confirmCurrentStop(availableRoutes: routes);
         },
-        onNavigate: () =>
-            ref.read(exploreUiProvider.notifier).openNavigationPreview(),
+        onNavigate: () => ref
+            .read(exploreUiProvider.notifier)
+            .startNavigationToPendingPin(
+              availableRoutes: routes,
+              boundingBox: boundingBox,
+            ),
       );
     }
 
@@ -559,6 +587,33 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
       }
     });
 
+    ref.listen<ExploreUiState>(exploreUiProvider, (prev, next) {
+      final nav = next.activeNavigation;
+      if (nav != null && !nav.isShowingSummary && nav.isCameraFollowing) {
+        final target = next.userCoordinate ?? nav.originCoordinate;
+        final prevNav = prev?.activeNavigation;
+        final startedFollowing =
+            prevNav == null || !prevNav.isCameraFollowing;
+        final moved = prev?.userCoordinate != next.userCoordinate;
+        final rotated = prevNav?.headingDegrees != nav.headingDegrees;
+        if (startedFollowing || moved || rotated) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            try {
+              _mapController.moveAndRotate(target, 17.0, -nav.headingDegrees);
+            } catch (_) {}
+          });
+        }
+      } else if (prev?.isNavigating == true && !next.isNavigating) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          try {
+            _mapController.rotate(0.0);
+          } catch (_) {}
+        });
+      }
+    });
+
     final uiState = ref.watch(exploreUiProvider);
     final placesAsync = ref.watch(placesProvider);
     final routesAsync = ref.watch(jeepneyRoutesProvider);
@@ -619,15 +674,21 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final dimmedLegPolylines = <Polyline>[];
     final normalLegPolylines = <Polyline>[];
     final highlightedLegPolylines = <Polyline>[];
-    for (var i = 0; i < uiState.createdStops.length; i++) {
-      final pts = uiState.displayPolylineForLeg(i);
+    final activeLegs =
+        uiState.isNavigating && uiState.activeNavigation != null
+        ? uiState.activeNavigation!.legs
+        : uiState.createdStops;
+    for (var i = 0; i < activeLegs.length; i++) {
+      final pts = uiState.isNavigating
+          ? activeLegs[i].routeCoordinates
+          : uiState.displayPolylineForLeg(i);
       if (pts.length < 2) continue;
       final isHighlighted =
           uiState.selectionKind == TripSelectionKind.entireRoute ||
           (uiState.selectionKind == TripSelectionKind.leg &&
               uiState.selectedLegIndex == i) ||
           (uiState.selectionKind == TripSelectionKind.stop &&
-              uiState.selectedStopId == uiState.createdStops[i].id) ||
+              uiState.selectedStopId == activeLegs[i].id) ||
           (uiState.isNavigating &&
               !uiState.activeNavigation!.isCompleted &&
               uiState.activeNavigation!.currentLegIndex == i);
@@ -638,7 +699,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               !uiState.activeNavigation!.isCompleted &&
               uiState.activeNavigation!.currentLegIndex != i);
 
-      final isWalk = uiState.createdStops[i].mode == ExploreOptionMode.walk;
+      final isWalk = activeLegs[i].mode == ExploreOptionMode.walk;
       final polyline = Polyline(
         points: pts,
         strokeWidth: isHighlighted
@@ -662,24 +723,50 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
       }
     }
 
+    final nav = uiState.activeNavigation;
+    final isNavCameraTilted =
+        nav != null &&
+        !nav.isShowingSummary &&
+        nav.isCameraFollowing &&
+        !reduceMotion;
+    final mapTransform = isNavCameraTilted
+        ? (Matrix4.identity()
+            ..setEntry(3, 2, 0.0007)
+            ..rotateX(0.32))
+        : Matrix4.identity();
+
     return Stack(
       children: [
         // OpenStreetMap tile map via flutter_map
         Positioned.fill(
-          child: FlutterMap(
-            key: _mapKey,
-            mapController: _mapController,
-            options: MapOptions(
-              initialCenter: initialCenter,
-              initialZoom: 12.0,
-              minZoom: 1.0,
-              maxZoom: 18.0,
-              interactionOptions: InteractionOptions(
-                flags: uiState.isDraggingSelectedStop
-                    ? (InteractiveFlag.all & ~InteractiveFlag.drag)
-                    : InteractiveFlag.all,
-              ),
-              onTap: (tapPosition, _) {
+          child: AnimatedContainer(
+            duration: reduceMotion ? Duration.zero : kThemeAnimationDuration,
+            curve: Curves.easeOutCubic,
+            transformAlignment: Alignment.center,
+            transform: mapTransform,
+            child: FlutterMap(
+              key: _mapKey,
+              mapController: _mapController,
+              options: MapOptions(
+                initialCenter: initialCenter,
+                initialZoom: 12.0,
+                minZoom: 1.0,
+                maxZoom: 18.0,
+                interactionOptions: InteractionOptions(
+                  flags: uiState.isDraggingSelectedStop
+                      ? (InteractiveFlag.all & ~InteractiveFlag.drag)
+                      : InteractiveFlag.all,
+                ),
+                onPositionChanged: (_, hasGesture) {
+                  if (hasGesture &&
+                      uiState.isNavigating &&
+                      (uiState.activeNavigation?.isCameraFollowing ?? false)) {
+                    ref
+                        .read(exploreUiProvider.notifier)
+                        .setNavigationCameraFollowing(false);
+                  }
+                },
+                onTap: (tapPosition, _) {
                 if (uiState.sheetMode == ExploreSheetMode.search) {
                   ref.read(exploreUiProvider.notifier).closeOverlay();
                   return;
@@ -769,9 +856,13 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   if (uiState.locationPermissionGranted)
                     Marker(
                       point: userCoord,
-                      width: 28,
-                      height: 28,
-                      child: const _UserCurrentLocationDot(),
+                      width: 40,
+                      height: 40,
+                      child: _UserCurrentLocationDot(
+                        headingDegrees: uiState.isNavigating
+                            ? uiState.activeNavigation?.headingDegrees
+                            : null,
+                      ),
                     ),
                   for (final place in places.where((p) => p.hasCoordinates))
                     Marker(
@@ -891,6 +982,19 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                         ),
                       );
                     }(),
+                  if (uiState.isNavigating &&
+                      uiState.createdStops.isEmpty &&
+                      uiState.activeNavigation != null)
+                    for (final navLeg in uiState.activeNavigation!.legs)
+                      Marker(
+                        point: navLeg.coordinate,
+                        width: 150,
+                        height: 66,
+                        alignment: Alignment.topCenter,
+                        child: _DroppedMapPinMarker(
+                          label: navLeg.place.name,
+                        ),
+                      ),
                   if (uiState.droppedPinCoordinate != null)
                     Marker(
                       point: uiState.droppedPinCoordinate!,
@@ -903,9 +1007,11 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                     ),
                 ],
               ),
-              // Required OpenStreetMap attribution (always visible)
+              // Required OpenStreetMap attribution (always visible; moved out of bottom-left during active navigation)
               SimpleAttributionWidget(
-                alignment: Alignment.bottomLeft,
+                alignment: uiState.isNavigating
+                    ? Alignment.topRight
+                    : Alignment.bottomLeft,
                 source: const Text('OpenStreetMap contributors'),
                 onTap: () {
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -919,6 +1025,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                 },
               ),
             ],
+          ),
           ),
         ),
 
@@ -943,67 +1050,147 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                     : const SizedBox.shrink(),
               ),
               const SizedBox(height: 16),
-              Center(
-                child: AnimatedSwitcher(
-                  duration: kThemeAnimationDuration,
-                  transitionBuilder: (child, animation) =>
-                      FadeTransition(opacity: animation, child: child),
-                  child: uiState.sheetMode == ExploreSheetMode.search
-                      ? _ActiveSearchBar(
-                          key: const ValueKey('active_search_bar'),
-                          controller: _searchController,
-                          onBack: () {
-                            _searchController.clear();
-                            ref.read(exploreUiProvider.notifier).closeOverlay();
-                          },
-                          onChanged: (value) => ref
-                              .read(exploreUiProvider.notifier)
-                              .setSearchQuery(value),
-                          onSubmitted: (value) => ref
-                              .read(exploreUiProvider.notifier)
-                              .submitSearch(value),
-                          onClear: () {
-                            _searchController.clear();
-                            ref
-                                .read(exploreUiProvider.notifier)
-                                .setSearchQuery('');
-                          },
-                        )
-                      : _IdleSearchBar(
-                          key: const ValueKey('idle_search_bar'),
-                          onTap: () {
-                            _searchController.text = uiState.searchQuery;
-                            ref.read(exploreUiProvider.notifier).openSearch();
-                          },
+              if (uiState.isNavigating &&
+                  uiState.activeNavigation != null &&
+                  !uiState.activeNavigation!.isShowingSummary) ...[
+                Center(
+                  child: FilledButton.icon(
+                    key: const ValueKey('stop_navigation_top_button'),
+                    onPressed: _confirmStopNavigation,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.background,
+                      foregroundColor: const Color(0xFFDE350B),
+                      elevation: 4,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 12,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(24),
+                        side: const BorderSide(
+                          color: Color(0xFFDE350B),
+                          width: 1.5,
                         ),
+                      ),
+                    ),
+                    icon: const Icon(Icons.close_rounded, size: 20),
+                    label: const Text(
+                      'Stop navigation',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-              if (uiState.sheetMode != ExploreSheetMode.search) ...[
-                const SizedBox(height: 10),
-                _MapLayerControlsRow(
-                  routes: routes,
-                  zones: zones,
-                  selectedRouteId: uiState.selectedMapRouteId,
-                  selectedZoneId: uiState.selectedMapZoneId,
-                  tripStopCount: uiState.isNavigating
-                      ? 0
-                      : uiState.createdStops.length,
-                  onSelectEntireTrip: () =>
-                      ref.read(exploreUiProvider.notifier).selectEntireRoute(),
-                  onPickRoute: (routeId) {
-                    ref
+                if (uiState.activeNavigation!.isGpsWeakOrLost) ...[
+                  const SizedBox(height: 8),
+                  Center(
+                    child: Container(
+                      key: const ValueKey('gps_weak_notice_banner'),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.background.withValues(alpha: 0.95),
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: AppColors.searchShadow,
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.gps_off_rounded,
+                            size: 16,
+                            color: Color(0xFFDE350B),
+                          ),
+                          SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              'GPS signal weak — keeping last known position',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ] else if (!uiState.isNavigating) ...[
+                Center(
+                  child: AnimatedSwitcher(
+                    duration: reduceMotion
+                        ? Duration.zero
+                        : kThemeAnimationDuration,
+                    transitionBuilder: (child, animation) =>
+                        FadeTransition(opacity: animation, child: child),
+                    child: uiState.sheetMode == ExploreSheetMode.search
+                        ? _ActiveSearchBar(
+                            key: const ValueKey('active_search_bar'),
+                            controller: _searchController,
+                            onBack: () {
+                              _searchController.clear();
+                              ref
+                                  .read(exploreUiProvider.notifier)
+                                  .closeOverlay();
+                            },
+                            onChanged: (value) => ref
+                                .read(exploreUiProvider.notifier)
+                                .setSearchQuery(value),
+                            onSubmitted: (value) => ref
+                                .read(exploreUiProvider.notifier)
+                                .submitSearch(value),
+                            onClear: () {
+                              _searchController.clear();
+                              ref
+                                  .read(exploreUiProvider.notifier)
+                                  .setSearchQuery('');
+                            },
+                          )
+                        : _IdleSearchBar(
+                            key: const ValueKey('idle_search_bar'),
+                            onTap: () {
+                              _searchController.text = uiState.searchQuery;
+                              ref.read(exploreUiProvider.notifier).openSearch();
+                            },
+                          ),
+                  ),
+                ),
+                if (uiState.sheetMode != ExploreSheetMode.search) ...[
+                  const SizedBox(height: 10),
+                  _MapLayerControlsRow(
+                    routes: routes,
+                    zones: zones,
+                    selectedRouteId: uiState.selectedMapRouteId,
+                    selectedZoneId: uiState.selectedMapZoneId,
+                    tripStopCount: uiState.createdStops.length,
+                    onSelectEntireTrip: () => ref
                         .read(exploreUiProvider.notifier)
-                        .selectMapRoute(routeId);
-                  },
-                  onPickZone: (zoneId) {
-                    ref.read(exploreUiProvider.notifier).selectMapZone(zoneId);
-                  },
-                ),
+                        .selectEntireRoute(),
+                    onPickRoute: (routeId) {
+                      ref
+                          .read(exploreUiProvider.notifier)
+                          .selectMapRoute(routeId);
+                    },
+                    onPickZone: (zoneId) {
+                      ref
+                          .read(exploreUiProvider.notifier)
+                          .selectMapZone(zoneId);
+                    },
+                  ),
+                ],
               ],
               const SizedBox(height: 6),
               Flexible(
                 child: AnimatedSwitcher(
-                  duration: kThemeAnimationDuration,
+                  duration: reduceMotion
+                      ? Duration.zero
+                      : kThemeAnimationDuration,
                   switchInCurve: Curves.easeOutCubic,
                   switchOutCurve: Curves.easeInCubic,
                   transitionBuilder: (child, animation) {
@@ -1022,7 +1209,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                       ),
                     );
                   },
-                  child: uiState.sheetMode == ExploreSheetMode.search
+                  child:
+                      !uiState.isNavigating &&
+                          uiState.sheetMode == ExploreSheetMode.search
                       ? _SearchDropdownMenu(
                           key: const ValueKey('search_dropdown_menu'),
                           query: uiState.searchQuery,
@@ -1060,60 +1249,158 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
           ),
         ),
 
-        // Floating GPS & Ask AI buttons
-        Positioned(
-          right: 15,
-          bottom: 60,
-          child: IgnorePointer(
-            ignoring: isAiOpen,
-            child: AnimatedOpacity(
-              duration: kThemeAnimationDuration,
-              curve: Curves.easeOutCubic,
-              opacity: isAiOpen ? 0.0 : 1.0,
-              child: AnimatedSlide(
-                duration: reduceMotion ? Duration.zero : kTabScrollDuration,
+        // Live Navigation Bottom-Left Circular Badges (Speed & Fare)
+        if (uiState.isNavigating &&
+            uiState.activeNavigation != null &&
+            !uiState.activeNavigation!.isShowingSummary)
+          AnimatedPositioned(
+            duration: reduceMotion ? Duration.zero : kTabScrollDuration,
+            curve: Curves.easeOutCubic,
+            left: 16,
+            bottom: uiState.activeNavigation!.isSheetExpanded
+                ? (MediaQuery.sizeOf(context).height * 0.44).clamp(210.0, 320.0)
+                : 188.0,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _NavigationCircularBadge(
+                  key: const ValueKey('nav_speed_badge'),
+                  valueText:
+                      '${uiState.activeNavigation!.speedKmh < 1.0 ? 0 : uiState.activeNavigation!.speedKmh.round()}',
+                  unitText: 'km/h',
+                ),
+                if (uiState.activeNavigation!.showFareBadge) ...[
+                  const SizedBox(width: 10),
+                  _NavigationCircularBadge(
+                    key: const ValueKey('nav_fare_badge'),
+                    valueText:
+                        '₱${uiState.activeNavigation!.runningFare.toStringAsFixed(2)}',
+                    unitText: 'FARE',
+                    accentBorder: true,
+                  ),
+                ],
+              ],
+            ),
+          ),
+
+        // Navigation Recenter Button (right side when manual pan/zoom disengages follow mode)
+        if (uiState.isNavigating &&
+            uiState.activeNavigation != null &&
+            !uiState.activeNavigation!.isShowingSummary &&
+            !uiState.activeNavigation!.isCameraFollowing)
+          AnimatedPositioned(
+            duration: reduceMotion ? Duration.zero : kTabScrollDuration,
+            curve: Curves.easeOutCubic,
+            right: 16,
+            bottom: uiState.activeNavigation!.isSheetExpanded
+                ? (MediaQuery.sizeOf(context).height * 0.44).clamp(210.0, 320.0)
+                : 188.0,
+            child: FilledButton.icon(
+              key: const ValueKey('nav_recenter_button'),
+              onPressed: () {
+                ref
+                    .read(exploreUiProvider.notifier)
+                    .recenterNavigationCamera();
+                final pos = uiState.userCoordinate;
+                if (pos != null) {
+                  _mapController.moveAndRotate(
+                    pos,
+                    17.0,
+                    -uiState.activeNavigation!.headingDegrees,
+                  );
+                }
+              },
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.background,
+                foregroundColor: AppColors.primary,
+                elevation: 4,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(24),
+                  side: const BorderSide(color: AppColors.primary, width: 1.5),
+                ),
+              ),
+              icon: const Icon(Icons.navigation_rounded, size: 18),
+              label: const Text(
+                'Recenter',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+
+        // Floating GPS & Ask AI buttons (hidden during active navigation)
+        if (!uiState.isNavigating)
+          Positioned(
+            right: 15,
+            bottom: 60,
+            child: IgnorePointer(
+              ignoring: isAiOpen,
+              child: AnimatedOpacity(
+                duration: reduceMotion
+                    ? Duration.zero
+                    : kThemeAnimationDuration,
                 curve: Curves.easeOutCubic,
-                offset: Offset(0, isBottomSheetOpen ? -2.1 : 0.0),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _FloatingCircleButton(
-                      tooltip: 'Recenter map',
-                      backgroundColor: AppColors.background,
-                      borderColor: AppColors.stroke,
-                      onTap: () =>
-                          _recenterToGps(showControlsIfUnavailable: true),
-                      child: Icon(
-                        uiState.locationPermissionGranted
-                            ? Icons.gps_fixed
-                            : Icons.location_disabled,
-                        size: 28,
-                        color: uiState.locationPermissionGranted
-                            ? AppColors.textPrimary
-                            : AppColors.dimmerText,
+                opacity: isAiOpen ? 0.0 : 1.0,
+                child: AnimatedSlide(
+                  duration: reduceMotion ? Duration.zero : kTabScrollDuration,
+                  curve: Curves.easeOutCubic,
+                  offset: Offset(0, isBottomSheetOpen ? -2.1 : 0.0),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _FloatingCircleButton(
+                        tooltip: 'Recenter map',
+                        backgroundColor: AppColors.background,
+                        borderColor: AppColors.stroke,
+                        onTap: () =>
+                            _recenterToGps(showControlsIfUnavailable: true),
+                        child: Icon(
+                          uiState.locationPermissionGranted
+                              ? Icons.gps_fixed
+                              : Icons.location_disabled,
+                          size: 28,
+                          color: uiState.locationPermissionGranted
+                              ? AppColors.textPrimary
+                              : AppColors.dimmerText,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 16),
-                    _FloatingCircleButton(
-                      tooltip: 'Ask SakaySaan AI',
-                      backgroundColor: AppColors.primary,
-                      onTap: () => ref
-                          .read(exploreUiProvider.notifier)
-                          .openAiAssistant(),
-                      child: const AiSparkleIcon(size: 27, color: Colors.white),
-                    ),
-                  ],
+                      const SizedBox(height: 16),
+                      _FloatingCircleButton(
+                        tooltip: 'Ask SakaySaan AI',
+                        backgroundColor: AppColors.primary,
+                        onTap: () => ref
+                            .read(exploreUiProvider.notifier)
+                            .openAiAssistant(),
+                        child: const AiSparkleIcon(
+                          size: 27,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
 
         // Animated Bottom Sheet Host
         _AnimatedExploreBottomSheetHost(
           activeChild: activeSheet,
           blockMapInteraction:
               uiState.sheetMode == ExploreSheetMode.aiAssistant,
+          preventDismiss: uiState.isNavigating,
+          onExpandChanged:
+              uiState.isNavigating &&
+                  uiState.activeNavigation != null &&
+                  !uiState.activeNavigation!.isSingleDestination &&
+                  !uiState.activeNavigation!.isShowingSummary
+              ? (expanded) => ref
+                    .read(exploreUiProvider.notifier)
+                    .setNavigationSheetExpanded(expanded)
+              : null,
           onDismiss: () {
             if (!uiState.isNavigating) {
               ref.read(exploreUiProvider.notifier).closeOverlay();
@@ -1424,11 +1711,15 @@ class _AnimatedExploreBottomSheetHost extends StatefulWidget {
     required this.activeChild,
     required this.onDismiss,
     this.blockMapInteraction = true,
+    this.preventDismiss = false,
+    this.onExpandChanged,
   });
 
   final Widget? activeChild;
   final VoidCallback onDismiss;
   final bool blockMapInteraction;
+  final bool preventDismiss;
+  final ValueChanged<bool>? onExpandChanged;
 
   @override
   State<_AnimatedExploreBottomSheetHost> createState() =>
@@ -1441,6 +1732,7 @@ class _AnimatedExploreBottomSheetHostState
   late final AnimationController _controller;
   final GlobalKey _sheetBoxKey = GlobalKey();
   Widget? _retainedChild;
+  double _accumulatedDragDy = 0.0;
 
   @override
   void initState() {
@@ -1480,14 +1772,36 @@ class _AnimatedExploreBottomSheetHostState
   }
 
   void _handleDragUpdate(DragUpdateDetails details) {
+    final dy = details.primaryDelta ?? 0.0;
+    if (widget.preventDismiss) {
+      _accumulatedDragDy += dy;
+      if (_accumulatedDragDy < -24.0) {
+        widget.onExpandChanged?.call(true);
+        _accumulatedDragDy = 0.0;
+      } else if (_accumulatedDragDy > 24.0) {
+        widget.onExpandChanged?.call(false);
+        _accumulatedDragDy = 0.0;
+      }
+      return;
+    }
     final box = _sheetBoxKey.currentContext?.findRenderObject() as RenderBox?;
     final height = (box?.size.height ?? 320.0).clamp(120.0, 900.0);
-    final delta = (details.primaryDelta ?? 0.0) / height;
+    final delta = dy / height;
     _controller.value = (_controller.value - delta).clamp(0.0, 1.0);
   }
 
   void _handleDragEnd(DragEndDetails details) {
     final velocity = details.primaryVelocity ?? 0.0;
+    _accumulatedDragDy = 0.0;
+    if (widget.preventDismiss) {
+      if (velocity < -120.0) {
+        widget.onExpandChanged?.call(true);
+      } else if (velocity > 120.0) {
+        widget.onExpandChanged?.call(false);
+      }
+      _controller.forward();
+      return;
+    }
     if (velocity > 550.0 || _controller.value < 0.62) {
       widget.onDismiss();
     } else {
@@ -1557,11 +1871,13 @@ class _AnimatedExploreBottomSheetHostState
 }
 
 class _UserCurrentLocationDot extends StatelessWidget {
-  const _UserCurrentLocationDot();
+  const _UserCurrentLocationDot({this.headingDegrees});
+
+  final double? headingDegrees;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final dot = Container(
       width: 28,
       height: 28,
       decoration: BoxDecoration(
@@ -1578,6 +1894,26 @@ class _UserCurrentLocationDot extends StatelessWidget {
           border: Border.all(color: Colors.white, width: 2.5),
           boxShadow: AppColors.searchShadow,
         ),
+      ),
+    );
+    if (headingDegrees == null) {
+      return dot;
+    }
+    return Transform.rotate(
+      angle: headingDegrees! * (math.pi / 180.0),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          const Positioned(
+            top: 0,
+            child: Icon(
+              Icons.navigation_rounded,
+              size: 16,
+              color: AppColors.primary,
+            ),
+          ),
+          dot,
+        ],
       ),
     );
   }
@@ -3224,29 +3560,115 @@ class _EntireRouteSummarySheet extends StatelessWidget {
   }
 }
 
+class _NavigationCircularBadge extends StatelessWidget {
+  const _NavigationCircularBadge({
+    super.key,
+    required this.valueText,
+    required this.unitText,
+    this.accentBorder = false,
+  });
+
+  final String valueText;
+  final String unitText;
+  final bool accentBorder;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 68,
+      height: 68,
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: accentBorder ? AppColors.primary : AppColors.stroke,
+          width: accentBorder ? 2.5 : 1.5,
+        ),
+        boxShadow: AppColors.floatingShadow,
+      ),
+      alignment: Alignment.center,
+      padding: const EdgeInsets.all(6),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              valueText,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textPrimary,
+                height: 1.1,
+              ),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            unitText,
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              color: accentBorder ? AppColors.primary : AppColors.dimmerText,
+              height: 1.0,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ActiveNavigationSheet extends StatelessWidget {
   const _ActiveNavigationSheet({
     super.key,
     required this.uiState,
-    required this.onReroute,
-    required this.onDismissReroute,
-    required this.onRefreshLocation,
-    required this.onEndNavigation,
+    required this.onToggleExpand,
+    required this.onDismissSummary,
   });
 
   final ExploreUiState uiState;
-  final VoidCallback onReroute;
-  final VoidCallback onDismissReroute;
-  final VoidCallback onRefreshLocation;
-  final VoidCallback onEndNavigation;
+  final VoidCallback? onToggleExpand;
+  final VoidCallback onDismissSummary;
+
+  static String _formatRemainingTime(double totalMinutes) {
+    final mins = totalMinutes.ceil().clamp(0, 9999);
+    if (mins < 60) {
+      return '$mins min';
+    }
+    final hours = mins ~/ 60;
+    final rem = mins % 60;
+    return rem == 0 ? '$hours hr' : '$hours hr $rem min';
+  }
+
+  static String _formatClockTime(BuildContext context, DateTime time) {
+    final tod = TimeOfDay.fromDateTime(time);
+    return MaterialLocalizations.of(context).formatTimeOfDay(tod);
+  }
+
+  static DateTime _etaAfterMinutes(double minutes) {
+    return DateTime.now().add(Duration(seconds: (minutes * 60).round()));
+  }
 
   @override
   Widget build(BuildContext context) {
     final nav = uiState.activeNavigation!;
-    final stops = uiState.createdStops;
+    final legs = nav.legs;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
-    if (nav.isCompleted) {
+    if (nav.isShowingSummary) {
+      final destinationName = legs.isNotEmpty
+          ? legs.last.place.name
+          : 'Destination';
+      final titleText = nav.isCompleted
+          ? 'Destination reached'
+          : 'Navigation ended';
+      final subtitleText = nav.isCompleted
+          ? 'You arrived at $destinationName.'
+          : 'Here is the summary for what you traveled so far.';
+
       return Container(
+        key: const ValueKey('navigation_summary_sheet'),
         width: double.infinity,
         padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
         decoration: const BoxDecoration(
@@ -3258,23 +3680,42 @@ class _ActiveNavigationSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Center(
+              child: Container(
+                width: 48,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.stroke,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
               children: [
-                Icon(Icons.check_circle, color: AppColors.accent, size: 28),
-                SizedBox(width: 10),
-                Text(
-                  'Trip finished',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
+                Icon(
+                  nav.isCompleted
+                      ? Icons.check_circle_rounded
+                      : Icons.flag_circle_rounded,
+                  color: AppColors.primary,
+                  size: 28,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    titleText,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 6),
             Text(
-              'You arrived at ${stops.last.place.name}.',
+              subtitleText,
               style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
@@ -3282,11 +3723,79 @@ class _ActiveNavigationSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppColors.stroke),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'TOTAL DISTANCE',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.dimmerText,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${nav.totalTraveledDistanceKm.toStringAsFixed(2)} km',
+                          key: const ValueKey('nav_summary_distance'),
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (!nav.isWalkOnly) ...[
+                    Container(width: 1, height: 38, color: AppColors.stroke),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'TOTAL FARE',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.dimmerText,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '₱${nav.runningFare.toStringAsFixed(2)}',
+                            key: const ValueKey('nav_summary_fare'),
+                            style: const TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
             SizedBox(
               width: double.infinity,
-              height: 54,
+              height: 52,
               child: FilledButton(
-                onPressed: onEndNavigation,
+                key: const ValueKey('navigation_summary_done_btn'),
+                onPressed: onDismissSummary,
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
@@ -3295,7 +3804,7 @@ class _ActiveNavigationSheet extends StatelessWidget {
                   ),
                 ),
                 child: const Text(
-                  'End navigation',
+                  'Done',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                 ),
               ),
@@ -3305,138 +3814,302 @@ class _ActiveNavigationSheet extends StatelessWidget {
       );
     }
 
-    final idx = nav.currentLegIndex.clamp(0, stops.length - 1);
-    final stop = stops[idx];
-    final fromLabel = uiState.legOriginLabel(idx);
-    final origin = uiState.legOriginCoordinate(idx);
-    final km = stop.computedDistanceKm(origin);
-    final mins = stop.estimatedDurationMinutes(origin);
+    final idx = legs.isEmpty
+        ? 0
+        : nav.currentLegIndex.clamp(0, legs.length - 1);
+    final currentLeg = legs[idx];
+    final fromLabel = idx == 0
+        ? 'Your location'
+        : legs[idx - 1].place.name;
 
     final String instructionTitle;
     final String instructionDetail;
-    switch (stop.mode) {
+    switch (currentLeg.mode) {
       case ExploreOptionMode.walk:
-        instructionTitle = 'Walk to ${stop.place.name}';
+        instructionTitle = 'Walk to ${currentLeg.place.name}';
         instructionDetail =
-            'Follow the walking path from $fromLabel to ${stop.place.name} (${km.toStringAsFixed(2)} km • ~${mins.round()} min).';
+            'Follow the walking path from $fromLabel to ${currentLeg.place.name}.';
       case ExploreOptionMode.jeepney:
-        final routeText = stop.jeepneyRoute != null
-            ? '${stop.jeepneyRoute!.code} • ${stop.jeepneyRoute!.name}'
+        final routeText = currentLeg.jeepneyRoute != null
+            ? '${currentLeg.jeepneyRoute!.code} • ${currentLeg.jeepneyRoute!.name}'
             : 'Jeepney';
         instructionTitle = 'Ride Jeepney ($routeText)';
         instructionDetail =
-            'Board near $fromLabel and alight at ${stop.place.name}.';
+            'Board at $fromLabel • Alight at ${currentLeg.place.name}.';
       case ExploreOptionMode.tricycle:
-        instructionTitle = 'Ride Tricycle to ${stop.place.name}';
+        instructionTitle = 'Ride Tricycle to ${currentLeg.place.name}';
         instructionDetail =
-            'Start at $fromLabel and end at ${stop.place.name} (${km.toStringAsFixed(2)} km).';
+            'Start at $fromLabel • End at ${currentLeg.place.name}.';
     }
 
+    final remainingTimeText = _formatRemainingTime(nav.remainingMinutes);
+    final arrivalTimeText = _formatClockTime(
+      context,
+      _etaAfterMinutes(nav.remainingMinutes),
+    );
+    final remainingDistText =
+        '${nav.remainingDistanceKm.toStringAsFixed(2)} km';
+
     return Container(
+      key: const ValueKey('active_navigation_trip_sheet'),
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
       decoration: const BoxDecoration(
         color: AppColors.background,
         borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
         boxShadow: AppColors.floatingShadow,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(_iconForMode(stop.mode), color: AppColors.primary, size: 24),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Leg ${idx + 1} of ${stops.length} • $instructionTitle',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-              ),
-              IconButton(
-                tooltip: 'Check GPS position',
-                onPressed: onRefreshLocation,
-                icon: const Icon(Icons.my_location, size: 20),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            instructionDetail,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: AppColors.dimmerText,
-            ),
-          ),
-          if (nav.distanceToTargetMeters != null) ...[
-            const SizedBox(height: 6),
-            Text(
-              '${nav.distanceToTargetMeters!.round()} m to ${stop.place.name}',
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: AppColors.accent,
-              ),
-            ),
-          ],
-          if (nav.askReroutePrompt) ...[
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Row(
+      child: AnimatedSize(
+        duration: reduceMotion ? Duration.zero : kTabScrollDuration,
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topCenter,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            GestureDetector(
+              key: const ValueKey('nav_sheet_header_toggle'),
+              behavior: HitTestBehavior.opaque,
+              onTap: nav.isSingleDestination ? null : onToggleExpand,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Expanded(
-                    child: Text(
-                      'Off route detected. Reroute this leg?',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
+                  Center(
+                    child: Container(
+                      width: 48,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: AppColors.textPrimary.withValues(alpha: 0.35),
+                        borderRadius: BorderRadius.circular(2),
                       ),
                     ),
                   ),
-                  TextButton(
-                    onPressed: onDismissReroute,
-                    child: const Text('Keep'),
-                  ),
-                  FilledButton(
-                    onPressed: onReroute,
-                    child: const Text('Reroute'),
+                  const SizedBox(height: 12),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Text(
+                        remainingTimeText,
+                        key: const ValueKey('nav_remaining_time_text'),
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          '$remainingDistText • Arrive $arrivalTimeText',
+                          key: const ValueKey('nav_eta_and_distance_text'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.dimmerText,
+                          ),
+                        ),
+                      ),
+                      if (!nav.isSingleDestination)
+                        Icon(
+                          nav.isSheetExpanded
+                              ? Icons.keyboard_arrow_down_rounded
+                              : Icons.keyboard_arrow_up_rounded,
+                          color: AppColors.textPrimary,
+                        ),
+                    ],
                   ),
                 ],
               ),
             ),
-          ],
-          const SizedBox(height: 14),
-          SizedBox(
-            width: double.infinity,
-            height: 52,
-            child: OutlinedButton(
-              onPressed: onEndNavigation,
-              style: OutlinedButton.styleFrom(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(21),
-                ),
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.stroke),
               ),
-              child: const Text(
-                'End navigation',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.12),
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      _iconForMode(currentLeg.mode),
+                      color: AppColors.primary,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          instructionTitle,
+                          key: const ValueKey('nav_current_leg_title'),
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          instructionDetail,
+                          key: const ValueKey('nav_current_leg_detail'),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.dimmerText,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
-        ],
+            if (uiState.routeStatusMessage != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                uiState.routeStatusMessage!,
+                key: const ValueKey('nav_status_message_text'),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.dimmerText,
+                ),
+              ),
+            ],
+            if (!nav.isSingleDestination && nav.isSheetExpanded) ...[
+              const SizedBox(height: 14),
+              const Text(
+                'STOPS',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.dimmerText,
+                ),
+              ),
+              const SizedBox(height: 8),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 190),
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  padding: EdgeInsets.zero,
+                  itemCount: legs.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (context, i) {
+                    final leg = legs[i];
+                    final isDone = i < nav.currentLegIndex || nav.isCompleted;
+                    final isCurrent =
+                        i == nav.currentLegIndex && !nav.isCompleted;
+                    final stopEtaText = isDone
+                        ? 'Done'
+                        : _formatClockTime(
+                            context,
+                            _etaAfterMinutes(
+                              nav.cumulativeRemainingMinutesToStop(i),
+                            ),
+                          );
+                    return Container(
+                      key: ValueKey('nav_stop_row_$i'),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isCurrent
+                            ? AppColors.primary.withValues(alpha: 0.08)
+                            : AppColors.surface,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: isCurrent
+                              ? AppColors.primary
+                              : AppColors.stroke,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            isDone
+                                ? Icons.check_circle_rounded
+                                : _iconForMode(leg.mode),
+                            size: 18,
+                            color: isDone
+                                ? AppColors.accent
+                                : AppColors.primary,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  leg.place.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: isDone
+                                        ? AppColors.dimmerText
+                                        : AppColors.textPrimary,
+                                  ),
+                                ),
+                                Text(
+                                  leg.mode.label,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                    color: AppColors.dimmerText,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isDone
+                                  ? AppColors.accent.withValues(alpha: 0.14)
+                                  : AppColors.background,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              stopEtaText,
+                              key: ValueKey('nav_stop_status_$i'),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: isDone
+                                    ? AppColors.accent
+                                    : AppColors.textPrimary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
