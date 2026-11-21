@@ -580,10 +580,8 @@ void main() {
       expect(find.text('SM City Lipa'), findsWidgets);
       expect(find.byIcon(Icons.access_time), findsOneWidget);
 
-      // Select recent search -> Create stop -> Create stop -> Stop 1 stays visible with label on map
+      // Select recent search -> single tap on Create stop immediately adds Stop 1 on map
       await tester.tap(find.text('SM City Lipa').last);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Create stop'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Create stop'));
       await tester.pumpAndSettle();

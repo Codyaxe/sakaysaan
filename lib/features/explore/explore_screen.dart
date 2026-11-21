@@ -527,7 +527,10 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         onClose: () => ref.read(exploreUiProvider.notifier).closeOverlay(),
         onCreateStop: () => ref
             .read(exploreUiProvider.notifier)
-            .openCreateStopForSelectedPlace(boundingBox),
+            .createStopForSelectedPlace(
+              availableRoutes: routes,
+              boundingBox: boundingBox,
+            ),
         onNavigate: () => ref
             .read(exploreUiProvider.notifier)
             .openNavigationPreview(boundingBox: boundingBox),

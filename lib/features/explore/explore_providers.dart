@@ -831,33 +831,31 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
     );
   }
 
-  Future<void> openCreateStopForSelectedPlace(BoundingBox? boundingBox) async {
+  Future<void> createStopForSelectedPlace({
+    required List<JeepneyRoute> availableRoutes,
+    BoundingBox? boundingBox,
+  }) async {
     if (state.isNavigating) return;
     final place = state.selectedPlace;
     if (place == null) return;
     final coord = place.hasCoordinates
         ? LatLng(place.latitude!, place.longitude!)
         : _defaultCenter(boundingBox);
+
+    if (state.createdStops.isEmpty && state.userCoordinate == null) {
+      await refreshUserLocation();
+    }
+
+    final origin = state.currentLegStartCoordinate ?? _defaultCenter(boundingBox);
     state = state.copyWith(
-      sheetMode: ExploreSheetMode.createStop,
       droppedPinPlace: place,
       droppedPinCoordinate: coord,
+      routeCoordinates: [origin, coord],
       selectionKind: TripSelectionKind.none,
       clearSelectedStopId: true,
       clearSelectedLegIndex: true,
     );
-    if (state.createdStops.isEmpty && state.userCoordinate == null) {
-      await refreshUserLocation();
-      if (state.sheetMode != ExploreSheetMode.createStop) return;
-    }
-    final origin = state.currentLegStartCoordinate ?? _defaultCenter(boundingBox);
-    if (state.locationPermissionGranted || state.createdStops.isNotEmpty) {
-      await _fetchRoadRoute(
-        origin: origin,
-        destination: coord,
-        mode: state.optionMode,
-      );
-    }
+    confirmCurrentStop(availableRoutes: availableRoutes);
   }
 
   Future<void> openNavigationPreview({BoundingBox? boundingBox}) async {
