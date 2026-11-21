@@ -11,7 +11,6 @@ import '../../core/widgets/sample_data_banner.dart';
 import '../../domain/models/data_models.dart';
 import '../assistant/assistant_providers.dart';
 import '../bookmarks/bookmarks_providers.dart';
-import '../fare_estimator/fare_estimator_screen.dart';
 import '../routes/route_detail_screen.dart';
 import '../routes/routes_providers.dart';
 import 'explore_providers.dart';
@@ -43,7 +42,34 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   Widget? _buildActiveBottomSheet(
     ExploreUiState uiState,
     List<Place> places,
+    List<JeepneyRoute> routes,
   ) {
+    if (uiState.sheetMode == ExploreSheetMode.createStop &&
+        uiState.droppedPinPlace != null) {
+      return _CreateStopSheet(
+        key: ValueKey('create_stop_${uiState.droppedPinPlace!.id}'),
+        legNumber: uiState.createdStops.length + 1,
+        fromLabel: uiState.currentLegStartLabel,
+        pinPlace: uiState.droppedPinPlace!,
+        optionMode: uiState.optionMode,
+        availableRoutes: routes,
+        selectedJeepneyRouteId: uiState.selectedJeepneyRouteId,
+        onSelectMode: (m) =>
+            ref.read(exploreUiProvider.notifier).setOptionMode(m),
+        onSelectJeepneyRoute: (routeId) => ref
+            .read(exploreUiProvider.notifier)
+            .setSelectedJeepneyRouteId(routeId),
+        onClose: () => ref.read(exploreUiProvider.notifier).closeOverlay(),
+        onConfirmStop: () {
+          ref
+              .read(exploreUiProvider.notifier)
+              .confirmCurrentStop(availableRoutes: routes);
+        },
+        onNavigate: () =>
+            ref.read(exploreUiProvider.notifier).openNavigationPreview(),
+      );
+    }
+
     if (uiState.sheetMode == ExploreSheetMode.destinationSelected &&
         uiState.selectedPlace != null) {
       return _DestinationSelectedSheet(
@@ -53,7 +79,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         onSelectMode: (m) =>
             ref.read(exploreUiProvider.notifier).setOptionMode(m),
         onClose: () => ref.read(exploreUiProvider.notifier).closeOverlay(),
-        onCreateStop: () => _pushFareEstimator(context, 'Fare Estimator'),
+        onCreateStop: () => ref
+            .read(exploreUiProvider.notifier)
+            .openCreateStopForSelectedPlace(),
         onNavigate: () =>
             ref.read(exploreUiProvider.notifier).openNavigationPreview(),
       );
@@ -67,8 +95,14 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         onClose: () => ref.read(exploreUiProvider.notifier).closeOverlay(),
         onPickOrigin: (place) =>
             ref.read(exploreUiProvider.notifier).setOriginPlace(place),
-        onStartNavigation: () =>
-            _pushFareEstimator(context, 'Fare & Trip Details'),
+        onStartNavigation: () {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Navigation started along previewed route.'),
+              duration: Duration(seconds: 2),
+            ),
+          );
+        },
       );
     }
 
@@ -81,76 +115,6 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     }
 
     return null;
-  }
-
-  void _pushFareEstimator(BuildContext context, String title) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? AppColors.darkBackground : AppColors.background;
-    final textColor =
-        isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
-    final dimmerColor =
-        isDark ? AppColors.darkDimmerText : AppColors.dimmerText;
-
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (routeContext) => Scaffold(
-          backgroundColor: bgColor,
-          body: SafeArea(
-            bottom: false,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 12, 30, 8),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        tooltip: 'Back',
-                        onPressed: () =>
-                            Navigator.of(routeContext).maybePop(),
-                        icon: Icon(
-                          Icons.arrow_back_rounded,
-                          color: textColor,
-                          size: 26,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              title,
-                              style: TextStyle(
-                                fontSize: 28,
-                                height: 36 / 28,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.28,
-                                color: textColor,
-                              ),
-                            ),
-                            Text(
-                              'Estimate jeepney and tricycle fares and travel times.',
-                              style: TextStyle(
-                                fontSize: 14,
-                                height: 20 / 14,
-                                fontWeight: FontWeight.w500,
-                                color: dimmerColor,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const Expanded(child: FareEstimatorScreen()),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
   }
 
   @override
@@ -168,11 +132,12 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         routes.any((r) => r.isSample);
 
     final isBottomSheetOpen =
+        uiState.sheetMode == ExploreSheetMode.createStop ||
         uiState.sheetMode == ExploreSheetMode.destinationSelected ||
         uiState.sheetMode == ExploreSheetMode.navigationPreview;
     final isAiOpen = uiState.sheetMode == ExploreSheetMode.aiAssistant;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final activeSheet = _buildActiveBottomSheet(uiState, places);
+    final activeSheet = _buildActiveBottomSheet(uiState, places, routes);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -211,7 +176,20 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               ),
             ),
 
-            // Drawn shortest route polyline from user's current location to pin
+            // Confirmed route legs from previously created stops
+            for (final stop in uiState.createdStops)
+              if (stop.routeNormalizedPoints.length >= 2)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: CustomPaint(
+                      painter: _ShortestRouteMapPainter(
+                        normalizedPoints: stop.routeNormalizedPoints,
+                      ),
+                    ),
+                  ),
+                ),
+
+            // Drawn shortest route polyline from current leg start to pin
             Positioned.fill(
               child: IgnorePointer(
                 child: AnimatedSwitcher(
@@ -231,6 +209,16 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                 ),
               ),
             ),
+
+            // Confirmed stop markers on the map
+            for (final entry in uiState.createdStops.indexed)
+              Positioned(
+                left: entry.$2.normalizedOffset.dx * mapSize.width - 14,
+                top: entry.$2.normalizedOffset.dy * mapSize.height - 14,
+                child: IgnorePointer(
+                  child: _ConfirmedStopDot(stopNumber: entry.$1 + 1),
+                ),
+              ),
 
             // User's current location marker (when location permission is granted)
             Positioned(
@@ -1268,6 +1256,267 @@ class _FloatingCircleButton extends StatelessWidget {
   }
 }
 
+class _ConfirmedStopDot extends StatelessWidget {
+  const _ConfirmedStopDot({required this.stopNumber});
+
+  final int stopNumber;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 28,
+      height: 28,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: AppColors.accent,
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white, width: 2.5),
+        boxShadow: AppColors.searchShadow,
+      ),
+      child: Text(
+        '$stopNumber',
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
+        ),
+      ),
+    );
+  }
+}
+
+class _CreateStopSheet extends StatelessWidget {
+  const _CreateStopSheet({
+    super.key,
+    required this.legNumber,
+    required this.fromLabel,
+    required this.pinPlace,
+    required this.optionMode,
+    required this.availableRoutes,
+    required this.selectedJeepneyRouteId,
+    required this.onSelectMode,
+    required this.onSelectJeepneyRoute,
+    required this.onClose,
+    required this.onConfirmStop,
+    required this.onNavigate,
+  });
+
+  final int legNumber;
+  final String fromLabel;
+  final Place pinPlace;
+  final ExploreOptionMode optionMode;
+  final List<JeepneyRoute> availableRoutes;
+  final String? selectedJeepneyRouteId;
+  final ValueChanged<ExploreOptionMode> onSelectMode;
+  final ValueChanged<String?> onSelectJeepneyRoute;
+  final VoidCallback onClose;
+  final VoidCallback onConfirmStop;
+  final VoidCallback onNavigate;
+
+  @override
+  Widget build(BuildContext context) {
+    final activeRouteId = selectedJeepneyRouteId ??
+        (availableRoutes.isNotEmpty ? availableRoutes.first.id : null);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(24, 11, 24, 24),
+      decoration: const BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+        boxShadow: AppColors.floatingShadow,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: GestureDetector(
+              onTap: onClose,
+              child: Container(
+                width: 57,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.textPrimary,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      pinPlace.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 24,
+                        height: 32 / 24,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.24,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Leg $legNumber • From $fromLabel',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        height: 20 / 14,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.dimmerText,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: _ModeOptionChip(
+                  label: 'Jeepney',
+                  icon: Icons.directions_bus_outlined,
+                  selected: optionMode == ExploreOptionMode.jeepney,
+                  onTap: () => onSelectMode(ExploreOptionMode.jeepney),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _ModeOptionChip(
+                  label: 'Tricycle',
+                  icon: Icons.electric_rickshaw_outlined,
+                  selected: optionMode == ExploreOptionMode.tricycle,
+                  onTap: () => onSelectMode(ExploreOptionMode.tricycle),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _ModeOptionChip(
+                  label: 'Walk',
+                  icon: Icons.directions_walk,
+                  selected: optionMode == ExploreOptionMode.walk,
+                  onTap: () => onSelectMode(ExploreOptionMode.walk),
+                ),
+              ),
+            ],
+          ),
+          if (optionMode == ExploreOptionMode.jeepney) ...[
+            const SizedBox(height: 12),
+            if (availableRoutes.isEmpty)
+              const Text(
+                AppStrings.noDataYet,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: AppColors.dimmerText,
+                ),
+              )
+            else
+              SizedBox(
+                height: 40,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: availableRoutes.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  itemBuilder: (context, index) {
+                    final route = availableRoutes[index];
+                    final selected = route.id == activeRouteId;
+                    return Material(
+                      color: selected ? AppColors.primary : AppColors.surface,
+                      borderRadius: BorderRadius.circular(14),
+                      child: InkWell(
+                        onTap: () => onSelectJeepneyRoute(route.id),
+                        borderRadius: BorderRadius.circular(14),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          child: Center(
+                            child: Text(
+                              '${route.code} • ${route.name}',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: selected
+                                    ? Colors.white
+                                    : AppColors.textPrimary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+          ],
+          const SizedBox(height: 16),
+          const Divider(height: 1, thickness: 2, color: AppColors.surface),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: SizedBox(
+                  height: 60,
+                  child: FilledButton.icon(
+                    onPressed: onConfirmStop,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(21),
+                      ),
+                    ),
+                    icon: const Icon(Icons.add_location_alt_outlined, size: 20),
+                    label: const Text(
+                      'Create stop',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: SizedBox(
+                  height: 60,
+                  child: FilledButton.icon(
+                    onPressed: onNavigate,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(21),
+                      ),
+                    ),
+                    icon: const Icon(Icons.near_me_outlined, size: 20),
+                    label: const Text(
+                      'Navigate',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _DestinationSelectedSheet extends ConsumerWidget {
   const _DestinationSelectedSheet({
     super.key,
@@ -1413,7 +1662,7 @@ class _DestinationSelectedSheet extends ConsumerWidget {
                     ),
                     icon: const Icon(Icons.add_location_alt_outlined, size: 20),
                     label: const Text(
-                      'Estimate',
+                      'Create stop',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,

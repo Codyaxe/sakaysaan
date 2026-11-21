@@ -11,6 +11,7 @@ import '../../domain/services/fare_calculator.dart';
 enum ExploreSheetMode {
   none,
   search,
+  createStop,
   destinationSelected,
   navigationPreview,
   aiAssistant,
@@ -26,6 +27,22 @@ enum ExploreOptionMode {
   final String label;
 }
 
+class CreatedLegStop {
+  const CreatedLegStop({
+    required this.place,
+    required this.normalizedOffset,
+    required this.mode,
+    required this.routeNormalizedPoints,
+    this.jeepneyRoute,
+  });
+
+  final Place place;
+  final Offset normalizedOffset;
+  final ExploreOptionMode mode;
+  final JeepneyRoute? jeepneyRoute;
+  final List<Offset> routeNormalizedPoints;
+}
+
 class ExploreUiState {
   const ExploreUiState({
     this.sheetMode = ExploreSheetMode.none,
@@ -34,10 +51,12 @@ class ExploreUiState {
     this.selectedPlace,
     this.originPlace,
     this.optionMode = ExploreOptionMode.jeepney,
+    this.selectedJeepneyRouteId,
     this.userNormalizedOffset = const Offset(0.28, 0.58),
     this.droppedPinNormalizedOffset,
     this.droppedPinPlace,
     this.routeNormalizedPoints = const [],
+    this.createdStops = const [],
     this.routeStatusMessage,
     this.locationPermissionGranted = true,
     this.isOffline = false,
@@ -49,6 +68,7 @@ class ExploreUiState {
   final Place? selectedPlace;
   final Place? originPlace;
   final ExploreOptionMode optionMode;
+  final String? selectedJeepneyRouteId;
 
   /// Normalized (0..1, 0..1) position of the user's current location on the map.
   final Offset userNormalizedOffset;
@@ -59,8 +79,11 @@ class ExploreUiState {
   /// Synthetic or snapped Place representing the dropped pin.
   final Place? droppedPinPlace;
 
-  /// Ordered normalized (0..1, 0..1) polyline points from user location to pin.
+  /// Ordered normalized (0..1, 0..1) polyline points from current leg start to pin.
   final List<Offset> routeNormalizedPoints;
+
+  /// Confirmed stops created by the user; the next leg starts from the last one.
+  final List<CreatedLegStop> createdStops;
 
   /// Error or status banner message for route calculation (e.g. permission
   /// denied, offline fallback, or no route found).
@@ -68,6 +91,16 @@ class ExploreUiState {
 
   final bool locationPermissionGranted;
   final bool isOffline;
+
+  /// Start point for the current leg: the last confirmed stop, or the user's
+  /// current location if no stop has been confirmed yet.
+  Offset get currentLegStartOffset => createdStops.isNotEmpty
+      ? createdStops.last.normalizedOffset
+      : userNormalizedOffset;
+
+  String get currentLegStartLabel => createdStops.isNotEmpty
+      ? createdStops.last.place.name
+      : 'Current Location';
 
   ExploreUiState copyWith({
     ExploreSheetMode? sheetMode,
@@ -78,11 +111,14 @@ class ExploreUiState {
     Place? originPlace,
     bool clearOriginPlace = false,
     ExploreOptionMode? optionMode,
+    String? selectedJeepneyRouteId,
+    bool clearSelectedJeepneyRouteId = false,
     Offset? userNormalizedOffset,
     Offset? droppedPinNormalizedOffset,
     bool clearDroppedPin = false,
     Place? droppedPinPlace,
     List<Offset>? routeNormalizedPoints,
+    List<CreatedLegStop>? createdStops,
     String? routeStatusMessage,
     bool clearRouteStatusMessage = false,
     bool? locationPermissionGranted,
@@ -96,6 +132,9 @@ class ExploreUiState {
           clearSelectedPlace ? null : (selectedPlace ?? this.selectedPlace),
       originPlace: clearOriginPlace ? null : (originPlace ?? this.originPlace),
       optionMode: optionMode ?? this.optionMode,
+      selectedJeepneyRouteId: clearSelectedJeepneyRouteId
+          ? null
+          : (selectedJeepneyRouteId ?? this.selectedJeepneyRouteId),
       userNormalizedOffset: userNormalizedOffset ?? this.userNormalizedOffset,
       droppedPinNormalizedOffset: clearDroppedPin
           ? null
@@ -104,6 +143,7 @@ class ExploreUiState {
           clearDroppedPin ? null : (droppedPinPlace ?? this.droppedPinPlace),
       routeNormalizedPoints:
           routeNormalizedPoints ?? this.routeNormalizedPoints,
+      createdStops: createdStops ?? this.createdStops,
       routeStatusMessage: clearRouteStatusMessage
           ? null
           : (routeStatusMessage ?? this.routeStatusMessage),
@@ -158,7 +198,28 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
   }
 
   void setOptionMode(ExploreOptionMode mode) {
-    state = state.copyWith(optionMode: mode);
+    state = state.copyWith(
+      optionMode: mode,
+      clearSelectedJeepneyRouteId: mode != ExploreOptionMode.jeepney,
+    );
+  }
+
+  void setSelectedJeepneyRouteId(String? routeId) {
+    state = state.copyWith(
+      selectedJeepneyRouteId: routeId,
+      clearSelectedJeepneyRouteId: routeId == null,
+    );
+  }
+
+  void openCreateStopForSelectedPlace() {
+    final place = state.selectedPlace;
+    if (place == null) return;
+    state = state.copyWith(
+      sheetMode: ExploreSheetMode.createStop,
+      droppedPinPlace: place,
+      droppedPinNormalizedOffset:
+          state.droppedPinNormalizedOffset ?? const Offset(0.55, 0.42),
+    );
   }
 
   void openNavigationPreview() {
@@ -184,10 +245,47 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
     state = state.copyWith(isOffline: offline);
   }
 
+  /// Confirms the pending dropped pin as a stop for the current leg.
+  /// The next leg will start from this confirmed stop.
+  void confirmCurrentStop({required List<JeepneyRoute> availableRoutes}) {
+    final pinPlace = state.droppedPinPlace;
+    final pinOffset = state.droppedPinNormalizedOffset;
+    if (pinPlace == null || pinOffset == null) return;
+
+    JeepneyRoute? chosenRoute;
+    if (state.optionMode == ExploreOptionMode.jeepney &&
+        availableRoutes.isNotEmpty) {
+      chosenRoute = availableRoutes
+              .where((r) => r.id == state.selectedJeepneyRouteId)
+              .firstOrNull ??
+          availableRoutes.first;
+    }
+
+    final stop = CreatedLegStop(
+      place: pinPlace,
+      normalizedOffset: pinOffset,
+      mode: state.optionMode,
+      jeepneyRoute: chosenRoute,
+      routeNormalizedPoints: state.routeNormalizedPoints,
+    );
+
+    state = state.copyWith(
+      sheetMode: ExploreSheetMode.none,
+      createdStops: [...state.createdStops, stop],
+      originPlace: pinPlace,
+      clearDroppedPin: true,
+      routeNormalizedPoints: const [],
+      clearSelectedJeepneyRouteId: true,
+      clearRouteStatusMessage: true,
+    );
+  }
+
   /// Handles long-pressing any point on the map:
-  /// 1. Drops a pin at the exact normalized offset (replacing any existing pin/route).
-  /// 2. Computes the shortest route from the user's current location to the pin.
-  /// 3. Reveals the Destination Selected bottom sheet with that location's details.
+  /// 1. Drops a pin at the exact normalized offset (replacing any pending pin/route).
+  /// 2. Computes the shortest route from the current leg start (user's current
+  ///    location, or the last confirmed stop) to the pin.
+  /// 3. Opens the Create Stop bottom sheet directly (no Estimate / Selected
+  ///    Destination screen).
   void dropPinAndCalculateRoute({
     required Offset normalizedPinOffset,
     required BoundingBox? boundingBox,
@@ -208,10 +306,11 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
     final pinLat = bbox.maxLat - clampedY * (bbox.maxLat - bbox.minLat);
     final pinLng = bbox.minLng + clampedX * (bbox.maxLng - bbox.minLng);
 
-    final userLat =
-        bbox.maxLat - state.userNormalizedOffset.dy * (bbox.maxLat - bbox.minLat);
-    final userLng =
-        bbox.minLng + state.userNormalizedOffset.dx * (bbox.maxLng - bbox.minLng);
+    final legStartOffset = state.currentLegStartOffset;
+    final legStartLat =
+        bbox.maxLat - legStartOffset.dy * (bbox.maxLat - bbox.minLat);
+    final legStartLng =
+        bbox.minLng + legStartOffset.dx * (bbox.maxLng - bbox.minLng);
 
     // Check if the pin was dropped right next to a known place with coordinates.
     Place? nearestKnown;
@@ -234,10 +333,10 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
     final isSample = knownPlaces.any((p) => p.isSample);
     final pinName = (nearestKnown != null && nearestDistKm < 1.2)
         ? 'Near ${nearestKnown.name}'
-        : 'Pinned Location (${pinLat.toStringAsFixed(3)}, ${pinLng.toStringAsFixed(3)})';
+        : 'Pinned Stop (${pinLat.toStringAsFixed(3)}, ${pinLng.toStringAsFixed(3)})';
 
     final droppedPlace = Place(
-      id: 'dropped_pin',
+      id: 'dropped_pin_${state.createdStops.length + 1}',
       name: pinName,
       category:
           'Dropped Pin • ${pinLat.toStringAsFixed(4)}, ${pinLng.toStringAsFixed(4)}',
@@ -248,22 +347,23 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
       isSample: isSample,
     );
 
-    final currentLocationPlace = Place(
-      id: 'user_current_location',
-      name: 'Current Location',
-      category: 'GPS Location',
-      latitude: userLat,
-      longitude: userLng,
-      source: 'Device location',
-      lastVerified: nearestKnown?.lastVerified ?? '2026-01-01',
-      isSample: isSample,
-    );
+    final legOriginPlace = state.createdStops.isNotEmpty
+        ? state.createdStops.last.place
+        : Place(
+            id: 'user_current_location',
+            name: 'Current Location',
+            category: 'GPS Location',
+            latitude: legStartLat,
+            longitude: legStartLng,
+            source: 'Device location',
+            lastVerified: nearestKnown?.lastVerified ?? '2026-01-01',
+            isSample: isSample,
+          );
 
-    // Case 1: Location permission denied -> drop pin & open sheet, but cannot
-    // compute route from user's current location.
-    if (!state.locationPermissionGranted) {
+    // Case 1: Location permission denied (only blocks if starting from GPS)
+    if (!state.locationPermissionGranted && state.createdStops.isEmpty) {
       state = state.copyWith(
-        sheetMode: ExploreSheetMode.destinationSelected,
+        sheetMode: ExploreSheetMode.createStop,
         selectedPlace: droppedPlace,
         clearOriginPlace: true,
         droppedPinNormalizedOffset: pinOffset,
@@ -275,13 +375,12 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
       return;
     }
 
-    // Case 2: No known transit places with coordinates or unreachable target ->
-    // "No route found" handling.
+    // Case 2: No known transit places with coordinates -> "No route found"
     if (placesWithCoords.isEmpty) {
       state = state.copyWith(
-        sheetMode: ExploreSheetMode.destinationSelected,
+        sheetMode: ExploreSheetMode.createStop,
         selectedPlace: droppedPlace,
-        originPlace: currentLocationPlace,
+        originPlace: legOriginPlace,
         droppedPinNormalizedOffset: pinOffset,
         droppedPinPlace: droppedPlace,
         routeNormalizedPoints: const [],
@@ -291,10 +390,9 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
       return;
     }
 
-    // Compute shortest route path from user's current location through available
-    // transit nodes to the dropped pin using Dijkstra's shortest path.
+    // Compute shortest route path from the current leg start to the dropped pin
     final routePoints = _computeShortestPathOffsets(
-      startOffset: state.userNormalizedOffset,
+      startOffset: legStartOffset,
       endOffset: pinOffset,
       knownPlaces: knownPlaces,
       bbox: bbox,
@@ -302,9 +400,9 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
 
     if (routePoints.length < 2) {
       state = state.copyWith(
-        sheetMode: ExploreSheetMode.destinationSelected,
+        sheetMode: ExploreSheetMode.createStop,
         selectedPlace: droppedPlace,
-        originPlace: currentLocationPlace,
+        originPlace: legOriginPlace,
         droppedPinNormalizedOffset: pinOffset,
         droppedPinPlace: droppedPlace,
         routeNormalizedPoints: const [],
@@ -313,15 +411,15 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
       return;
     }
 
-    // Case 3: Offline mode -> keep local shortest path & notify offline fallback.
+    // Case 3: Offline mode -> keep local shortest path & notify offline fallback
     final statusMsg = state.isOffline
         ? 'No internet connection — showing offline shortest-route estimate.'
         : null;
 
     state = state.copyWith(
-      sheetMode: ExploreSheetMode.destinationSelected,
+      sheetMode: ExploreSheetMode.createStop,
       selectedPlace: droppedPlace,
-      originPlace: currentLocationPlace,
+      originPlace: legOriginPlace,
       droppedPinNormalizedOffset: pinOffset,
       droppedPinPlace: droppedPlace,
       routeNormalizedPoints: routePoints,
@@ -382,8 +480,6 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
       for (var v = 0; v < n; v++) {
         if (visited[v] || v == u) continue;
         final edgeLen = euclidean(nodes[u], nodes[v]);
-        // Slight preference for routing via intermediate transit stops when
-        // they lie reasonably along the corridor.
         final weight =
             (u == startIdx && v == endIdx && waypoints.isNotEmpty)
                 ? edgeLen * 1.18

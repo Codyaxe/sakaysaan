@@ -291,7 +291,7 @@ void main() {
   );
 
   testWidgets(
-    'long-press on map drops pin, draws route, opens destination sheet, and replaces on second long-press',
+    'long-press on map drops pin, previews route, shows Create stop (no Estimate), and chains next leg from confirmed stop',
     (tester) async {
       await tester.pumpWidget(
         ProviderScope(
@@ -310,14 +310,41 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byIcon(Icons.location_on), findsOneWidget);
+      expect(find.text('Create stop'), findsOneWidget);
       expect(find.text('Navigate'), findsOneWidget);
+      expect(find.text('Estimate'), findsNothing);
+      expect(find.text('Jeepney'), findsOneWidget);
+      expect(find.text('Tricycle'), findsOneWidget);
+      expect(find.text('Walk'), findsOneWidget);
+      expect(find.text('TEST-01 • Test Route'), findsOneWidget);
 
-      // Second long-press at a different point replaces the pin and route
+      // Second long-press before confirming replaces the old pin and preview
       await tester.longPressAt(const Offset(320, 410));
       await tester.pumpAndSettle();
 
       expect(find.byIcon(Icons.location_on), findsOneWidget);
+      expect(find.text('Create stop'), findsOneWidget);
       expect(find.text('Navigate'), findsOneWidget);
+      expect(find.text('Estimate'), findsNothing);
+
+      // Choose Walk and confirm the stop
+      await tester.tap(find.text('Walk'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Create stop'));
+      await tester.pumpAndSettle();
+
+      // Next long-press starts Leg 2 from that confirmed stop
+      await tester.longPressAt(const Offset(360, 220));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Leg 2'), findsOneWidget);
+      expect(find.text('Create stop'), findsOneWidget);
+      expect(find.text('Navigate'), findsOneWidget);
+      expect(find.text('Estimate'), findsNothing);
+
+      // Tapping Navigate opens Navigation Preview with Start Navigation
+      await tester.tap(find.text('Navigate'));
+      await tester.pumpAndSettle();
+      expect(find.text('Start Navigation'), findsOneWidget);
     },
   );
 }
