@@ -357,6 +357,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Ride 1'), findsOneWidget);
       expect(find.text('Start Navigation'), findsOneWidget);
+
+      await tester.tap(find.text('Start Navigation'));
+      await tester.pumpAndSettle();
+      expect(find.text('Stop navigation'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('active_navigation_trip_sheet')),
+        findsOneWidget,
+      );
     },
   );
 
@@ -556,6 +564,12 @@ void main() {
       expect(cameraCenter.longitude, closeTo(121.164025, 0.0001));
       expect(find.text('Create stop'), findsOneWidget);
       expect(find.text('Navigate'), findsOneWidget);
+
+      // Reopen search -> previously selected searched place appears in Recent Searches
+      await tester.tap(find.text('Where do you want to go?'));
+      await tester.pumpAndSettle();
+      expect(find.text('SM City Lipa'), findsOneWidget);
+      expect(find.byIcon(Icons.access_time), findsOneWidget);
     },
   );
 }

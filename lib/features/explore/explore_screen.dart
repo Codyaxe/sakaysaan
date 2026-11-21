@@ -523,14 +523,12 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         onClose: () => ref.read(exploreUiProvider.notifier).closeOverlay(),
         onPickOrigin: (place) =>
             ref.read(exploreUiProvider.notifier).setOriginPlace(place),
-        onStartNavigation: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Navigation started along previewed route.'),
-              duration: Duration(seconds: 2),
+        onStartNavigation: () => ref
+            .read(exploreUiProvider.notifier)
+            .startNavigationToPendingPin(
+              availableRoutes: routes,
+              boundingBox: boundingBox,
             ),
-          );
-        },
       );
     }
 
@@ -2215,19 +2213,35 @@ class _SearchDropdownMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final q = query.trim().toLowerCase();
+    final matchingRecent = q.isEmpty
+        ? recentSearches
+        : recentSearches
+              .where((p) => p.name.toLowerCase().contains(q))
+              .toList();
     final localMatches = q.isEmpty
         ? places
         : places.where((p) => p.name.toLowerCase().contains(q)).toList();
-    final mergedPlaces = <Place>[...localMatches];
-    for (final remote in remotePlaces) {
+    final mergedPlaces = <Place>[];
+    void addUnique(Place candidate) {
       final alreadyIncluded = mergedPlaces.any(
         (p) =>
-            p.id == remote.id ||
-            p.name.trim().toLowerCase() == remote.name.trim().toLowerCase(),
+            p.id == candidate.id ||
+            p.name.trim().toLowerCase() ==
+                candidate.name.trim().toLowerCase(),
       );
       if (!alreadyIncluded) {
-        mergedPlaces.add(remote);
+        mergedPlaces.add(candidate);
       }
+    }
+
+    for (final recent in matchingRecent) {
+      addUnique(recent);
+    }
+    for (final local in localMatches) {
+      addUnique(local);
+    }
+    for (final remote in remotePlaces) {
+      addUnique(remote);
     }
     final filteredRoutes = q.isEmpty
         ? routes

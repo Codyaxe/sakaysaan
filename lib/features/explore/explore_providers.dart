@@ -1699,13 +1699,25 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
       return false;
     }
 
+    if (state.createdStops.isEmpty && state.userCoordinate == null) {
+      await refreshUserLocation();
+      if (!state.locationPermissionGranted) {
+        return false;
+      }
+    }
+
     final pinPlace = state.droppedPinPlace ?? state.selectedPlace;
     final pinCoord =
         state.droppedPinCoordinate ??
         (pinPlace?.hasCoordinates == true
             ? LatLng(pinPlace!.latitude!, pinPlace.longitude!)
             : null);
-    if (pinPlace == null || pinCoord == null) return false;
+    if (pinPlace == null || pinCoord == null) {
+      state = state.copyWith(
+        routeStatusMessage: 'Selected location has no map coordinates.',
+      );
+      return false;
+    }
 
     final originCoord =
         state.currentLegStartCoordinate ?? _defaultCenter(boundingBox);
