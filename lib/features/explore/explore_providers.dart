@@ -757,6 +757,7 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
     state = state.copyWith(
       sheetMode: ExploreSheetMode.destinationSelected,
       selectedPlace: place,
+      clearOriginPlace: true,
       recentSearches: updatedRecent,
       searchQuery: '',
       remoteSearchResults: const [],
@@ -773,18 +774,30 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
     );
   }
 
-  void setOriginPlace(Place? place) {
+  void setOriginPlace(Place? place, {BoundingBox? boundingBox}) {
     state = state.copyWith(originPlace: place, clearOriginPlace: place == null);
+    if (state.sheetMode == ExploreSheetMode.navigationPreview &&
+        state.selectedPlace?.hasCoordinates == true) {
+      final dest = state.selectedPlace!;
+      final originCoord = (place?.hasCoordinates == true)
+          ? LatLng(place!.latitude!, place.longitude!)
+          : (state.currentLegStartCoordinate ?? _defaultCenter(boundingBox));
+      _fetchRoadRoute(
+        origin: originCoord,
+        destination: LatLng(dest.latitude!, dest.longitude!),
+        mode: state.optionMode,
+      );
+    }
   }
 
-  void setOptionMode(ExploreOptionMode mode) {
+  void setOptionMode(ExploreOptionMode mode, {BoundingBox? boundingBox}) {
     final modeChanged = state.optionMode != mode;
     state = state.copyWith(
       optionMode: mode,
       clearSelectedJeepneyRouteId: mode != ExploreOptionMode.jeepney,
     );
-    if (modeChanged &&
-        state.sheetMode == ExploreSheetMode.createStop &&
+    if (!modeChanged) return;
+    if (state.sheetMode == ExploreSheetMode.createStop &&
         state.droppedPinCoordinate != null &&
         (state.locationPermissionGranted || state.createdStops.isNotEmpty)) {
       final origin = state.createdStops.isNotEmpty
@@ -797,6 +810,17 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
           mode: mode,
         );
       }
+    } else if (state.sheetMode == ExploreSheetMode.navigationPreview &&
+        state.selectedPlace?.hasCoordinates == true) {
+      final dest = state.selectedPlace!;
+      final originCoord = (state.originPlace?.hasCoordinates == true)
+          ? LatLng(state.originPlace!.latitude!, state.originPlace!.longitude!)
+          : (state.currentLegStartCoordinate ?? _defaultCenter(boundingBox));
+      _fetchRoadRoute(
+        origin: originCoord,
+        destination: LatLng(dest.latitude!, dest.longitude!),
+        mode: mode,
+      );
     }
   }
 
@@ -833,8 +857,34 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
     }
   }
 
-  void openNavigationPreview() {
-    state = state.copyWith(sheetMode: ExploreSheetMode.navigationPreview);
+  Future<void> openNavigationPreview({BoundingBox? boundingBox}) async {
+    if (state.isNavigating) return;
+    final dest = state.selectedPlace;
+    if (dest == null) return;
+
+    state = state.copyWith(
+      sheetMode: ExploreSheetMode.navigationPreview,
+      routeCoordinates: const [],
+      clearPendingMetrics: true,
+      clearRouteStatusMessage: true,
+    );
+
+    if (state.originPlace == null && state.currentLegStartCoordinate == null) {
+      await refreshUserLocation();
+      if (state.sheetMode != ExploreSheetMode.navigationPreview) return;
+    }
+
+    if (!dest.hasCoordinates) return;
+    final destCoord = LatLng(dest.latitude!, dest.longitude!);
+    final originCoord = (state.originPlace?.hasCoordinates == true)
+        ? LatLng(state.originPlace!.latitude!, state.originPlace!.longitude!)
+        : (state.currentLegStartCoordinate ?? _defaultCenter(boundingBox));
+
+    await _fetchRoadRoute(
+      origin: originCoord,
+      destination: destCoord,
+      mode: state.optionMode,
+    );
   }
 
   void openAiAssistant() {
@@ -1720,8 +1770,14 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
     }
 
     final originCoord =
-        state.currentLegStartCoordinate ?? _defaultCenter(boundingBox);
-    final originLabel = state.currentLegStartLabel;
+        (state.createdStops.isEmpty &&
+            state.originPlace?.hasCoordinates == true)
+        ? LatLng(state.originPlace!.latitude!, state.originPlace!.longitude!)
+        : (state.currentLegStartCoordinate ?? _defaultCenter(boundingBox));
+    final originLabel =
+        (state.createdStops.isEmpty && state.originPlace != null)
+        ? state.originPlace!.name
+        : state.currentLegStartLabel;
 
     List<LatLng> routePts = state.routeCoordinates;
     double? distKm = state.pendingRouteDistanceKm;
@@ -2670,7 +2726,8 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
 
     if (requestId != _routeRequestCounter) return;
     _isPendingRouteInFlight = false;
-    if (state.droppedPinCoordinate == null) return;
+    final isPreviewing = state.sheetMode == ExploreSheetMode.navigationPreview;
+    if (state.droppedPinCoordinate == null && !isPreviewing) return;
 
     state = state.copyWith(
       routeCoordinates: result.points,
@@ -2679,6 +2736,9 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
       pendingRouteIsFallback: !result.isRoadRouted,
       routeStatusMessage: result.statusMessage,
       clearRouteStatusMessage: result.statusMessage == null,
+      tripCameraFitTrigger: isPreviewing
+          ? state.tripCameraFitTrigger + 1
+          : state.tripCameraFitTrigger,
     );
   }
 }
@@ -2736,10 +2796,26 @@ final exploreNavigationPreviewProvider =
       final repo = ref.watch(transitRepositoryProvider);
       final places = await ref.watch(placesProvider.future);
       final routes = await repo.getJeepneyRoutes();
+      final passengerType = ref.watch(passengerTypeProvider);
 
       final origin =
           uiState.originPlace ??
-          places.where((p) => p.id != destination.id).firstOrNull;
+          (uiState.createdStops.isNotEmpty
+              ? uiState.createdStops.last.place
+              : (uiState.userCoordinate != null
+                    ? Place(
+                        id: 'user_current_location',
+                        name: 'Current Location',
+                        category: 'GPS Location',
+                        latitude: uiState.userCoordinate!.latitude,
+                        longitude: uiState.userCoordinate!.longitude,
+                        source: 'Device location',
+                        lastVerified: destination.lastVerified,
+                        isSample: false,
+                      )
+                    : places
+                          .where((p) => p.id != destination.id && p.hasCoordinates)
+                          .firstOrNull));
 
       final matchingRoute =
           routes.where((r) {
@@ -2761,10 +2837,17 @@ final exploreNavigationPreviewProvider =
       }
 
       final distanceService = ref.watch(distanceServiceProvider);
-      final distanceResult = await distanceService.getDistance(
-        origin,
-        destination,
-      );
+      final distanceResult =
+          (uiState.routeCoordinates.length >= 2 &&
+              uiState.pendingRouteDistanceKm != null)
+          ? DistanceResult(
+              distanceKm: uiState.pendingRouteDistanceKm!,
+              label: uiState.pendingRouteIsFallback
+                  ? 'straight-line estimate'
+                  : 'road route',
+              isStraightLineEstimate: uiState.pendingRouteIsFallback,
+            )
+          : await distanceService.getDistance(origin, destination);
 
       if (uiState.optionMode == ExploreOptionMode.walk) {
         return ExploreNavigationPreviewData(
@@ -2785,7 +2868,11 @@ final exploreNavigationPreviewProvider =
         originPlaceId: origin.id,
         destinationPlaceId: destination.id,
       );
-      final fareRule = await repo.getActiveFareRule(transportMode);
+      final fareRule =
+          await repo.getActiveFareRule(transportMode) ??
+          (transportMode == TransportMode.tricycle
+              ? FareCalculator.defaultTricycleRule
+              : FareCalculator.defaultJeepneyRule);
       final travelTimeRule = await repo.getTravelTimeRule(transportMode);
       final calculator = ref.watch(fareCalculatorProvider);
 
@@ -2793,7 +2880,7 @@ final exploreNavigationPreviewProvider =
         origin: origin,
         destination: destination,
         mode: transportMode,
-        passengerType: PassengerType.regular,
+        passengerType: passengerType,
         distanceResult: distanceResult,
         matchingFixedFare: fixedFare,
         activeFareRule: fareRule,

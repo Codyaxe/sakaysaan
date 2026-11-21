@@ -201,14 +201,21 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   }
 
   void _fitCameraToEntireTrip(ExploreUiState uiState) {
-    if (uiState.createdStops.isEmpty) return;
-    final points = <LatLng>[
-      uiState.legOriginCoordinate(0),
-      for (final stop in uiState.createdStops) ...[
-        stop.coordinate,
-        ...stop.routeCoordinates,
-      ],
-    ];
+    final List<LatLng> points;
+    if (uiState.sheetMode == ExploreSheetMode.navigationPreview &&
+        uiState.routeCoordinates.length >= 2) {
+      points = uiState.routeCoordinates;
+    } else if (uiState.createdStops.isNotEmpty) {
+      points = <LatLng>[
+        uiState.legOriginCoordinate(0),
+        for (final stop in uiState.createdStops) ...[
+          stop.coordinate,
+          ...stop.routeCoordinates,
+        ],
+      ];
+    } else {
+      return;
+    }
     if (points.isEmpty) return;
     final bounds = LatLngBounds.fromPoints(points);
     if ((bounds.north - bounds.south).abs() < 1e-5 &&
@@ -510,8 +517,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         onCreateStop: () => ref
             .read(exploreUiProvider.notifier)
             .openCreateStopForSelectedPlace(boundingBox),
-        onNavigate: () =>
-            ref.read(exploreUiProvider.notifier).openNavigationPreview(),
+        onNavigate: () => ref
+            .read(exploreUiProvider.notifier)
+            .openNavigationPreview(boundingBox: boundingBox),
       );
     }
 
@@ -521,8 +529,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         key: ValueKey('nav_${uiState.selectedPlace!.id}'),
         places: places,
         onClose: () => ref.read(exploreUiProvider.notifier).closeOverlay(),
-        onPickOrigin: (place) =>
-            ref.read(exploreUiProvider.notifier).setOriginPlace(place),
+        onPickOrigin: (place) => ref
+            .read(exploreUiProvider.notifier)
+            .setOriginPlace(place, boundingBox: boundingBox),
         onStartNavigation: () => ref
             .read(exploreUiProvider.notifier)
             .startNavigationToPendingPin(
@@ -590,8 +599,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
       if (nav != null && !nav.isShowingSummary && nav.isCameraFollowing) {
         final target = next.userCoordinate ?? nav.originCoordinate;
         final prevNav = prev?.activeNavigation;
-        final startedFollowing =
-            prevNav == null || !prevNav.isCameraFollowing;
+        final startedFollowing = prevNav == null || !prevNav.isCameraFollowing;
         final moved = prev?.userCoordinate != next.userCoordinate;
         final rotated = prevNav?.headingDegrees != nav.headingDegrees;
         if (startedFollowing || moved || rotated) {
@@ -672,8 +680,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final dimmedLegPolylines = <Polyline>[];
     final normalLegPolylines = <Polyline>[];
     final highlightedLegPolylines = <Polyline>[];
-    final activeLegs =
-        uiState.isNavigating && uiState.activeNavigation != null
+    final activeLegs = uiState.isNavigating && uiState.activeNavigation != null
         ? uiState.activeNavigation!.legs
         : uiState.createdStops;
     for (var i = 0; i < activeLegs.length; i++) {
@@ -765,271 +772,275 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   }
                 },
                 onTap: (tapPosition, _) {
-                if (uiState.sheetMode == ExploreSheetMode.search) {
-                  ref.read(exploreUiProvider.notifier).closeOverlay();
-                  return;
-                }
-                if (uiState.isNavigating || uiState.isDraggingSelectedStop) {
-                  return;
-                }
-                final rel = tapPosition.relative;
-                if (rel == null) return;
-                final hitStopId = _hitTestStop(rel, uiState);
-                if (hitStopId != null) {
-                  ref.read(exploreUiProvider.notifier).selectStop(hitStopId);
-                  return;
-                }
-                final hitLegIdx = _hitTestLeg(rel, uiState);
-                if (hitLegIdx != null) {
-                  ref.read(exploreUiProvider.notifier).selectLeg(hitLegIdx);
-                  return;
-                }
-                if (uiState.selectionKind != TripSelectionKind.none) {
-                  ref.read(exploreUiProvider.notifier).clearTripSelection();
-                } else if (uiState.sheetMode == ExploreSheetMode.createStop ||
-                    uiState.sheetMode == ExploreSheetMode.destinationSelected ||
-                    uiState.sheetMode == ExploreSheetMode.navigationPreview) {
-                  ref.read(exploreUiProvider.notifier).closeOverlay();
-                }
-              },
-              onLongPress: (tapPosition, latLng) {
-                if (uiState.isNavigating || uiState.isDraggingSelectedStop) {
-                  return;
-                }
-                final rel = tapPosition.relative;
-                if (rel != null &&
-                    _hitTestStop(rel, uiState, hitRadius: 36.0) != null) {
-                  return;
-                }
-                ref
-                    .read(exploreUiProvider.notifier)
-                    .dropPinAndCalculateRoute(
-                      pinCoordinate: latLng,
-                      boundingBox: boundingBox,
-                      knownPlaces: places,
-                    );
-              },
-            ),
-            children: [
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.sakaysaan.sakaysaan',
-                tileProvider: customTileProvider,
+                  if (uiState.sheetMode == ExploreSheetMode.search) {
+                    ref.read(exploreUiProvider.notifier).closeOverlay();
+                    return;
+                  }
+                  if (uiState.isNavigating || uiState.isDraggingSelectedStop) {
+                    return;
+                  }
+                  final rel = tapPosition.relative;
+                  if (rel == null) return;
+                  final hitStopId = _hitTestStop(rel, uiState);
+                  if (hitStopId != null) {
+                    ref.read(exploreUiProvider.notifier).selectStop(hitStopId);
+                    return;
+                  }
+                  final hitLegIdx = _hitTestLeg(rel, uiState);
+                  if (hitLegIdx != null) {
+                    ref.read(exploreUiProvider.notifier).selectLeg(hitLegIdx);
+                    return;
+                  }
+                  if (uiState.selectionKind != TripSelectionKind.none) {
+                    ref.read(exploreUiProvider.notifier).clearTripSelection();
+                  } else if (uiState.sheetMode == ExploreSheetMode.createStop ||
+                      uiState.sheetMode ==
+                          ExploreSheetMode.destinationSelected ||
+                      uiState.sheetMode == ExploreSheetMode.navigationPreview) {
+                    ref.read(exploreUiProvider.notifier).closeOverlay();
+                  }
+                },
+                onLongPress: (tapPosition, latLng) {
+                  if (uiState.isNavigating || uiState.isDraggingSelectedStop) {
+                    return;
+                  }
+                  final rel = tapPosition.relative;
+                  if (rel != null &&
+                      _hitTestStop(rel, uiState, hitRadius: 36.0) != null) {
+                    return;
+                  }
+                  ref
+                      .read(exploreUiProvider.notifier)
+                      .dropPinAndCalculateRoute(
+                        pinCoordinate: latLng,
+                        boundingBox: boundingBox,
+                        knownPlaces: places,
+                      );
+                },
               ),
-              // Polylines: selected jeepney route stops + confirmed legs + active preview
-              PolylineLayer(
-                polylines: [
-                  if (routeStopLatLngs.length >= 2)
-                    Polyline(
-                      points: routeStopLatLngs,
-                      strokeWidth: 5.0,
-                      color: AppColors.primary,
-                      borderStrokeWidth: 2.0,
-                      borderColor: Colors.white,
-                    ),
-                  ...dimmedLegPolylines,
-                  ...normalLegPolylines,
-                  ...highlightedLegPolylines,
-                  if (uiState.routeCoordinates.length >= 2)
-                    Polyline(
-                      points: uiState.routeCoordinates,
-                      strokeWidth: uiState.optionMode == ExploreOptionMode.walk
-                          ? 5.5
-                          : 5.0,
-                      pattern: uiState.optionMode == ExploreOptionMode.walk
-                          ? const StrokePattern.dotted(spacingFactor: 2.0)
-                          : const StrokePattern.solid(),
-                      color: AppColors.primary,
-                      borderStrokeWidth:
-                          uiState.optionMode == ExploreOptionMode.walk
-                          ? 1.5
-                          : 2.0,
-                      borderColor: Colors.white,
-                    ),
-                ],
-              ),
-              // Markers: places, tricycle zone places, route stops, user location, confirmed stops, dropped pin
-              MarkerLayer(
-                markers: [
-                  if (uiState.locationPermissionGranted)
-                    Marker(
-                      point: userCoord,
-                      width: 40,
-                      height: 40,
-                      child: _UserCurrentLocationDot(
-                        headingDegrees: uiState.isNavigating
-                            ? uiState.activeNavigation?.headingDegrees
-                            : null,
+              children: [
+                TileLayer(
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  userAgentPackageName: 'com.sakaysaan.sakaysaan',
+                  tileProvider: customTileProvider,
+                ),
+                // Polylines: selected jeepney route stops + confirmed legs + active preview
+                PolylineLayer(
+                  polylines: [
+                    if (routeStopLatLngs.length >= 2)
+                      Polyline(
+                        points: routeStopLatLngs,
+                        strokeWidth: 5.0,
+                        color: AppColors.primary,
+                        borderStrokeWidth: 2.0,
+                        borderColor: Colors.white,
                       ),
-                    ),
-                  for (final place in places.where((p) => p.hasCoordinates))
-                    Marker(
-                      point: LatLng(place.latitude!, place.longitude!),
-                      width: 120,
-                      height: 62,
-                      child: GestureDetector(
-                        onTap: () => ref
-                            .read(exploreUiProvider.notifier)
-                            .selectPlace(place),
-                        child: _MapPlaceMarker(
-                          label: place.name,
-                          selected: uiState.selectedPlace?.id == place.id,
-                          isTricycleZonePlace: zonePlaceIds.contains(place.id),
+                    ...dimmedLegPolylines,
+                    ...normalLegPolylines,
+                    ...highlightedLegPolylines,
+                    if (uiState.routeCoordinates.length >= 2)
+                      Polyline(
+                        points: uiState.routeCoordinates,
+                        strokeWidth:
+                            uiState.optionMode == ExploreOptionMode.walk
+                            ? 5.5
+                            : 5.0,
+                        pattern: uiState.optionMode == ExploreOptionMode.walk
+                            ? const StrokePattern.dotted(spacingFactor: 2.0)
+                            : const StrokePattern.solid(),
+                        color: AppColors.primary,
+                        borderStrokeWidth:
+                            uiState.optionMode == ExploreOptionMode.walk
+                            ? 1.5
+                            : 2.0,
+                        borderColor: Colors.white,
+                      ),
+                  ],
+                ),
+                // Markers: places, tricycle zone places, route stops, user location, confirmed stops, dropped pin
+                MarkerLayer(
+                  markers: [
+                    if (uiState.locationPermissionGranted)
+                      Marker(
+                        point: userCoord,
+                        width: 40,
+                        height: 40,
+                        child: _UserCurrentLocationDot(
+                          headingDegrees: uiState.isNavigating
+                              ? uiState.activeNavigation?.headingDegrees
+                              : null,
                         ),
                       ),
-                    ),
-                  if (uiState.selectedPlace != null &&
-                      uiState.selectedPlace!.hasCoordinates &&
-                      !places.any((p) => p.id == uiState.selectedPlace!.id))
-                    Marker(
-                      point: LatLng(
-                        uiState.selectedPlace!.latitude!,
-                        uiState.selectedPlace!.longitude!,
-                      ),
-                      width: 120,
-                      height: 62,
-                      child: _MapPlaceMarker(
-                        label: uiState.selectedPlace!.name,
-                        selected: true,
-                        isTricycleZonePlace: false,
-                      ),
-                    ),
-                  for (final stop in selectedRouteStops.where(
-                    (s) => s.hasCoordinates,
-                  ))
-                    Marker(
-                      point: LatLng(stop.latitude!, stop.longitude!),
-                      width: 34,
-                      height: 34,
-                      child: Tooltip(
-                        message: '${stop.stopOrder}. ${stop.stopName}',
-                        child: _RouteStopBadgeMarker(order: stop.stopOrder),
-                      ),
-                    ),
-                  for (var i = 0; i < uiState.createdStops.length; i++)
-                    () {
-                      final stop = uiState.createdStops[i];
-                      final isStopSelected =
-                          !uiState.isNavigating &&
-                          uiState.selectionKind == TripSelectionKind.stop &&
-                          uiState.selectedStopId == stop.id;
-                      final canDragSelected =
-                          isStopSelected &&
-                          !uiState.isNavigating &&
-                          !uiState.isEditingSelectedItem;
-                      return Marker(
-                        point: uiState.displayCoordinateForStop(i),
-                        width: 56,
-                        height: 56,
+                    for (final place in places.where((p) => p.hasCoordinates))
+                      Marker(
+                        point: LatLng(place.latitude!, place.longitude!),
+                        width: 120,
+                        height: 62,
                         child: GestureDetector(
-                          key: ValueKey('trip_stop_marker_${stop.id}'),
-                          behavior: HitTestBehavior.opaque,
-                          onTap: uiState.isNavigating
-                              ? null
-                              : () => ref
-                                    .read(exploreUiProvider.notifier)
-                                    .selectStop(stop.id),
-                          onLongPressStart: canDragSelected
-                              ? (_) => ref
-                                    .read(exploreUiProvider.notifier)
-                                    .startDraggingSelectedStop()
-                              : null,
-                          onLongPressMoveUpdate: canDragSelected
-                              ? (d) => _updateStopDragAtGlobal(d.globalPosition)
-                              : null,
-                          onLongPressEnd: canDragSelected
-                              ? (d) => _finishStopDragAtGlobal(
-                                  d.globalPosition,
-                                  stop.id,
-                                  uiState,
-                                  places,
-                                )
-                              : null,
-                          onLongPressCancel: canDragSelected
-                              ? () => ref
-                                    .read(exploreUiProvider.notifier)
-                                    .cancelDraggingSelectedStop()
-                              : null,
-                          onPanStart: canDragSelected
-                              ? (_) => ref
-                                    .read(exploreUiProvider.notifier)
-                                    .startDraggingSelectedStop()
-                              : null,
-                          onPanUpdate: canDragSelected
-                              ? (d) => _updateStopDragAtGlobal(d.globalPosition)
-                              : null,
-                          onPanEnd: canDragSelected
-                              ? (d) => _finishStopDragAtGlobal(
-                                  d.globalPosition,
-                                  stop.id,
-                                  uiState,
-                                  places,
-                                )
-                              : null,
-                          onPanCancel: canDragSelected
-                              ? () => ref
-                                    .read(exploreUiProvider.notifier)
-                                    .cancelDraggingSelectedStop()
-                              : null,
-                          child: Center(
-                            child: _ConfirmedStopDot(
-                              stopNumber: i + 1,
-                              selected: isStopSelected,
+                          onTap: () => ref
+                              .read(exploreUiProvider.notifier)
+                              .selectPlace(place),
+                          child: _MapPlaceMarker(
+                            label: place.name,
+                            selected: uiState.selectedPlace?.id == place.id,
+                            isTricycleZonePlace: zonePlaceIds.contains(
+                              place.id,
                             ),
                           ),
                         ),
-                      );
-                    }(),
-                  if (uiState.isNavigating &&
-                      uiState.createdStops.isEmpty &&
-                      uiState.activeNavigation != null)
-                    for (final navLeg in uiState.activeNavigation!.legs)
+                      ),
+                    if (uiState.selectedPlace != null &&
+                        uiState.selectedPlace!.hasCoordinates &&
+                        !places.any((p) => p.id == uiState.selectedPlace!.id))
                       Marker(
-                        point: navLeg.coordinate,
+                        point: LatLng(
+                          uiState.selectedPlace!.latitude!,
+                          uiState.selectedPlace!.longitude!,
+                        ),
+                        width: 120,
+                        height: 62,
+                        child: _MapPlaceMarker(
+                          label: uiState.selectedPlace!.name,
+                          selected: true,
+                          isTricycleZonePlace: false,
+                        ),
+                      ),
+                    for (final stop in selectedRouteStops.where(
+                      (s) => s.hasCoordinates,
+                    ))
+                      Marker(
+                        point: LatLng(stop.latitude!, stop.longitude!),
+                        width: 34,
+                        height: 34,
+                        child: Tooltip(
+                          message: '${stop.stopOrder}. ${stop.stopName}',
+                          child: _RouteStopBadgeMarker(order: stop.stopOrder),
+                        ),
+                      ),
+                    for (var i = 0; i < uiState.createdStops.length; i++)
+                      () {
+                        final stop = uiState.createdStops[i];
+                        final isStopSelected =
+                            !uiState.isNavigating &&
+                            uiState.selectionKind == TripSelectionKind.stop &&
+                            uiState.selectedStopId == stop.id;
+                        final canDragSelected =
+                            isStopSelected &&
+                            !uiState.isNavigating &&
+                            !uiState.isEditingSelectedItem;
+                        return Marker(
+                          point: uiState.displayCoordinateForStop(i),
+                          width: 56,
+                          height: 56,
+                          child: GestureDetector(
+                            key: ValueKey('trip_stop_marker_${stop.id}'),
+                            behavior: HitTestBehavior.opaque,
+                            onTap: uiState.isNavigating
+                                ? null
+                                : () => ref
+                                      .read(exploreUiProvider.notifier)
+                                      .selectStop(stop.id),
+                            onLongPressStart: canDragSelected
+                                ? (_) => ref
+                                      .read(exploreUiProvider.notifier)
+                                      .startDraggingSelectedStop()
+                                : null,
+                            onLongPressMoveUpdate: canDragSelected
+                                ? (d) =>
+                                      _updateStopDragAtGlobal(d.globalPosition)
+                                : null,
+                            onLongPressEnd: canDragSelected
+                                ? (d) => _finishStopDragAtGlobal(
+                                    d.globalPosition,
+                                    stop.id,
+                                    uiState,
+                                    places,
+                                  )
+                                : null,
+                            onLongPressCancel: canDragSelected
+                                ? () => ref
+                                      .read(exploreUiProvider.notifier)
+                                      .cancelDraggingSelectedStop()
+                                : null,
+                            onPanStart: canDragSelected
+                                ? (_) => ref
+                                      .read(exploreUiProvider.notifier)
+                                      .startDraggingSelectedStop()
+                                : null,
+                            onPanUpdate: canDragSelected
+                                ? (d) =>
+                                      _updateStopDragAtGlobal(d.globalPosition)
+                                : null,
+                            onPanEnd: canDragSelected
+                                ? (d) => _finishStopDragAtGlobal(
+                                    d.globalPosition,
+                                    stop.id,
+                                    uiState,
+                                    places,
+                                  )
+                                : null,
+                            onPanCancel: canDragSelected
+                                ? () => ref
+                                      .read(exploreUiProvider.notifier)
+                                      .cancelDraggingSelectedStop()
+                                : null,
+                            child: Center(
+                              child: _ConfirmedStopDot(
+                                stopNumber: i + 1,
+                                selected: isStopSelected,
+                              ),
+                            ),
+                          ),
+                        );
+                      }(),
+                    if (uiState.isNavigating &&
+                        uiState.createdStops.isEmpty &&
+                        uiState.activeNavigation != null)
+                      for (final navLeg in uiState.activeNavigation!.legs)
+                        Marker(
+                          point: navLeg.coordinate,
+                          width: 150,
+                          height: 66,
+                          alignment: Alignment.topCenter,
+                          child: _DroppedMapPinMarker(label: navLeg.place.name),
+                        ),
+                    if (uiState.droppedPinCoordinate != null)
+                      Marker(
+                        point: uiState.droppedPinCoordinate!,
                         width: 150,
                         height: 66,
                         alignment: Alignment.topCenter,
                         child: _DroppedMapPinMarker(
-                          label: navLeg.place.name,
+                          label: uiState.droppedPinPlace?.name ?? 'Dropped Pin',
                         ),
                       ),
-                  if (uiState.droppedPinCoordinate != null)
-                    Marker(
-                      point: uiState.droppedPinCoordinate!,
-                      width: 150,
-                      height: 66,
-                      alignment: Alignment.topCenter,
-                      child: _DroppedMapPinMarker(
-                        label: uiState.droppedPinPlace?.name ?? 'Dropped Pin',
-                      ),
-                    ),
-                ],
-              ),
-              // Required OpenStreetMap attribution (always visible; moved out of bottom-left during active navigation)
-              DefaultTextStyle.merge(
-                style: const TextStyle(fontSize: 7),
-                child: SimpleAttributionWidget(
-                  alignment: uiState.isNavigating
-                      ? Alignment.topRight
-                      : Alignment.bottomLeft,
-                  source: const Text(
-                    'OpenStreetMap contributors',
-                    style: TextStyle(fontSize: 7),
-                  ),
-                  onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Map data © OpenStreetMap contributors (ODbL).',
-                        ),
-                        duration: Duration(seconds: 2),
-                      ),
-                    );
-                  },
+                  ],
                 ),
-              ),
-            ],
-          ),
+                // Required OpenStreetMap attribution (always visible; moved out of bottom-left during active navigation)
+                DefaultTextStyle.merge(
+                  style: const TextStyle(fontSize: 7),
+                  child: SimpleAttributionWidget(
+                    alignment: uiState.isNavigating
+                        ? Alignment.topRight
+                        : Alignment.bottomLeft,
+                    source: const Text(
+                      'OpenStreetMap contributors',
+                      style: TextStyle(fontSize: 7),
+                    ),
+                    onTap: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Map data © OpenStreetMap contributors (ODbL).',
+                          ),
+                          duration: Duration(seconds: 2),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
 
@@ -1302,9 +1313,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             child: FilledButton.icon(
               key: const ValueKey('nav_recenter_button'),
               onPressed: () {
-                ref
-                    .read(exploreUiProvider.notifier)
-                    .recenterNavigationCamera();
+                ref.read(exploreUiProvider.notifier).recenterNavigationCamera();
                 final pos = uiState.userCoordinate;
                 if (pos != null) {
                   _mapController.moveAndRotate(
@@ -2226,8 +2235,7 @@ class _SearchDropdownMenu extends StatelessWidget {
       final alreadyIncluded = mergedPlaces.any(
         (p) =>
             p.id == candidate.id ||
-            p.name.trim().toLowerCase() ==
-                candidate.name.trim().toLowerCase(),
+            p.name.trim().toLowerCase() == candidate.name.trim().toLowerCase(),
       );
       if (!alreadyIncluded) {
         mergedPlaces.add(candidate);
@@ -3838,9 +3846,7 @@ class _ActiveNavigationSheet extends StatelessWidget {
         ? 0
         : nav.currentLegIndex.clamp(0, legs.length - 1);
     final currentLeg = legs[idx];
-    final fromLabel = idx == 0
-        ? 'Your location'
-        : legs[idx - 1].place.name;
+    final fromLabel = idx == 0 ? 'Your location' : legs[idx - 1].place.name;
 
     final String instructionTitle;
     final String instructionDetail;

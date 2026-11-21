@@ -356,7 +356,16 @@ void main() {
       await tester.tap(find.text('Navigate'));
       await tester.pumpAndSettle();
       expect(find.text('Ride 1'), findsOneWidget);
+      expect(find.text('Board at Current Location'), findsOneWidget);
       expect(find.text('Start Navigation'), findsOneWidget);
+
+      final navContainer = ProviderScope.containerOf(
+        tester.element(find.byType(FlutterMap)),
+      );
+      expect(
+        navContainer.read(exploreUiProvider).routeCoordinates.length,
+        greaterThanOrEqualTo(2),
+      );
 
       await tester.tap(find.text('Start Navigation'));
       await tester.pumpAndSettle();
