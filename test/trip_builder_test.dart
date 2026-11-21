@@ -310,6 +310,19 @@ void main() {
       expect(updatedStop1.mode, ExploreOptionMode.walk);
       expect(updatedStop1.coordinate, oldCoord);
 
+      // Walk leg uses a dotted polyline pattern while Tricycle uses solid
+      final polylineLayer = tester.widget<PolylineLayer>(
+        find.byType(PolylineLayer),
+      );
+      final dottedLines = polylineLayer.polylines
+          .where((p) => p.pattern.spacingFactor != null)
+          .toList();
+      final solidLines = polylineLayer.polylines
+          .where((p) => p.pattern == const StrokePattern.solid())
+          .toList();
+      expect(dottedLines, hasLength(1));
+      expect(solidLines, hasLength(1));
+
       // Tap Leg 2 midpoint -> selects Leg 2, highlights it, dims Leg 1, NO Delete on leg
       final mapState = _mapContainer(tester);
       final mapWidget = tester.widget<FlutterMap>(find.byType(FlutterMap));
@@ -434,6 +447,10 @@ void main() {
       await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
       await gestureDrag.moveBy(const Offset(320, 260));
       await tester.pump();
+      // Only the pinpoint detaches during drag; old leg polyline stays unmodified until release
+      final dragUi = container.read(exploreUiProvider);
+      expect(dragUi.dragPreviewCoordinate, isNot(stop1InitialCoord));
+      expect(dragUi.displayPolylineForLeg(0).last, stop1InitialCoord);
       await gestureDrag.up();
       await tester.pumpAndSettle();
 

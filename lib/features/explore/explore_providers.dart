@@ -334,27 +334,7 @@ class ExploreUiState {
   }
 
   List<LatLng> displayPolylineForLeg(int index) {
-    final stop = createdStops[index];
-    final base = stop.routeCoordinates;
-    if (!isDraggingSelectedStop || dragPreviewCoordinate == null) {
-      return base;
-    }
-    final dragIdx = createdStops.indexWhere((s) => s.id == draggingStopId);
-    if (dragIdx < 0) return base;
-    final preview = dragPreviewCoordinate!;
-    if (index == dragIdx) {
-      if (base.length >= 2) {
-        return [...base.sublist(0, base.length - 1), preview];
-      }
-      return [legOriginCoordinate(index), preview];
-    }
-    if (index == dragIdx + 1) {
-      if (base.length >= 2) {
-        return [preview, ...base.sublist(1)];
-      }
-      return [preview, stop.coordinate];
-    }
-    return base;
+    return createdStops[index].routeCoordinates;
   }
 
   ExploreUiState copyWith({

@@ -84,12 +84,16 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     return box.globalToLocal(globalPosition);
   }
 
-  String? _hitTestStop(Offset localOffset, ExploreUiState uiState) {
+  String? _hitTestStop(
+    Offset localOffset,
+    ExploreUiState uiState, {
+    double hitRadius = 24.0,
+  }) {
     if (uiState.createdStops.isEmpty) return null;
     try {
       final camera = _mapController.camera;
       String? bestStopId;
-      var bestDist = 24.0;
+      var bestDist = hitRadius;
       for (var i = 0; i < uiState.createdStops.length; i++) {
         final coord = uiState.displayCoordinateForStop(i);
         final pt = camera.latLngToScreenPoint(coord);
@@ -132,6 +136,33 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     } catch (_) {
       return null;
     }
+  }
+
+  void _updateStopDragAtGlobal(Offset globalPosition) {
+    final local = _globalToMapLocal(globalPosition);
+    if (local == null) return;
+    final coord = _mapController.camera.offsetToCrs(local);
+    ref.read(exploreUiProvider.notifier).updateDragSelectedStop(coord);
+  }
+
+  void _finishStopDragAtGlobal(
+    Offset globalPosition,
+    String stopId,
+    ExploreUiState uiState,
+    List<Place> places,
+  ) {
+    final local = _globalToMapLocal(globalPosition);
+    if (local == null) {
+      ref.read(exploreUiProvider.notifier).cancelDraggingSelectedStop();
+      return;
+    }
+    final finalCoord = _mapController.camera.offsetToCrs(local);
+    final overlaps = _isOverlappingAnyOtherStop(local, stopId, uiState);
+    ref.read(exploreUiProvider.notifier).finishDraggingSelectedStop(
+          finalCoordinate: finalCoord,
+          knownPlaces: places,
+          screenOverlapWithOtherStop: overlaps,
+        );
   }
 
   bool _isOverlappingAnyOtherStop(
@@ -606,13 +637,17 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               !uiState.activeNavigation!.isCompleted &&
               uiState.activeNavigation!.currentLegIndex != i);
 
+      final isWalk = uiState.createdStops[i].mode == ExploreOptionMode.walk;
       final polyline = Polyline(
         points: pts,
-        strokeWidth: isHighlighted ? 6.5 : (isDimmed ? 3.5 : 4.5),
+        strokeWidth: isHighlighted ? 6.5 : (isDimmed ? 3.5 : (isWalk ? 5.5 : 4.5)),
+        pattern: isWalk
+            ? const StrokePattern.dotted(spacingFactor: 2.0)
+            : const StrokePattern.solid(),
         color: isHighlighted
             ? AppColors.primary
             : (isDimmed ? AppColors.accent.withAlpha(90) : AppColors.accent),
-        borderStrokeWidth: isDimmed ? 1.0 : 2.0,
+        borderStrokeWidth: isDimmed ? 1.0 : (isWalk ? 1.5 : 2.0),
         borderColor: isDimmed ? Colors.white.withAlpha(140) : Colors.white,
       );
       if (isHighlighted) {
@@ -663,6 +698,10 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                 }
                 if (uiState.selectionKind != TripSelectionKind.none) {
                   ref.read(exploreUiProvider.notifier).clearTripSelection();
+                } else if (uiState.sheetMode == ExploreSheetMode.createStop ||
+                    uiState.sheetMode == ExploreSheetMode.destinationSelected ||
+                    uiState.sheetMode == ExploreSheetMode.navigationPreview) {
+                  ref.read(exploreUiProvider.notifier).closeOverlay();
                 }
               },
               onLongPress: (tapPosition, latLng) {
@@ -670,7 +709,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   return;
                 }
                 final rel = tapPosition.relative;
-                if (rel != null && _hitTestStop(rel, uiState) != null) {
+                if (rel != null &&
+                    _hitTestStop(rel, uiState, hitRadius: 36.0) != null) {
                   return;
                 }
                 ref
@@ -705,9 +745,18 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   if (uiState.routeCoordinates.length >= 2)
                     Polyline(
                       points: uiState.routeCoordinates,
-                      strokeWidth: 5.0,
+                      strokeWidth:
+                          uiState.optionMode == ExploreOptionMode.walk
+                              ? 5.5
+                              : 5.0,
+                      pattern: uiState.optionMode == ExploreOptionMode.walk
+                          ? const StrokePattern.dotted(spacingFactor: 2.0)
+                          : const StrokePattern.solid(),
                       color: AppColors.primary,
-                      borderStrokeWidth: 2.0,
+                      borderStrokeWidth:
+                          uiState.optionMode == ExploreOptionMode.walk
+                              ? 1.5
+                              : 2.0,
                       borderColor: Colors.white,
                     ),
                 ],
@@ -763,68 +812,63 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                           !uiState.isEditingSelectedItem;
                       return Marker(
                         point: uiState.displayCoordinateForStop(i),
-                        width: isStopSelected ? 36 : 28,
-                        height: isStopSelected ? 36 : 28,
+                        width: 56,
+                        height: 56,
                         child: GestureDetector(
                           key: ValueKey('trip_stop_marker_${stop.id}'),
+                          behavior: HitTestBehavior.opaque,
                           onTap: uiState.isNavigating
                               ? null
                               : () => ref
-                                    .read(exploreUiProvider.notifier)
-                                    .selectStop(stop.id),
+                                  .read(exploreUiProvider.notifier)
+                                  .selectStop(stop.id),
                           onLongPressStart: canDragSelected
                               ? (_) => ref
-                                    .read(exploreUiProvider.notifier)
-                                    .startDraggingSelectedStop()
+                                  .read(exploreUiProvider.notifier)
+                                  .startDraggingSelectedStop()
                               : null,
                           onLongPressMoveUpdate: canDragSelected
-                              ? (details) {
-                                  final local = _globalToMapLocal(
-                                    details.globalPosition,
-                                  );
-                                  if (local == null) return;
-                                  final coord = _mapController.camera
-                                      .offsetToCrs(local);
-                                  ref
-                                      .read(exploreUiProvider.notifier)
-                                      .updateDragSelectedStop(coord);
-                                }
+                              ? (d) => _updateStopDragAtGlobal(d.globalPosition)
                               : null,
                           onLongPressEnd: canDragSelected
-                              ? (details) {
-                                  final local = _globalToMapLocal(
-                                    details.globalPosition,
-                                  );
-                                  if (local == null) {
-                                    ref
-                                        .read(exploreUiProvider.notifier)
-                                        .cancelDraggingSelectedStop();
-                                    return;
-                                  }
-                                  final finalCoord = _mapController.camera
-                                      .offsetToCrs(local);
-                                  final overlaps = _isOverlappingAnyOtherStop(
-                                    local,
-                                    stop.id,
-                                    uiState,
-                                  );
-                                  ref
-                                      .read(exploreUiProvider.notifier)
-                                      .finishDraggingSelectedStop(
-                                        finalCoordinate: finalCoord,
-                                        knownPlaces: places,
-                                        screenOverlapWithOtherStop: overlaps,
-                                      );
-                                }
+                              ? (d) => _finishStopDragAtGlobal(
+                                  d.globalPosition,
+                                  stop.id,
+                                  uiState,
+                                  places,
+                                )
                               : null,
                           onLongPressCancel: canDragSelected
                               ? () => ref
-                                    .read(exploreUiProvider.notifier)
-                                    .cancelDraggingSelectedStop()
+                                  .read(exploreUiProvider.notifier)
+                                  .cancelDraggingSelectedStop()
                               : null,
-                          child: _ConfirmedStopDot(
-                            stopNumber: i + 1,
-                            selected: isStopSelected,
+                          onPanStart: canDragSelected
+                              ? (_) => ref
+                                  .read(exploreUiProvider.notifier)
+                                  .startDraggingSelectedStop()
+                              : null,
+                          onPanUpdate: canDragSelected
+                              ? (d) => _updateStopDragAtGlobal(d.globalPosition)
+                              : null,
+                          onPanEnd: canDragSelected
+                              ? (d) => _finishStopDragAtGlobal(
+                                  d.globalPosition,
+                                  stop.id,
+                                  uiState,
+                                  places,
+                                )
+                              : null,
+                          onPanCancel: canDragSelected
+                              ? () => ref
+                                  .read(exploreUiProvider.notifier)
+                                  .cancelDraggingSelectedStop()
+                              : null,
+                          child: Center(
+                            child: _ConfirmedStopDot(
+                              stopNumber: i + 1,
+                              selected: isStopSelected,
+                            ),
                           ),
                         ),
                       );
@@ -1044,11 +1088,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         // Animated Bottom Sheet Host
         _AnimatedExploreBottomSheetHost(
           activeChild: activeSheet,
-          blockMapInteraction:
-              uiState.sheetMode != ExploreSheetMode.stopDetails &&
-              uiState.sheetMode != ExploreSheetMode.legDetails &&
-              uiState.sheetMode != ExploreSheetMode.entireRoute &&
-              uiState.sheetMode != ExploreSheetMode.activeNavigation,
+          blockMapInteraction: uiState.sheetMode == ExploreSheetMode.aiAssistant,
           onDismiss: () {
             if (!uiState.isNavigating) {
               ref.read(exploreUiProvider.notifier).closeOverlay();
