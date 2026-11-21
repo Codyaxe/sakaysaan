@@ -14,7 +14,7 @@ class OrsDistanceService implements DistanceService, RoadRouteService {
     required this.cacheStore,
     http.Client? httpClient,
     String? apiKey,
-    this.requestTimeout = const Duration(seconds: 8),
+    this.requestTimeout = const Duration(seconds: 15),
     this.fallback = const HaversineDistanceService(),
   }) : _httpClient = httpClient ?? http.Client(),
        _apiKey = apiKey ?? const String.fromEnvironment('ORS_API_KEY');

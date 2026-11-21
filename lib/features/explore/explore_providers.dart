@@ -472,6 +472,7 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
   static const double _offRouteThresholdMeters = 250.0;
 
   int _routeRequestCounter = 0;
+  bool _isPendingRouteInFlight = false;
   int _tripMutationSeq = 0;
   int _stopIdSeq = 0;
   int _undoIdSeq = 0;
@@ -486,6 +487,7 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
 
   void closeOverlay() {
     _routeRequestCounter++;
+    _isPendingRouteInFlight = false;
     if (state.isNavigating) return;
     state = state.copyWith(
       sheetMode: ExploreSheetMode.none,
@@ -669,7 +671,10 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
   /// Confirms the pending dropped pin as a stop for the current leg.
   /// The next leg will start from this confirmed stop.
   void confirmCurrentStop({required List<JeepneyRoute> availableRoutes}) {
+    final shouldResolveRoadRoute = !state.isOffline &&
+        (_isPendingRouteInFlight || state.routeCoordinates.length <= 2);
     _routeRequestCounter++;
+    _isPendingRouteInFlight = false;
     final pinPlace = state.droppedPinPlace;
     final pinCoord = state.droppedPinCoordinate;
     if (pinPlace == null || pinCoord == null) return;
@@ -744,6 +749,46 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
       clearSelectedStopId: true,
       clearSelectedLegIndex: true,
       isEditingSelectedItem: false,
+    );
+
+    if (shouldResolveRoadRoute) {
+      _resolveConfirmedStopRoute(
+        stopId: stop.id,
+        origin: legOrigin,
+        destination: pinCoord,
+        mode: stop.mode,
+      );
+    }
+  }
+
+  Future<void> _resolveConfirmedStopRoute({
+    required String stopId,
+    required LatLng origin,
+    required LatLng destination,
+    required ExploreOptionMode mode,
+  }) async {
+    final baselineSeq = _tripMutationSeq;
+    final result = await ref.read(roadRouteServiceProvider).getRoadRoute(
+          origin: origin,
+          destination: destination,
+          profile: _orsProfileFor(mode),
+        );
+
+    if (baselineSeq != _tripMutationSeq) return;
+    final idx = state.createdStops.indexWhere((s) => s.id == stopId);
+    if (idx < 0) return;
+
+    final updatedStops = [...state.createdStops];
+    updatedStops[idx] = updatedStops[idx].copyWith(
+      routeCoordinates: result.points,
+      distanceKm: result.distanceKm,
+      durationMinutes: result.durationMinutes,
+      isFallbackEstimate: !result.isRoadRouted,
+    );
+    state = state.copyWith(
+      createdStops: updatedStops,
+      routeStatusMessage: result.isRoadRouted ? null : result.statusMessage,
+      clearRouteStatusMessage: result.isRoadRouted,
     );
   }
 
@@ -1841,6 +1886,7 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
   }) async {
     final requestId = ++_routeRequestCounter;
     if (state.isOffline) {
+      _isPendingRouteInFlight = false;
       final km = HaversineDistanceService.computeHaversineKm(
         origin.latitude,
         origin.longitude,
@@ -1858,6 +1904,7 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
       return;
     }
 
+    _isPendingRouteInFlight = true;
     state = state.copyWith(
       routeCoordinates: [origin, destination],
       routeStatusMessage: 'Calculating shortest road route...',
@@ -1872,6 +1919,7 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
         );
 
     if (requestId != _routeRequestCounter) return;
+    _isPendingRouteInFlight = false;
     if (state.droppedPinCoordinate == null) return;
 
     state = state.copyWith(

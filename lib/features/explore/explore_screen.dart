@@ -158,7 +158,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     }
     final finalCoord = _mapController.camera.offsetToCrs(local);
     final overlaps = _isOverlappingAnyOtherStop(local, stopId, uiState);
-    ref.read(exploreUiProvider.notifier).finishDraggingSelectedStop(
+    ref
+        .read(exploreUiProvider.notifier)
+        .finishDraggingSelectedStop(
           finalCoordinate: finalCoord,
           knownPlaces: places,
           screenOverlapWithOtherStop: overlaps,
@@ -385,7 +387,6 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             ),
         onDelete: () =>
             ref.read(exploreUiProvider.notifier).deleteSelectedStop(),
-        onClearTrip: _confirmClearTrip,
       );
     }
 
@@ -640,7 +641,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
       final isWalk = uiState.createdStops[i].mode == ExploreOptionMode.walk;
       final polyline = Polyline(
         points: pts,
-        strokeWidth: isHighlighted ? 6.5 : (isDimmed ? 3.5 : (isWalk ? 5.5 : 4.5)),
+        strokeWidth: isHighlighted
+            ? 6.5
+            : (isDimmed ? 3.5 : (isWalk ? 5.5 : 4.5)),
         pattern: isWalk
             ? const StrokePattern.dotted(spacingFactor: 2.0)
             : const StrokePattern.solid(),
@@ -745,18 +748,17 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   if (uiState.routeCoordinates.length >= 2)
                     Polyline(
                       points: uiState.routeCoordinates,
-                      strokeWidth:
-                          uiState.optionMode == ExploreOptionMode.walk
-                              ? 5.5
-                              : 5.0,
+                      strokeWidth: uiState.optionMode == ExploreOptionMode.walk
+                          ? 5.5
+                          : 5.0,
                       pattern: uiState.optionMode == ExploreOptionMode.walk
                           ? const StrokePattern.dotted(spacingFactor: 2.0)
                           : const StrokePattern.solid(),
                       color: AppColors.primary,
                       borderStrokeWidth:
                           uiState.optionMode == ExploreOptionMode.walk
-                              ? 1.5
-                              : 2.0,
+                          ? 1.5
+                          : 2.0,
                       borderColor: Colors.white,
                     ),
                 ],
@@ -820,12 +822,12 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                           onTap: uiState.isNavigating
                               ? null
                               : () => ref
-                                  .read(exploreUiProvider.notifier)
-                                  .selectStop(stop.id),
+                                    .read(exploreUiProvider.notifier)
+                                    .selectStop(stop.id),
                           onLongPressStart: canDragSelected
                               ? (_) => ref
-                                  .read(exploreUiProvider.notifier)
-                                  .startDraggingSelectedStop()
+                                    .read(exploreUiProvider.notifier)
+                                    .startDraggingSelectedStop()
                               : null,
                           onLongPressMoveUpdate: canDragSelected
                               ? (d) => _updateStopDragAtGlobal(d.globalPosition)
@@ -840,13 +842,13 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                               : null,
                           onLongPressCancel: canDragSelected
                               ? () => ref
-                                  .read(exploreUiProvider.notifier)
-                                  .cancelDraggingSelectedStop()
+                                    .read(exploreUiProvider.notifier)
+                                    .cancelDraggingSelectedStop()
                               : null,
                           onPanStart: canDragSelected
                               ? (_) => ref
-                                  .read(exploreUiProvider.notifier)
-                                  .startDraggingSelectedStop()
+                                    .read(exploreUiProvider.notifier)
+                                    .startDraggingSelectedStop()
                               : null,
                           onPanUpdate: canDragSelected
                               ? (d) => _updateStopDragAtGlobal(d.globalPosition)
@@ -861,8 +863,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                               : null,
                           onPanCancel: canDragSelected
                               ? () => ref
-                                  .read(exploreUiProvider.notifier)
-                                  .cancelDraggingSelectedStop()
+                                    .read(exploreUiProvider.notifier)
+                                    .cancelDraggingSelectedStop()
                               : null,
                           child: Center(
                             child: _ConfirmedStopDot(
@@ -1088,7 +1090,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         // Animated Bottom Sheet Host
         _AnimatedExploreBottomSheetHost(
           activeChild: activeSheet,
-          blockMapInteraction: uiState.sheetMode == ExploreSheetMode.aiAssistant,
+          blockMapInteraction:
+              uiState.sheetMode == ExploreSheetMode.aiAssistant,
           onDismiss: () {
             if (!uiState.isNavigating) {
               ref.read(exploreUiProvider.notifier).closeOverlay();
@@ -2342,7 +2345,6 @@ class _StopDetailsSheet extends StatefulWidget {
     required this.onCancelEdit,
     required this.onSaveEdit,
     required this.onDelete,
-    required this.onClearTrip,
   });
 
   final int stopIndex;
@@ -2359,7 +2361,6 @@ class _StopDetailsSheet extends StatefulWidget {
   final Future<bool> Function(ExploreOptionMode mode, String? routeId)
   onSaveEdit;
   final VoidCallback onDelete;
-  final VoidCallback onClearTrip;
 
   @override
   State<_StopDetailsSheet> createState() => _StopDetailsSheetState();
@@ -2451,10 +2452,6 @@ class _StopDetailsSheetState extends State<_StopDetailsSheet> {
                     ),
                   ],
                 ),
-              ),
-              TextButton(
-                onPressed: widget.onClearTrip,
-                child: const Text('Clear trip'),
               ),
             ],
           ),

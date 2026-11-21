@@ -284,6 +284,7 @@ void main() {
       expect(find.textContaining('Reached from Current Location'), findsOneWidget);
       expect(find.text('Edit'), findsOneWidget);
       expect(find.text('Delete'), findsOneWidget);
+      expect(find.text('Clear trip'), findsNothing);
       expect(find.text('Move stop'), findsNothing);
 
       // Edit -> Cancel keeps mode unchanged
@@ -548,13 +549,46 @@ void main() {
       );
       expect(container.read(exploreUiProvider).selectedStopId, stopsBefore[1].id);
 
-      // Clear trip requires confirmation dialog
+      // Open Trip Summary -> Clear trip requires confirmation dialog
+      await tester.tap(find.text('Trip (2 stops)'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Clear trip'));
       await tester.pumpAndSettle();
       expect(find.text('Clear trip?'), findsOneWidget);
       await tester.tap(find.text('Clear'));
       await tester.pumpAndSettle();
       expect(container.read(exploreUiProvider).createdStops, isEmpty);
+
+      // Confirming a stop while road route is still in-flight still resolves & snaps it
+      final slowRoute = Completer<RoadRouteResult>();
+      roadService.pendingCompleter = slowRoute;
+      await tester.longPressAt(const Offset(360, 220));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Create stop'));
+      await tester.pump();
+      expect(
+        container.read(exploreUiProvider).createdStops.single.routeCoordinates,
+        hasLength(2),
+      );
+      slowRoute.complete(
+        RoadRouteResult(
+          points: [
+            const LatLng(0.5, 0.5),
+            const LatLng(0.502, 0.502),
+            container.read(exploreUiProvider).createdStops.single.coordinate,
+          ],
+          isRoadRouted: true,
+          distanceKm: 1.2,
+          durationMinutes: 4.0,
+        ),
+      );
+      roadService.pendingCompleter = null;
+      await tester.pumpAndSettle();
+      expect(
+        container.read(exploreUiProvider).createdStops.single.routeCoordinates,
+        hasLength(3),
+      );
     },
   );
 
