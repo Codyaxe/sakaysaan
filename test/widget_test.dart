@@ -259,17 +259,21 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Places & Recent Searches'), findsOneWidget);
 
-      // Open AI Assistant sheet from FAB
+      // Open AI Assistant sheet from FAB (uses continuous flowing gradient)
       await tester.tap(find.byTooltip('Ask SakaySaan AI'));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('SakaySaan AI'), findsOneWidget);
       await tester.enterText(
         find.widgetWithText(TextField, 'Ask the AI where do you want to go?'),
         'How much is the fare?',
       );
       await tester.tap(find.byIcon(Icons.send_outlined));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Coming soon'), findsOneWidget);
+
+      // Close AI sheet so repeating gradient controller is disposed
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pumpAndSettle();
 
       // Open Settings -> About SakaySaan -> Data Status
       await tester.tap(find.text('Settings').last);
@@ -281,6 +285,37 @@ void main() {
       expect(find.text('Routes with zero stops'), findsOneWidget);
       expect(find.text('Places lacking coordinates'), findsOneWidget);
       expect(find.text('Oldest last_verified date'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'long-press on map drops pin, draws route, opens destination sheet, and replaces on second long-press',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            transitRepositoryProvider.overrideWithValue(
+              _FakeTransitRepository(isSample: true),
+            ),
+          ],
+          child: const SakaySaanApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // First long-press on the map
+      await tester.longPressAt(const Offset(200, 260));
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.location_on), findsOneWidget);
+      expect(find.text('Navigate'), findsOneWidget);
+
+      // Second long-press at a different point replaces the pin and route
+      await tester.longPressAt(const Offset(320, 410));
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.location_on), findsOneWidget);
+      expect(find.text('Navigate'), findsOneWidget);
     },
   );
 }

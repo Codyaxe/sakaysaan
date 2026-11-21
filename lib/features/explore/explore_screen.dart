@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -46,6 +48,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final metaAsync = ref.watch(metaProvider);
     final places = placesAsync.value ?? const <Place>[];
     final routes = routesAsync.value ?? const <JeepneyRoute>[];
+    final boundingBox = metaAsync.value?.boundingBox;
     final hasSample =
         (metaAsync.value?.isSample ?? false) ||
         places.any((p) => p.isSample) ||
@@ -55,205 +58,514 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         uiState.sheetMode == ExploreSheetMode.destinationSelected ||
         uiState.sheetMode == ExploreSheetMode.navigationPreview;
 
-    return Stack(
-      children: [
-        // Background map visual from Figma (node 21:107)
-        Positioned.fill(
-          child: GestureDetector(
-            onTap: () {
-              if (uiState.sheetMode == ExploreSheetMode.search) {
-                ref.read(exploreUiProvider.notifier).closeOverlay();
-              }
-            },
-            child: Image.asset(
-              'assets/images/explore_map_bg.png',
-              fit: BoxFit.cover,
-            ),
-          ),
-        ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final mapSize = Size(constraints.maxWidth, constraints.maxHeight);
 
-        // Interactive place markers from SQLite (no hardcoded locations)
-        if (places.isNotEmpty)
-          ...places.indexed.map((entry) {
-            final idx = entry.$1;
-            final place = entry.$2;
-            final isSelected = uiState.selectedPlace?.id == place.id;
-            final topOffset = 185.0 + (idx % 3) * 90.0;
-            final leftOffset = 58.0 + ((idx * 95) % 210);
-            return Positioned(
-              top: topOffset,
-              left: leftOffset,
+        return Stack(
+          children: [
+            // Background map visual from Figma (node 21:107) with long-press
+            // pin drop & shortest route calculation.
+            Positioned.fill(
               child: GestureDetector(
-                onTap: () =>
-                    ref.read(exploreUiProvider.notifier).selectPlace(place),
-                child: _MapPlaceMarker(
-                  label: place.name,
-                  selected: isSelected,
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  if (uiState.sheetMode == ExploreSheetMode.search) {
+                    ref.read(exploreUiProvider.notifier).closeOverlay();
+                  }
+                },
+                onLongPressStart: (details) {
+                  if (mapSize.width <= 0 || mapSize.height <= 0) return;
+                  final normalized = Offset(
+                    details.localPosition.dx / mapSize.width,
+                    details.localPosition.dy / mapSize.height,
+                  );
+                  ref.read(exploreUiProvider.notifier).dropPinAndCalculateRoute(
+                        normalizedPinOffset: normalized,
+                        boundingBox: boundingBox,
+                        knownPlaces: places,
+                      );
+                },
+                child: Image.asset(
+                  'assets/images/explore_map_bg.png',
+                  fit: BoxFit.cover,
                 ),
               ),
-            );
-          }),
+            ),
 
-        // Top Sample Banner + Floating Search Bar + Search Dropdown
-        SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              SampleDataBanner(visible: hasSample),
-              const SizedBox(height: 16),
-              Center(
-                child: uiState.sheetMode == ExploreSheetMode.search
-                    ? _ActiveSearchBar(
-                        controller: _searchController,
-                        onBack: () {
-                          _searchController.clear();
-                          ref.read(exploreUiProvider.notifier).closeOverlay();
-                        },
-                        onChanged: (value) => ref
-                            .read(exploreUiProvider.notifier)
-                            .setSearchQuery(value),
-                        onClear: () {
+            // Drawn shortest route polyline from user's current location to pin
+            if (uiState.routeNormalizedPoints.length >= 2)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomPaint(
+                    painter: _ShortestRouteMapPainter(
+                      normalizedPoints: uiState.routeNormalizedPoints,
+                    ),
+                  ),
+                ),
+              ),
+
+            // User's current location marker (when location permission is granted)
+            if (uiState.locationPermissionGranted)
+              Positioned(
+                left: uiState.userNormalizedOffset.dx * mapSize.width - 14,
+                top: uiState.userNormalizedOffset.dy * mapSize.height - 14,
+                child: const IgnorePointer(
+                  child: _UserCurrentLocationDot(),
+                ),
+              ),
+
+            // Interactive place markers from SQLite (no hardcoded locations)
+            if (places.isNotEmpty)
+              ...places.indexed.map((entry) {
+                final idx = entry.$1;
+                final place = entry.$2;
+                final isSelected = uiState.selectedPlace?.id == place.id;
+                final topOffset = 185.0 + (idx % 3) * 90.0;
+                final leftOffset = 58.0 + ((idx * 95) % 210);
+                return Positioned(
+                  top: topOffset,
+                  left: leftOffset,
+                  child: GestureDetector(
+                    onTap: () =>
+                        ref.read(exploreUiProvider.notifier).selectPlace(place),
+                    child: _MapPlaceMarker(
+                      label: place.name,
+                      selected: isSelected,
+                    ),
+                  ),
+                );
+              }),
+
+            // Long-press dropped pin marker at the exact pressed map location
+            if (uiState.droppedPinNormalizedOffset != null)
+              Positioned(
+                left:
+                    uiState.droppedPinNormalizedOffset!.dx * mapSize.width - 20,
+                top:
+                    uiState.droppedPinNormalizedOffset!.dy * mapSize.height - 38,
+                child: _DroppedMapPinMarker(
+                  label: uiState.droppedPinPlace?.name ?? 'Dropped Pin',
+                ),
+              ),
+
+            // Top Sample Banner + Route Status Banner + Floating Search Bar
+            SafeArea(
+              bottom: false,
+              child: Column(
+                children: [
+                  SampleDataBanner(visible: hasSample),
+                  if (uiState.routeStatusMessage != null)
+                    _RouteStatusBanner(
+                      message: uiState.routeStatusMessage!,
+                      showGrantAction: !uiState.locationPermissionGranted,
+                      onGrantPermission: () => ref
+                          .read(exploreUiProvider.notifier)
+                          .setLocationPermissionGranted(true),
+                    ),
+                  const SizedBox(height: 16),
+                  Center(
+                    child: uiState.sheetMode == ExploreSheetMode.search
+                        ? _ActiveSearchBar(
+                            controller: _searchController,
+                            onBack: () {
+                              _searchController.clear();
+                              ref
+                                  .read(exploreUiProvider.notifier)
+                                  .closeOverlay();
+                            },
+                            onChanged: (value) => ref
+                                .read(exploreUiProvider.notifier)
+                                .setSearchQuery(value),
+                            onClear: () {
+                              _searchController.clear();
+                              ref
+                                  .read(exploreUiProvider.notifier)
+                                  .setSearchQuery('');
+                            },
+                          )
+                        : _IdleSearchBar(
+                            onTap: () {
+                              _searchController.text = uiState.searchQuery;
+                              ref.read(exploreUiProvider.notifier).openSearch();
+                            },
+                          ),
+                  ),
+                  if (uiState.sheetMode == ExploreSheetMode.search) ...[
+                    const SizedBox(height: 6),
+                    Flexible(
+                      child: _SearchDropdownMenu(
+                        query: uiState.searchQuery,
+                        places: places,
+                        recentSearches: uiState.recentSearches,
+                        routes: routes,
+                        onSelectPlace: (place) {
                           _searchController.clear();
                           ref
                               .read(exploreUiProvider.notifier)
-                              .setSearchQuery('');
+                              .selectPlace(place);
                         },
-                      )
-                    : _IdleSearchBar(
-                        onTap: () {
-                          _searchController.text = uiState.searchQuery;
-                          ref.read(exploreUiProvider.notifier).openSearch();
+                        onSelectRoute: (route) {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  RouteDetailScreen(routeId: route.id),
+                            ),
+                          );
                         },
                       ),
+                    ),
+                  ],
+                ],
               ),
-              if (uiState.sheetMode == ExploreSheetMode.search) ...[
-                const SizedBox(height: 6),
-                Flexible(
-                  child: _SearchDropdownMenu(
-                    query: uiState.searchQuery,
-                    places: places,
-                    recentSearches: uiState.recentSearches,
-                    routes: routes,
-                    onSelectPlace: (place) {
-                      _searchController.clear();
-                      ref.read(exploreUiProvider.notifier).selectPlace(place);
-                    },
-                    onSelectRoute: (route) {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => RouteDetailScreen(routeId: route.id),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
+            ),
 
-        // Floating GPS & Ask AI buttons (reposition smoothly above bottom sheets)
-        if (uiState.sheetMode != ExploreSheetMode.aiAssistant)
-          Positioned(
-            right: 15,
-            bottom: isBottomSheetOpen ? 346 : 60,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _FloatingCircleButton(
-                  tooltip: 'Recenter map',
-                  backgroundColor: AppColors.background,
-                  borderColor: AppColors.stroke,
-                  onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Interactive OSM map & GPS will be enabled in Phase 2.',
+            // Floating GPS & Ask AI buttons (reposition smoothly above bottom sheets)
+            if (uiState.sheetMode != ExploreSheetMode.aiAssistant)
+              Positioned(
+                right: 15,
+                bottom: isBottomSheetOpen ? 346 : 60,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _FloatingCircleButton(
+                      tooltip: 'Recenter map',
+                      backgroundColor: AppColors.background,
+                      borderColor: AppColors.stroke,
+                      onTap: () => _showLocationControlsSheet(context),
+                      child: Icon(
+                        uiState.locationPermissionGranted
+                            ? Icons.gps_fixed
+                            : Icons.location_disabled,
+                        size: 28,
+                        color: uiState.locationPermissionGranted
+                            ? AppColors.textPrimary
+                            : AppColors.dimmerText,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    _FloatingCircleButton(
+                      tooltip: 'Ask SakaySaan AI',
+                      backgroundColor: AppColors.primary,
+                      onTap: () => ref
+                          .read(exploreUiProvider.notifier)
+                          .openAiAssistant(),
+                      child: const AiSparkleIcon(size: 27, color: Colors.white),
+                    ),
+                  ],
+                ),
+              ),
+
+            // Bottom Sheet: Destination Selected (21:949)
+            if (uiState.sheetMode == ExploreSheetMode.destinationSelected &&
+                uiState.selectedPlace != null)
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: _DestinationSelectedSheet(
+                  place: uiState.selectedPlace!,
+                  optionMode: uiState.optionMode,
+                  onSelectMode: (m) =>
+                      ref.read(exploreUiProvider.notifier).setOptionMode(m),
+                  onClose: () =>
+                      ref.read(exploreUiProvider.notifier).closeOverlay(),
+                  onCreateStop: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => Scaffold(
+                          appBar: AppBar(title: const Text('Fare Estimator')),
+                          body: const FareEstimatorScreen(),
                         ),
-                        duration: Duration(seconds: 2),
                       ),
                     );
                   },
-                  child: const Icon(
-                    Icons.gps_fixed,
-                    size: 28,
-                    color: AppColors.textPrimary,
-                  ),
+                  onNavigate: () => ref
+                      .read(exploreUiProvider.notifier)
+                      .openNavigationPreview(),
                 ),
-                const SizedBox(height: 16),
-                _FloatingCircleButton(
-                  tooltip: 'Ask SakaySaan AI',
-                  backgroundColor: AppColors.primary,
-                  onTap: () =>
-                      ref.read(exploreUiProvider.notifier).openAiAssistant(),
-                  child: const AiSparkleIcon(size: 27, color: Colors.white),
-                ),
-              ],
-            ),
-          ),
+              ),
 
-        // Bottom Sheet: Destination Selected (21:949)
-        if (uiState.sheetMode == ExploreSheetMode.destinationSelected &&
-            uiState.selectedPlace != null)
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: _DestinationSelectedSheet(
-              place: uiState.selectedPlace!,
-              optionMode: uiState.optionMode,
-              onSelectMode: (m) =>
-                  ref.read(exploreUiProvider.notifier).setOptionMode(m),
-              onClose: () =>
-                  ref.read(exploreUiProvider.notifier).closeOverlay(),
-              onCreateStop: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => Scaffold(
-                      appBar: AppBar(title: const Text('Fare Estimator')),
-                      body: const FareEstimatorScreen(),
+            // Bottom Sheet: Navigation Preview (45:17)
+            if (uiState.sheetMode == ExploreSheetMode.navigationPreview &&
+                uiState.selectedPlace != null)
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: _NavigationPreviewSheet(
+                  places: places,
+                  onClose: () =>
+                      ref.read(exploreUiProvider.notifier).closeOverlay(),
+                  onPickOrigin: (place) =>
+                      ref.read(exploreUiProvider.notifier).setOriginPlace(place),
+                  onStartNavigation: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => Scaffold(
+                          appBar:
+                              AppBar(title: const Text('Fare & Trip Details')),
+                          body: const FareEstimatorScreen(),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+
+            // Bottom Sheet: SakaySaan AI Assistant Open (21:344)
+            if (uiState.sheetMode == ExploreSheetMode.aiAssistant)
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: _AiAssistantSheet(
+                  controller: _aiInputController,
+                  onClose: () =>
+                      ref.read(exploreUiProvider.notifier).closeOverlay(),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showLocationControlsSheet(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Consumer(
+        builder: (context, ref, _) {
+          final state = ref.watch(exploreUiProvider);
+          return Container(
+            padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+            decoration: const BoxDecoration(
+              color: AppColors.background,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+              boxShadow: AppColors.floatingShadow,
+            ),
+            child: SafeArea(
+              top: false,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 57,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: AppColors.textPrimary,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
                     ),
                   ),
-                );
-              },
-              onNavigate: () =>
-                  ref.read(exploreUiProvider.notifier).openNavigationPreview(),
-            ),
-          ),
-
-        // Bottom Sheet: Navigation Preview (45:17)
-        if (uiState.sheetMode == ExploreSheetMode.navigationPreview &&
-            uiState.selectedPlace != null)
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: _NavigationPreviewSheet(
-              places: places,
-              onClose: () =>
-                  ref.read(exploreUiProvider.notifier).closeOverlay(),
-              onPickOrigin: (place) =>
-                  ref.read(exploreUiProvider.notifier).setOriginPlace(place),
-              onStartNavigation: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => Scaffold(
-                      appBar: AppBar(title: const Text('Fare & Trip Details')),
-                      body: const FareEstimatorScreen(),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Map & Location Controls',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
                     ),
                   ),
-                );
-              },
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Long-press anywhere on the map to drop a pin and calculate the shortest route from your current location.',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.dimmerText,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Location permission granted'),
+                    subtitle: const Text(
+                      'Toggle to test permission-denied handling',
+                    ),
+                    value: state.locationPermissionGranted,
+                    onChanged: (v) => ref
+                        .read(exploreUiProvider.notifier)
+                        .setLocationPermissionGranted(v),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Simulate offline mode (no internet)'),
+                    subtitle: const Text(
+                      'Uses offline shortest-route fallback on long-press',
+                    ),
+                    value: state.isOffline,
+                    onChanged: (v) => ref
+                        .read(exploreUiProvider.notifier)
+                        .setOfflineMode(v),
+                  ),
+                ],
+              ),
             ),
-          ),
+          );
+        },
+      ),
+    );
+  }
+}
 
-        // Bottom Sheet: SakaySaan AI Assistant Open (21:344)
-        if (uiState.sheetMode == ExploreSheetMode.aiAssistant)
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: _AiAssistantSheet(
-              controller: _aiInputController,
-              onClose: () =>
-                  ref.read(exploreUiProvider.notifier).closeOverlay(),
+class _UserCurrentLocationDot extends StatelessWidget {
+  const _UserCurrentLocationDot();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 28,
+      height: 28,
+      decoration: BoxDecoration(
+        color: AppColors.primary.withValues(alpha: 0.22),
+        shape: BoxShape.circle,
+      ),
+      alignment: Alignment.center,
+      child: Container(
+        width: 14,
+        height: 14,
+        decoration: BoxDecoration(
+          color: AppColors.primary,
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: 2.5),
+          boxShadow: AppColors.searchShadow,
+        ),
+      ),
+    );
+  }
+}
+
+class _DroppedMapPinMarker extends StatelessWidget {
+  const _DroppedMapPinMarker({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(
+            color: AppColors.textPrimary,
+            borderRadius: BorderRadius.circular(10),
+            boxShadow: AppColors.searchShadow,
+          ),
+          child: Text(
+            label,
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: Colors.white,
             ),
           ),
+        ),
+        const Icon(
+          Icons.location_on,
+          size: 36,
+          color: AppColors.primary,
+        ),
       ],
+    );
+  }
+}
+
+class _ShortestRouteMapPainter extends CustomPainter {
+  const _ShortestRouteMapPainter({required this.normalizedPoints});
+
+  final List<Offset> normalizedPoints;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (normalizedPoints.length < 2) return;
+
+    final pts = normalizedPoints
+        .map((p) => Offset(p.dx * size.width, p.dy * size.height))
+        .toList();
+
+    final path = Path()..moveTo(pts.first.dx, pts.first.dy);
+    for (var i = 1; i < pts.length; i++) {
+      path.lineTo(pts[i].dx, pts[i].dy);
+    }
+
+    final casingPaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 8.0
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final routePaint = Paint()
+      ..color = AppColors.primary
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 5.0
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    canvas.drawPath(path, casingPaint);
+    canvas.drawPath(path, routePaint);
+
+    // Draw intermediate stop waypoints along the calculated route
+    final stopDotFill = Paint()..color = Colors.white;
+    final stopDotStroke = Paint()
+      ..color = AppColors.accent
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5;
+
+    for (var i = 1; i < pts.length - 1; i++) {
+      canvas.drawCircle(pts[i], 5, stopDotFill);
+      canvas.drawCircle(pts[i], 5, stopDotStroke);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ShortestRouteMapPainter oldDelegate) {
+    return oldDelegate.normalizedPoints != normalizedPoints;
+  }
+}
+
+class _RouteStatusBanner extends StatelessWidget {
+  const _RouteStatusBanner({
+    required this.message,
+    required this.showGrantAction,
+    required this.onGrantPermission,
+  });
+
+  final String message;
+  final bool showGrantAction;
+  final VoidCallback onGrantPermission;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      color: AppColors.textPrimary.withValues(alpha: 0.92),
+      child: Row(
+        children: [
+          const Icon(Icons.info_outline, color: Colors.white, size: 18),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          if (showGrantAction)
+            TextButton(
+              onPressed: onGrantPermission,
+              child: const Text(
+                'Enable',
+                style: TextStyle(
+                  color: AppColors.accent,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -998,7 +1310,8 @@ class _NavigationPreviewSheet extends ConsumerWidget {
                         InkWell(
                           onTap: places.length > 1
                               ? () async {
-                                  final chosen = await showModalBottomSheet<Place>(
+                                  final chosen =
+                                      await showModalBottomSheet<Place>(
                                     context: context,
                                     builder: (ctx) => ListView(
                                       shrinkWrap: true,
@@ -1158,6 +1471,75 @@ class _NavigationPreviewSheet extends ConsumerWidget {
   }
 }
 
+/// Smoothly flowing, continuous 8-second looping gradient widget used only for
+/// the AI chat screen's gradient elements. Wrapped in a [RepaintBoundary] so
+/// the chat message list never rebuilds or repaints on animation ticks.
+class _AnimatedFlowingAiGradient extends StatefulWidget {
+  const _AnimatedFlowingAiGradient({
+    required this.child,
+    this.phaseOffset = 0.0,
+  });
+
+  final Widget child;
+  final double phaseOffset;
+
+  @override
+  State<_AnimatedFlowingAiGradient> createState() =>
+      _AnimatedFlowingAiGradientState();
+}
+
+class _AnimatedFlowingAiGradientState extends State<_AnimatedFlowingAiGradient>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 8),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _controller,
+        child: widget.child,
+        builder: (context, child) {
+          final angle =
+              (_controller.value + widget.phaseOffset) * 2.0 * math.pi;
+          final dx = math.cos(angle);
+          final dy = math.sin(angle);
+          final midStop = 0.5 + 0.22 * math.sin(angle);
+
+          return ShaderMask(
+            blendMode: BlendMode.srcIn,
+            shaderCallback: (bounds) => LinearGradient(
+              begin: Alignment(-dx, -dy),
+              end: Alignment(dx, dy),
+              colors: const [
+                AppColors.primary,
+                AppColors.accent,
+                AppColors.primary,
+              ],
+              stops: [0.0, midStop, 1.0],
+            ).createShader(bounds),
+            child: child,
+          );
+        },
+      ),
+    );
+  }
+}
+
 class _AiAssistantSheet extends ConsumerWidget {
   const _AiAssistantSheet({
     required this.controller,
@@ -1200,12 +1582,15 @@ class _AiAssistantSheet extends ConsumerWidget {
           ),
           Container(
             padding: const EdgeInsets.fromLTRB(26, 12, 18, 12),
-            decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: AppColors.stroke)),
-            ),
             child: Row(
               children: [
-                const AiSparkleIcon(size: 32, useGradient: true),
+                const _AnimatedFlowingAiGradient(
+                  child: Icon(
+                    Icons.auto_awesome,
+                    size: 32,
+                    color: Colors.white,
+                  ),
+                ),
                 const SizedBox(width: 14),
                 const Expanded(
                   child: Text(
@@ -1223,6 +1608,15 @@ class _AiAssistantSheet extends ConsumerWidget {
                   color: AppColors.textPrimary,
                 ),
               ],
+            ),
+          ),
+          // Smoothly flowing animated gradient accent divider bar
+          const _AnimatedFlowingAiGradient(
+            phaseOffset: 0.25,
+            child: SizedBox(
+              width: double.infinity,
+              height: 2,
+              child: ColoredBox(color: Colors.white),
             ),
           ),
           Expanded(
@@ -1260,9 +1654,16 @@ class _AiAssistantSheet extends ConsumerWidget {
                 return Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Padding(
-                      padding: EdgeInsets.only(top: 6),
-                      child: AiSparkleIcon(size: 30, useGradient: true),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: _AnimatedFlowingAiGradient(
+                        phaseOffset: (index * 0.17) % 1.0,
+                        child: const Icon(
+                          Icons.auto_awesome,
+                          size: 30,
+                          color: Colors.white,
+                        ),
+                      ),
                     ),
                     const SizedBox(width: 10),
                     Flexible(

@@ -3,13 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/sample_data_banner.dart';
 import '../alerts/alerts_screen.dart';
 import '../fare_estimator/fare_estimator_screen.dart';
 import '../routes/routes_screen.dart';
 import '../tricycle_areas/tricycle_areas_screen.dart';
 import 'data_status_screen.dart';
 
-/// Implements Figma node 21:675 (Settings).
+/// Implements Figma node 21:675 (Settings) with consistent app styling across
+/// all Settings modals, dialogs, and child views.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -20,98 +22,98 @@ class SettingsScreen extends ConsumerWidget {
         isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
     final dimmerColor =
         isDark ? AppColors.darkDimmerText : AppColors.dimmerText;
+    final statusAsync = ref.watch(dataStatusProvider);
+    final hasSample = statusAsync.value?.hasSampleData ?? false;
 
     return SafeArea(
       bottom: false,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(30, 28, 30, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Settings',
-            style: TextStyle(
-              fontSize: 32,
-              height: 40 / 32,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.32,
-              color: textColor,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            'Preferences and various flexbility. Personalize your navigation app.',
-            style: TextStyle(
-              fontSize: 14,
-              height: 20 / 14,
-              fontWeight: FontWeight.w500,
-              color: dimmerColor,
-            ),
-          ),
-          const SizedBox(height: 20),
-          _SettingsMenuItem(
-            icon: Icons.location_on_outlined,
-            label: 'Locations',
-            onTap: () => _openTransitDirectory(context),
-          ),
-          const SizedBox(height: 10),
-          _SettingsMenuItem(
-            icon: Icons.notifications_none_rounded,
-            label: 'Notification',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => Scaffold(
-                  appBar: AppBar(title: const Text('Fare Alerts')),
-                  body: const AlertsScreen(),
+          SampleDataBanner(visible: hasSample),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(30, 28, 30, 24),
+              children: [
+                Text(
+                  'Settings',
+                  style: TextStyle(
+                    fontSize: 32,
+                    height: 40 / 32,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.32,
+                    color: textColor,
+                  ),
                 ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          _SettingsMenuItem(
-            icon: Icons.accessibility_new_rounded,
-            label: 'Accessibility',
-            onTap: () => _showThemePicker(context, ref),
-          ),
-          const SizedBox(height: 10),
-          _SettingsMenuItem(
-            icon: Icons.language_rounded,
-            label: 'Language',
-            onTap: () {
-              showDialog<void>(
-                context: context,
-                builder: (ctx) => AlertDialog(
-                  title: const Text('Language'),
-                  content: const Text('English (default)'),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      child: const Text('OK'),
+                const SizedBox(height: 2),
+                Text(
+                  'Preferences and various flexbility. Personalize your navigation app.',
+                  style: TextStyle(
+                    fontSize: 14,
+                    height: 20 / 14,
+                    fontWeight: FontWeight.w500,
+                    color: dimmerColor,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                _SettingsMenuItem(
+                  icon: Icons.location_on_outlined,
+                  label: 'Locations',
+                  onTap: () => _openTransitDirectory(context),
+                ),
+                const SizedBox(height: 10),
+                _SettingsMenuItem(
+                  icon: Icons.notifications_none_rounded,
+                  label: 'Notification',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const _SettingsChildShell(
+                        title: 'Fare Alerts',
+                        subtitle:
+                            'Official fare history and notification preferences.',
+                        child: AlertsScreen(),
+                      ),
                     ),
-                  ],
+                  ),
                 ),
-              );
-            },
-          ),
-          const SizedBox(height: 10),
-          _SettingsMenuItem(
-            icon: Icons.help_outline_rounded,
-            label: 'About SakaySaan',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const DataStatusScreen(),
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          _SettingsMenuItem(
-            icon: Icons.help_rounded,
-            label: 'Help',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => Scaffold(
-                  appBar: AppBar(title: const Text('Fare Estimator')),
-                  body: const FareEstimatorScreen(),
+                const SizedBox(height: 10),
+                _SettingsMenuItem(
+                  icon: Icons.accessibility_new_rounded,
+                  label: 'Accessibility',
+                  onTap: () => _showThemePicker(context, ref),
                 ),
-              ),
+                const SizedBox(height: 10),
+                _SettingsMenuItem(
+                  icon: Icons.language_rounded,
+                  label: 'Language',
+                  onTap: () => _showLanguageSheet(context),
+                ),
+                const SizedBox(height: 10),
+                _SettingsMenuItem(
+                  icon: Icons.help_outline_rounded,
+                  label: 'About SakaySaan',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const DataStatusScreen(),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                _SettingsMenuItem(
+                  icon: Icons.help_rounded,
+                  label: 'Help',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const _SettingsChildShell(
+                        title: 'Fare Estimator',
+                        subtitle:
+                            'Estimate jeepney and tricycle fares and travel times.',
+                        child: FareEstimatorScreen(),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -120,58 +122,116 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   void _openTransitDirectory(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final sheetBg = isDark ? AppColors.darkBackground : AppColors.background;
+    final textColor =
+        isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final dimmerColor =
+        isDark ? AppColors.darkDimmerText : AppColors.dimmerText;
+
     showModalBottomSheet<void>(
       context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.directions_bus_outlined),
-              title: const Text('Jeepney Routes'),
-              onTap: () {
-                Navigator.pop(ctx);
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => Scaffold(
-                      appBar: AppBar(title: const Text('Jeepney Routes')),
-                      body: const RoutesScreen(),
-                    ),
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        padding: const EdgeInsets.fromLTRB(30, 11, 30, 28),
+        decoration: BoxDecoration(
+          color: sheetBg,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+          boxShadow: AppColors.floatingShadow,
+        ),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 57,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: textColor,
+                    borderRadius: BorderRadius.circular(2),
                   ),
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.electric_rickshaw_outlined),
-              title: const Text('Tricycle Areas'),
-              onTap: () {
-                Navigator.pop(ctx);
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => Scaffold(
-                      appBar: AppBar(title: const Text('Tricycle Areas')),
-                      body: const TricycleAreasScreen(),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                'Locations',
+                style: TextStyle(
+                  fontSize: 24,
+                  height: 32 / 24,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.24,
+                  color: textColor,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Browse verified routes, tricycle zones, and fare tools.',
+                style: TextStyle(
+                  fontSize: 14,
+                  height: 20 / 14,
+                  fontWeight: FontWeight.w500,
+                  color: dimmerColor,
+                ),
+              ),
+              const SizedBox(height: 16),
+              _SettingsMenuItem(
+                icon: Icons.directions_bus_outlined,
+                label: 'Jeepney Routes',
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const _SettingsChildShell(
+                        title: 'Jeepney Routes',
+                        subtitle:
+                            'Searchable list of verified Lipa City routes and stops.',
+                        child: RoutesScreen(),
+                      ),
                     ),
-                  ),
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.calculate_outlined),
-              title: const Text('Fare Estimator'),
-              onTap: () {
-                Navigator.pop(ctx);
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => Scaffold(
-                      appBar: AppBar(title: const Text('Fare Estimator')),
-                      body: const FareEstimatorScreen(),
+                  );
+                },
+              ),
+              const SizedBox(height: 10),
+              _SettingsMenuItem(
+                icon: Icons.electric_rickshaw_outlined,
+                label: 'Tricycle Areas',
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const _SettingsChildShell(
+                        title: 'Tricycle Areas',
+                        subtitle:
+                            'Service zones, boundaries, and covered landmarks.',
+                        child: TricycleAreasScreen(),
+                      ),
                     ),
-                  ),
-                );
-              },
-            ),
-          ],
+                  );
+                },
+              ),
+              const SizedBox(height: 10),
+              _SettingsMenuItem(
+                icon: Icons.calculate_outlined,
+                label: 'Fare Estimator',
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const _SettingsChildShell(
+                        title: 'Fare Estimator',
+                        subtitle:
+                            'Calculate fares and travel times between places.',
+                        child: FareEstimatorScreen(),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -179,21 +239,167 @@ class SettingsScreen extends ConsumerWidget {
 
   void _showThemePicker(BuildContext context, WidgetRef ref) {
     final current = ref.read(themeModeProvider);
-    showDialog<void>(
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final sheetBg = isDark ? AppColors.darkBackground : AppColors.background;
+    final textColor =
+        isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final dimmerColor =
+        isDark ? AppColors.darkDimmerText : AppColors.dimmerText;
+
+    showModalBottomSheet<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Appearance & Theme'),
-        content: SegmentedButton<ThemeMode>(
-          segments: const [
-            ButtonSegment(value: ThemeMode.system, label: Text('System')),
-            ButtonSegment(value: ThemeMode.light, label: Text('Light')),
-            ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
-          ],
-          selected: {current},
-          onSelectionChanged: (values) {
-            ref.read(themeModeProvider.notifier).setThemeMode(values.first);
-            Navigator.pop(ctx);
-          },
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        padding: const EdgeInsets.fromLTRB(30, 11, 30, 28),
+        decoration: BoxDecoration(
+          color: sheetBg,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+          boxShadow: AppColors.floatingShadow,
+        ),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 57,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: textColor,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                'Accessibility',
+                style: TextStyle(
+                  fontSize: 24,
+                  height: 32 / 24,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.24,
+                  color: textColor,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Choose your preferred display theme mode.',
+                style: TextStyle(
+                  fontSize: 14,
+                  height: 20 / 14,
+                  fontWeight: FontWeight.w500,
+                  color: dimmerColor,
+                ),
+              ),
+              const SizedBox(height: 16),
+              _SettingsSelectableOptionTile(
+                icon: Icons.brightness_auto_rounded,
+                label: 'System',
+                selected: current == ThemeMode.system,
+                onTap: () {
+                  ref
+                      .read(themeModeProvider.notifier)
+                      .setThemeMode(ThemeMode.system);
+                  Navigator.pop(ctx);
+                },
+              ),
+              const SizedBox(height: 10),
+              _SettingsSelectableOptionTile(
+                icon: Icons.light_mode_outlined,
+                label: 'Light',
+                selected: current == ThemeMode.light,
+                onTap: () {
+                  ref
+                      .read(themeModeProvider.notifier)
+                      .setThemeMode(ThemeMode.light);
+                  Navigator.pop(ctx);
+                },
+              ),
+              const SizedBox(height: 10),
+              _SettingsSelectableOptionTile(
+                icon: Icons.dark_mode_outlined,
+                label: 'Dark',
+                selected: current == ThemeMode.dark,
+                onTap: () {
+                  ref
+                      .read(themeModeProvider.notifier)
+                      .setThemeMode(ThemeMode.dark);
+                  Navigator.pop(ctx);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showLanguageSheet(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final sheetBg = isDark ? AppColors.darkBackground : AppColors.background;
+    final textColor =
+        isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final dimmerColor =
+        isDark ? AppColors.darkDimmerText : AppColors.dimmerText;
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        padding: const EdgeInsets.fromLTRB(30, 11, 30, 28),
+        decoration: BoxDecoration(
+          color: sheetBg,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+          boxShadow: AppColors.floatingShadow,
+        ),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 57,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: textColor,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                'Language',
+                style: TextStyle(
+                  fontSize: 24,
+                  height: 32 / 24,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.24,
+                  color: textColor,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Active application display language.',
+                style: TextStyle(
+                  fontSize: 14,
+                  height: 20 / 14,
+                  fontWeight: FontWeight.w500,
+                  color: dimmerColor,
+                ),
+              ),
+              const SizedBox(height: 16),
+              _SettingsSelectableOptionTile(
+                icon: Icons.language_rounded,
+                label: 'English (default)',
+                selected: true,
+                onTap: () => Navigator.pop(ctx),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -227,30 +433,187 @@ class _SettingsMenuItem extends StatelessWidget {
         child: SizedBox(
           height: 64,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
             child: Row(
               children: [
-                Icon(icon, size: 28, color: textColor),
-                const SizedBox(width: 20),
-                Expanded(
-                  child: Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 20,
-                      height: 28 / 20,
-                      fontWeight: FontWeight.w600,
-                      color: textColor,
+                SizedBox(
+                  width: 59,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 7),
+                      child: Icon(icon, size: 30, color: textColor),
                     ),
                   ),
                 ),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  size: 28,
-                  color: textColor,
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 7),
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 20,
+                        height: 28 / 20,
+                        fontWeight: FontWeight.w600,
+                        color: textColor,
+                      ),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: Icon(
+                    Icons.chevron_right_rounded,
+                    size: 28,
+                    color: textColor,
+                  ),
                 ),
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsSelectableOptionTile extends StatelessWidget {
+  const _SettingsSelectableOptionTile({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = selected
+        ? AppColors.primary
+        : (isDark ? AppColors.darkSurface : AppColors.surface);
+    final fg = selected
+        ? Colors.white
+        : (isDark ? AppColors.darkTextPrimary : AppColors.textPrimary);
+
+    return Material(
+      color: bg,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: SizedBox(
+          height: 60,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: Row(
+              children: [
+                Icon(icon, size: 26, color: fg),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 18,
+                      height: 24 / 18,
+                      fontWeight: FontWeight.w600,
+                      color: fg,
+                    ),
+                  ),
+                ),
+                if (selected)
+                  const Icon(
+                    Icons.check_circle_rounded,
+                    size: 24,
+                    color: Colors.white,
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsChildShell extends StatelessWidget {
+  const _SettingsChildShell({
+    required this.title,
+    required this.subtitle,
+    required this.child,
+  });
+
+  final String title;
+  final String subtitle;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? AppColors.darkBackground : AppColors.background;
+    final textColor =
+        isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final dimmerColor =
+        isDark ? AppColors.darkDimmerText : AppColors.dimmerText;
+
+    return Scaffold(
+      backgroundColor: bgColor,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 12, 30, 8),
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: 'Back',
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    icon: Icon(
+                      Icons.arrow_back_rounded,
+                      color: textColor,
+                      size: 26,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: TextStyle(
+                            fontSize: 28,
+                            height: 36 / 28,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.28,
+                            color: textColor,
+                          ),
+                        ),
+                        Text(
+                          subtitle,
+                          style: TextStyle(
+                            fontSize: 14,
+                            height: 20 / 14,
+                            fontWeight: FontWeight.w500,
+                            color: dimmerColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(child: child),
+          ],
         ),
       ),
     );
