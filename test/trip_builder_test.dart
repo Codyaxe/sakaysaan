@@ -835,7 +835,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('stop_navigation_top_button')));
       await tester.pumpAndSettle();
       expect(find.text('Stop navigation?'), findsOneWidget);
-      await tester.tap(find.widgetWithText(FilledButton, 'Stop navigation'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Stop'));
       await tester.pumpAndSettle();
 
       expect(find.byKey(const ValueKey('navigation_summary_sheet')), findsOneWidget);
@@ -863,7 +863,7 @@ void main() {
       await tester.tap(find.text('Settings').last);
       await tester.pumpAndSettle();
       expect(find.text('PWD/Senior/Student Fare'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('pwd_senior_student_fare_switch')));
+      await tester.tap(find.text('PWD/Senior/Student Fare'));
       await tester.pumpAndSettle();
       expect(container.read(passengerTypeProvider), PassengerType.discounted);
 

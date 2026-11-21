@@ -1008,21 +1008,27 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                 ],
               ),
               // Required OpenStreetMap attribution (always visible; moved out of bottom-left during active navigation)
-              SimpleAttributionWidget(
-                alignment: uiState.isNavigating
-                    ? Alignment.topRight
-                    : Alignment.bottomLeft,
-                source: const Text('OpenStreetMap contributors'),
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Map data © OpenStreetMap contributors (ODbL).',
+              DefaultTextStyle.merge(
+                style: const TextStyle(fontSize: 7),
+                child: SimpleAttributionWidget(
+                  alignment: uiState.isNavigating
+                      ? Alignment.topRight
+                      : Alignment.bottomLeft,
+                  source: const Text(
+                    'OpenStreetMap contributors',
+                    style: TextStyle(fontSize: 7),
+                  ),
+                  onTap: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Map data © OpenStreetMap contributors (ODbL).',
+                        ),
+                        duration: Duration(seconds: 2),
                       ),
-                      duration: Duration(seconds: 2),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
             ],
           ),
@@ -1258,8 +1264,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             curve: Curves.easeOutCubic,
             left: 16,
             bottom: uiState.activeNavigation!.isSheetExpanded
-                ? (MediaQuery.sizeOf(context).height * 0.44).clamp(210.0, 320.0)
-                : 188.0,
+                ? (MediaQuery.sizeOf(context).height * 0.55).clamp(320.0, 420.0)
+                : 232.0,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -1293,8 +1299,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             curve: Curves.easeOutCubic,
             right: 16,
             bottom: uiState.activeNavigation!.isSheetExpanded
-                ? (MediaQuery.sizeOf(context).height * 0.44).clamp(210.0, 320.0)
-                : 188.0,
+                ? (MediaQuery.sizeOf(context).height * 0.55).clamp(320.0, 420.0)
+                : 232.0,
             child: FilledButton.icon(
               key: const ValueKey('nav_recenter_button'),
               onPressed: () {
@@ -3957,6 +3963,8 @@ class _ActiveNavigationSheet extends StatelessWidget {
                         Text(
                           instructionTitle,
                           key: const ValueKey('nav_current_leg_title'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
@@ -3967,6 +3975,8 @@ class _ActiveNavigationSheet extends StatelessWidget {
                         Text(
                           instructionDetail,
                           key: const ValueKey('nav_current_leg_detail'),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
@@ -3984,6 +3994,8 @@ class _ActiveNavigationSheet extends StatelessWidget {
               Text(
                 uiState.routeStatusMessage!,
                 key: const ValueKey('nav_status_message_text'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -4376,24 +4388,30 @@ class _ModeOptionChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(21),
         child: SizedBox(
           height: 44,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: selected ? Colors.white : AppColors.accent,
-                ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: selected ? Colors.white : AppColors.accent,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Icon(
+                    icon,
+                    size: 18,
+                    color: selected ? Colors.white : AppColors.accent,
+                  ),
+                ],
               ),
-              const SizedBox(width: 6),
-              Icon(
-                icon,
-                size: 18,
-                color: selected ? Colors.white : AppColors.accent,
-              ),
-            ],
+            ),
           ),
         ),
       ),

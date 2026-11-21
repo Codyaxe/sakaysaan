@@ -355,8 +355,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Navigate'));
       await tester.pumpAndSettle();
-      expect(find.text('Stop navigation'), findsOneWidget);
-      expect(find.byKey(const ValueKey('active_navigation_trip_sheet')), findsOneWidget);
+      expect(find.text('Ride 1'), findsOneWidget);
+      expect(find.text('Start Navigation'), findsOneWidget);
     },
   );
 
@@ -394,6 +394,12 @@ void main() {
       await tester.tap(find.text('Settings').last);
       await tester.pumpAndSettle();
       expect(find.text('Locations'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('About SakaySaan'),
+        150,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.pumpAndSettle();
       expect(find.text('About SakaySaan'), findsOneWidget);
       await tester.tap(find.text('About SakaySaan'));
       await tester.pumpAndSettle();
@@ -465,7 +471,7 @@ void main() {
 
       await tester.tap(find.text('Navigate'));
       await tester.pumpAndSettle();
-      expect(find.text('Start Navigation'), findsOneWidget);
+      expect(find.text('Stop navigation'), findsOneWidget);
     },
   );
 

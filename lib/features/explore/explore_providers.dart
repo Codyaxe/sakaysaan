@@ -618,9 +618,10 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
 
   @override
   ExploreUiState build() {
+    final locationService = ref.read(locationServiceProvider);
     ref.onDispose(() {
       _searchDebounceTimer?.cancel();
-      ref.read(locationServiceProvider).stopNavigationUpdates();
+      locationService.stopNavigationUpdates();
     });
     ref.listen<PassengerType>(passengerTypeProvider, (prev, next) {
       if (prev != next && state.isNavigating) {
@@ -2352,10 +2353,15 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
   /// Dismisses the navigation summary and returns the map to normal Explore state.
   void dismissNavigationSummary() {
     ref.read(locationServiceProvider).stopNavigationUpdates();
+    final hasTripStops = state.createdStops.isNotEmpty;
     state = state.copyWith(
       clearActiveNavigation: true,
-      sheetMode: ExploreSheetMode.none,
-      selectionKind: TripSelectionKind.none,
+      sheetMode: hasTripStops
+          ? ExploreSheetMode.entireRoute
+          : ExploreSheetMode.none,
+      selectionKind: hasTripStops
+          ? TripSelectionKind.entireRoute
+          : TripSelectionKind.none,
       clearSelectedStopId: true,
       clearSelectedLegIndex: true,
       clearRouteStatusMessage: true,
