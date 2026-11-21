@@ -61,6 +61,37 @@ abstract interface class RoadRouteService {
   });
 }
 
+class GeocodingSearchResult {
+  const GeocodingSearchResult({
+    required this.places,
+    this.statusMessage,
+    this.isOfflineOrUnavailable = false,
+  });
+
+  final List<Place> places;
+  final String? statusMessage;
+  final bool isOfflineOrUnavailable;
+}
+
+abstract interface class GeocodingService {
+  Future<GeocodingSearchResult> searchPlaces({
+    required String query,
+    LatLng? focusPoint,
+  });
+}
+
+class NoOpGeocodingService implements GeocodingService {
+  const NoOpGeocodingService();
+
+  @override
+  Future<GeocodingSearchResult> searchPlaces({
+    required String query,
+    LatLng? focusPoint,
+  }) async {
+    return const GeocodingSearchResult(places: []);
+  }
+}
+
 class HaversineDistanceService
     implements DistanceService, RoadRouteService {
   const HaversineDistanceService();

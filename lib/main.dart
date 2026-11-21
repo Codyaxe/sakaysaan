@@ -32,6 +32,7 @@ Future<void> main() async {
           ),
           distanceServiceProvider.overrideWithValue(distanceService),
           roadRouteServiceProvider.overrideWithValue(distanceService),
+          geocodingServiceProvider.overrideWithValue(distanceService),
           savedTripStoreProvider.overrideWithValue(SqliteSavedTripStore(db)),
         ],
         child: const SakaySaanApp(),

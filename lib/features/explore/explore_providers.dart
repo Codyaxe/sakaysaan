@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -182,6 +183,9 @@ class ExploreUiState {
     this.sheetMode = ExploreSheetMode.none,
     this.searchQuery = '',
     this.recentSearches = const [],
+    this.remoteSearchResults = const [],
+    this.isSearchingRemote = false,
+    this.searchStatusMessage,
     this.selectedPlace,
     this.originPlace,
     this.optionMode = ExploreOptionMode.jeepney,
@@ -217,6 +221,9 @@ class ExploreUiState {
   final ExploreSheetMode sheetMode;
   final String searchQuery;
   final List<Place> recentSearches;
+  final List<Place> remoteSearchResults;
+  final bool isSearchingRemote;
+  final String? searchStatusMessage;
   final Place? selectedPlace;
   final Place? originPlace;
   final ExploreOptionMode optionMode;
@@ -341,6 +348,10 @@ class ExploreUiState {
     ExploreSheetMode? sheetMode,
     String? searchQuery,
     List<Place>? recentSearches,
+    List<Place>? remoteSearchResults,
+    bool? isSearchingRemote,
+    String? searchStatusMessage,
+    bool clearSearchStatusMessage = false,
     Place? selectedPlace,
     bool clearSelectedPlace = false,
     Place? originPlace,
@@ -390,6 +401,11 @@ class ExploreUiState {
       sheetMode: sheetMode ?? this.sheetMode,
       searchQuery: searchQuery ?? this.searchQuery,
       recentSearches: recentSearches ?? this.recentSearches,
+      remoteSearchResults: remoteSearchResults ?? this.remoteSearchResults,
+      isSearchingRemote: isSearchingRemote ?? this.isSearchingRemote,
+      searchStatusMessage: clearSearchStatusMessage
+          ? null
+          : (searchStatusMessage ?? this.searchStatusMessage),
       selectedPlace: clearSelectedPlace
           ? null
           : (selectedPlace ?? this.selectedPlace),
@@ -476,9 +492,16 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
   int _tripMutationSeq = 0;
   int _stopIdSeq = 0;
   int _undoIdSeq = 0;
+  int _searchSeq = 0;
+  Timer? _searchDebounceTimer;
 
   @override
-  ExploreUiState build() => const ExploreUiState();
+  ExploreUiState build() {
+    ref.onDispose(() {
+      _searchDebounceTimer?.cancel();
+    });
+    return const ExploreUiState();
+  }
 
   void openSearch() {
     if (state.isNavigating) return;
@@ -487,11 +510,16 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
 
   void closeOverlay() {
     _routeRequestCounter++;
+    _searchSeq++;
+    _searchDebounceTimer?.cancel();
     _isPendingRouteInFlight = false;
     if (state.isNavigating) return;
     state = state.copyWith(
       sheetMode: ExploreSheetMode.none,
       searchQuery: '',
+      remoteSearchResults: const [],
+      isSearchingRemote: false,
+      clearSearchStatusMessage: true,
       selectionKind: TripSelectionKind.none,
       clearSelectedStopId: true,
       clearSelectedLegIndex: true,
@@ -522,7 +550,57 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
   }
 
   void setSearchQuery(String value) {
-    state = state.copyWith(searchQuery: value);
+    _searchDebounceTimer?.cancel();
+    final trimmed = value.trim();
+    if (trimmed.length < 2 || state.isOffline) {
+      _searchSeq++;
+      state = state.copyWith(
+        searchQuery: value,
+        remoteSearchResults: const [],
+        isSearchingRemote: false,
+        clearSearchStatusMessage: true,
+      );
+      return;
+    }
+
+    state = state.copyWith(
+      searchQuery: value,
+      isSearchingRemote: true,
+      clearSearchStatusMessage: true,
+    );
+    _searchDebounceTimer = Timer(const Duration(milliseconds: 300), () {
+      _runRemoteSearch(trimmed);
+    });
+  }
+
+  Future<void> submitSearch(String value) async {
+    _searchDebounceTimer?.cancel();
+    final trimmed = value.trim();
+    if (trimmed.length < 2 || state.isOffline) {
+      setSearchQuery(value);
+      return;
+    }
+    state = state.copyWith(
+      searchQuery: value,
+      isSearchingRemote: true,
+      clearSearchStatusMessage: true,
+    );
+    await _runRemoteSearch(trimmed);
+  }
+
+  Future<void> _runRemoteSearch(String query) async {
+    final seq = ++_searchSeq;
+    final res = await ref.read(geocodingServiceProvider).searchPlaces(
+          query: query,
+          focusPoint: state.userCoordinate,
+        );
+    if (seq != _searchSeq || state.searchQuery.trim() != query) return;
+    state = state.copyWith(
+      remoteSearchResults: res.places,
+      isSearchingRemote: false,
+      searchStatusMessage: res.statusMessage,
+      clearSearchStatusMessage: res.statusMessage == null,
+    );
   }
 
   void selectMapRoute(String? routeId) {
@@ -542,6 +620,8 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
   void selectPlace(Place place) {
     if (state.isNavigating) return;
     _routeRequestCounter++;
+    _searchSeq++;
+    _searchDebounceTimer?.cancel();
     final updatedRecent = [
       place,
       ...state.recentSearches.where((p) => p.id != place.id),
@@ -552,6 +632,9 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
       selectedPlace: place,
       recentSearches: updatedRecent,
       searchQuery: '',
+      remoteSearchResults: const [],
+      isSearchingRemote: false,
+      clearSearchStatusMessage: true,
       clearDroppedPin: true,
       routeCoordinates: const [],
       clearPendingMetrics: true,

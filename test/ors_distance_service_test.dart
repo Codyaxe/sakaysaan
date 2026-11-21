@@ -426,4 +426,72 @@ void main() {
       },
     );
   });
+
+  group('OrsDistanceService.searchPlaces', () {
+    test('parses ORS geocoding autocomplete features with focus point',
+        () async {
+      final cache = _InMemoryDistanceCacheStore();
+      final client = MockClient((request) async {
+        expect(request.url.path, '/geocode/autocomplete');
+        expect(request.url.queryParameters['api_key'], 'test-key');
+        expect(request.url.queryParameters['text'], 'SM City Lipa');
+        expect(request.url.queryParameters['boundary.country'], 'PH');
+        expect(request.url.queryParameters['focus.point.lat'], '13.9411');
+        expect(request.url.queryParameters['focus.point.lon'], '121.1631');
+        return http.Response(
+          jsonEncode({
+            'features': [
+              {
+                'geometry': {
+                  'coordinates': [121.164025, 13.953825],
+                },
+                'properties': {
+                  'gid': 'openstreetmap:venue:way/123',
+                  'name': 'SM City Lipa',
+                  'label': 'SM City Lipa, BT, Philippines',
+                  'layer': 'venue',
+                },
+              },
+            ],
+          }),
+          200,
+        );
+      });
+
+      final service = OrsDistanceService(
+        cacheStore: cache,
+        httpClient: client,
+        apiKey: 'test-key',
+      );
+
+      final result = await service.searchPlaces(
+        query: 'SM City Lipa',
+        focusPoint: const LatLng(13.9411, 121.1631),
+      );
+      expect(result.isOfflineOrUnavailable, isFalse);
+      expect(result.places, hasLength(1));
+      expect(result.places.first.name, 'SM City Lipa');
+      expect(result.places.first.category, 'SM City Lipa, BT, Philippines');
+      expect(result.places.first.latitude, closeTo(13.953825, 0.0001));
+      expect(result.places.first.longitude, closeTo(121.164025, 0.0001));
+    });
+
+    test('returns empty with message when offline', () async {
+      final cache = _InMemoryDistanceCacheStore();
+      final client = MockClient((_) async {
+        throw const SocketException('Offline');
+      });
+
+      final service = OrsDistanceService(
+        cacheStore: cache,
+        httpClient: client,
+        apiKey: 'test-key',
+      );
+
+      final result = await service.searchPlaces(query: 'SM City Lipa');
+      expect(result.places, isEmpty);
+      expect(result.isOfflineOrUnavailable, isTrue);
+      expect(result.statusMessage, contains('Offline'));
+    });
+  });
 }

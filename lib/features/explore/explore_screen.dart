@@ -789,6 +789,22 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                         ),
                       ),
                     ),
+                  if (uiState.selectedPlace != null &&
+                      uiState.selectedPlace!.hasCoordinates &&
+                      !places.any((p) => p.id == uiState.selectedPlace!.id))
+                    Marker(
+                      point: LatLng(
+                        uiState.selectedPlace!.latitude!,
+                        uiState.selectedPlace!.longitude!,
+                      ),
+                      width: 120,
+                      height: 62,
+                      child: _MapPlaceMarker(
+                        label: uiState.selectedPlace!.name,
+                        selected: true,
+                        isTricycleZonePlace: false,
+                      ),
+                    ),
                   for (final stop in selectedRouteStops.where(
                     (s) => s.hasCoordinates,
                   ))
@@ -943,6 +959,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                           onChanged: (value) => ref
                               .read(exploreUiProvider.notifier)
                               .setSearchQuery(value),
+                          onSubmitted: (value) => ref
+                              .read(exploreUiProvider.notifier)
+                              .submitSearch(value),
                           onClear: () {
                             _searchController.clear();
                             ref
@@ -1008,6 +1027,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                           key: const ValueKey('search_dropdown_menu'),
                           query: uiState.searchQuery,
                           places: places,
+                          remotePlaces: uiState.remoteSearchResults,
+                          isSearchingRemote: uiState.isSearchingRemote,
+                          searchStatusMessage: uiState.searchStatusMessage,
                           recentSearches: uiState.recentSearches,
                           routes: routes,
                           onSelectPlace: (place) {
@@ -1018,7 +1040,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                             if (place.hasCoordinates) {
                               _mapController.move(
                                 LatLng(place.latitude!, place.longitude!),
-                                14.0,
+                                15.5,
                               );
                             }
                           },
@@ -1755,12 +1777,14 @@ class _ActiveSearchBar extends StatelessWidget {
     required this.controller,
     required this.onBack,
     required this.onChanged,
+    required this.onSubmitted,
     required this.onClear,
   });
 
   final TextEditingController controller;
   final VoidCallback onBack;
   final ValueChanged<String> onChanged;
+  final ValueChanged<String> onSubmitted;
   final VoidCallback onClear;
 
   @override
@@ -1788,7 +1812,9 @@ class _ActiveSearchBar extends StatelessWidget {
             child: TextField(
               controller: controller,
               autofocus: true,
+              textInputAction: TextInputAction.search,
               onChanged: onChanged,
+              onSubmitted: onSubmitted,
               style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w500,
@@ -1825,6 +1851,9 @@ class _SearchDropdownMenu extends StatelessWidget {
     super.key,
     required this.query,
     required this.places,
+    required this.remotePlaces,
+    required this.isSearchingRemote,
+    this.searchStatusMessage,
     required this.recentSearches,
     required this.routes,
     required this.onSelectPlace,
@@ -1833,6 +1862,9 @@ class _SearchDropdownMenu extends StatelessWidget {
 
   final String query;
   final List<Place> places;
+  final List<Place> remotePlaces;
+  final bool isSearchingRemote;
+  final String? searchStatusMessage;
   final List<Place> recentSearches;
   final List<JeepneyRoute> routes;
   final ValueChanged<Place> onSelectPlace;
@@ -1841,9 +1873,20 @@ class _SearchDropdownMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final q = query.trim().toLowerCase();
-    final filteredPlaces = q.isEmpty
+    final localMatches = q.isEmpty
         ? places
         : places.where((p) => p.name.toLowerCase().contains(q)).toList();
+    final mergedPlaces = <Place>[...localMatches];
+    for (final remote in remotePlaces) {
+      final alreadyIncluded = mergedPlaces.any(
+        (p) =>
+            p.id == remote.id ||
+            p.name.trim().toLowerCase() == remote.name.trim().toLowerCase(),
+      );
+      if (!alreadyIncluded) {
+        mergedPlaces.add(remote);
+      }
+    }
     final filteredRoutes = q.isEmpty
         ? routes
         : routes
@@ -1878,8 +1921,22 @@ class _SearchDropdownMenu extends StatelessWidget {
                 color: AppColors.textPrimary,
               ),
             ),
+            if (isSearchingRemote) ...[
+              const SizedBox(height: 6),
+              const LinearProgressIndicator(minHeight: 2),
+            ],
+            if (searchStatusMessage != null && mergedPlaces.isEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                searchStatusMessage!,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.dimmerText,
+                ),
+              ),
+            ],
             const SizedBox(height: 8),
-            if (filteredPlaces.isEmpty)
+            if (mergedPlaces.isEmpty && !isSearchingRemote)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 8),
                 child: Text(
@@ -1888,7 +1945,7 @@ class _SearchDropdownMenu extends StatelessWidget {
                 ),
               )
             else
-              for (final entry in filteredPlaces.indexed) ...[
+              for (final entry in mergedPlaces.indexed) ...[
                 if (entry.$1 > 0)
                   const Divider(height: 12, color: AppColors.stroke),
                 InkWell(
@@ -1909,13 +1966,29 @@ class _SearchDropdownMenu extends StatelessWidget {
                         ),
                         const SizedBox(width: 18),
                         Expanded(
-                          child: Text(
-                            entry.$2.name,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textPrimary,
-                            ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                entry.$2.name,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                              if (entry.$2.category != null &&
+                                  entry.$2.category!.isNotEmpty)
+                                Text(
+                                  entry.$2.category!,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.dimmerText,
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                       ],

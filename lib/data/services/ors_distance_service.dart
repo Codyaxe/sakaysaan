@@ -9,7 +9,8 @@ import '../../domain/models/data_models.dart';
 import '../../domain/services/distance_service.dart';
 import 'distance_cache_store.dart';
 
-class OrsDistanceService implements DistanceService, RoadRouteService {
+class OrsDistanceService
+    implements DistanceService, RoadRouteService, GeocodingService {
   OrsDistanceService({
     required this.cacheStore,
     http.Client? httpClient,
@@ -396,5 +397,136 @@ class OrsDistanceService implements DistanceService, RoadRouteService {
       distanceKm: distanceKm,
       durationMinutes: durationMinutes,
     );
+  }
+
+  @override
+  Future<GeocodingSearchResult> searchPlaces({
+    required String query,
+    LatLng? focusPoint,
+  }) async {
+    final trimmed = query.trim();
+    if (trimmed.length < 2) {
+      return const GeocodingSearchResult(places: []);
+    }
+
+    final trimmedKey = _apiKey.trim();
+    if (trimmedKey.isEmpty) {
+      return const GeocodingSearchResult(
+        places: [],
+        statusMessage: 'ORS_API_KEY not set — showing local places only.',
+        isOfflineOrUnavailable: true,
+      );
+    }
+
+    final queryParams = <String, String>{
+      'api_key': trimmedKey,
+      'text': trimmed,
+      'boundary.country': 'PH',
+      'size': '8',
+      if (focusPoint != null) ...{
+        'focus.point.lat': focusPoint.latitude.toString(),
+        'focus.point.lon': focusPoint.longitude.toString(),
+      },
+    };
+    final uri = Uri.https(
+      'api.openrouteservice.org',
+      '/geocode/autocomplete',
+      queryParams,
+    );
+
+    try {
+      final response = await _httpClient
+          .get(uri, headers: {'Accept': 'application/json'})
+          .timeout(requestTimeout);
+
+      if (response.statusCode == 429) {
+        return const GeocodingSearchResult(
+          places: [],
+          statusMessage: 'Search rate-limited (HTTP 429).',
+          isOfflineOrUnavailable: true,
+        );
+      }
+
+      if (response.statusCode != 200) {
+        return const GeocodingSearchResult(
+          places: [],
+          statusMessage: 'Live place search unavailable.',
+          isOfflineOrUnavailable: true,
+        );
+      }
+
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, dynamic>) {
+        return const GeocodingSearchResult(places: []);
+      }
+      final features = decoded['features'];
+      if (features is! List) {
+        return const GeocodingSearchResult(places: []);
+      }
+
+      final results = <Place>[];
+      for (final item in features) {
+        if (item is! Map<String, dynamic>) continue;
+        final geometry = item['geometry'];
+        final properties = item['properties'];
+        if (geometry is! Map<String, dynamic> ||
+            properties is! Map<String, dynamic>) {
+          continue;
+        }
+        final coords = geometry['coordinates'];
+        if (coords is! List ||
+            coords.length < 2 ||
+            coords[0] is! num ||
+            coords[1] is! num) {
+          continue;
+        }
+        final lng = (coords[0] as num).toDouble();
+        final lat = (coords[1] as num).toDouble();
+        final name = properties['name']?.toString().trim();
+        final label = properties['label']?.toString().trim();
+        final displayName = (name != null && name.isNotEmpty)
+            ? name
+            : (label ?? '');
+        if (displayName.isEmpty) continue;
+        final rawId =
+            properties['gid']?.toString() ??
+            '${lat.toStringAsFixed(5)}_${lng.toStringAsFixed(5)}';
+        results.add(
+          Place(
+            id: 'ors_$rawId',
+            name: displayName,
+            category: label != null && label != displayName
+                ? label
+                : properties['layer']?.toString(),
+            latitude: lat,
+            longitude: lng,
+            source: 'OpenRouteService',
+            lastVerified: '2026-01-01',
+            isSample: false,
+          ),
+        );
+      }
+      return GeocodingSearchResult(places: results);
+    } on SocketException {
+      return const GeocodingSearchResult(
+        places: [],
+        statusMessage: 'Offline — showing local places only.',
+        isOfflineOrUnavailable: true,
+      );
+    } on TimeoutException {
+      return const GeocodingSearchResult(
+        places: [],
+        statusMessage: 'Place search timed out.',
+        isOfflineOrUnavailable: true,
+      );
+    } on http.ClientException {
+      return const GeocodingSearchResult(
+        places: [],
+        statusMessage: 'Network error during place search.',
+        isOfflineOrUnavailable: true,
+      );
+    } on FormatException {
+      return const GeocodingSearchResult(places: []);
+    }
   }
 }

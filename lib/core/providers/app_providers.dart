@@ -51,6 +51,10 @@ final roadRouteServiceProvider = Provider<RoadRouteService>(
   (ref) => const HaversineDistanceService(),
 );
 
+final geocodingServiceProvider = Provider<GeocodingService>(
+  (ref) => const NoOpGeocodingService(),
+);
+
 final mapTileProviderProvider = Provider<TileProvider?>(
   (ref) => null,
 );

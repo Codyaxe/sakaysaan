@@ -245,10 +245,40 @@ class _FakeRoadRouteService implements RoadRouteService {
   }
 }
 
+class _FakeGeocodingService implements GeocodingService {
+  final List<String> queries = [];
+
+  @override
+  Future<GeocodingSearchResult> searchPlaces({
+    required String query,
+    LatLng? focusPoint,
+  }) async {
+    queries.add(query);
+    if (query.toLowerCase().contains('sm')) {
+      return const GeocodingSearchResult(
+        places: [
+          Place(
+            id: 'ors_sm_lipa',
+            name: 'SM City Lipa',
+            category: 'SM City Lipa, BT, Philippines',
+            latitude: 13.953825,
+            longitude: 121.164025,
+            source: 'OpenRouteService',
+            lastVerified: '2026-01-01',
+            isSample: false,
+          ),
+        ],
+      );
+    }
+    return const GeocodingSearchResult(places: []);
+  }
+}
+
 Widget _buildTestApp({
   required bool isSample,
   LocationService locationService = const _FakeLocationService(),
   RoadRouteService roadRouteService = const HaversineDistanceService(),
+  GeocodingService geocodingService = const NoOpGeocodingService(),
 }) {
   return ProviderScope(
     overrides: [
@@ -258,6 +288,7 @@ Widget _buildTestApp({
       mapTileProviderProvider.overrideWithValue(_TestMemoryTileProvider()),
       locationServiceProvider.overrideWithValue(locationService),
       roadRouteServiceProvider.overrideWithValue(roadRouteService),
+      geocodingServiceProvider.overrideWithValue(geocodingService),
     ],
     child: const SakaySaanApp(),
   );
@@ -477,6 +508,40 @@ void main() {
         ['driving-car', 'foot-walking'],
       );
       expect(container.read(exploreUiProvider).routeCoordinates, hasLength(4));
+    },
+  );
+
+  testWidgets(
+    'live place search queries geocoder and moves map camera to selected result',
+    (tester) async {
+      final fakeGeocoder = _FakeGeocodingService();
+      await tester.pumpWidget(
+        _buildTestApp(
+          isSample: false,
+          geocodingService: fakeGeocoder,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Where do you want to go?'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), 'SM City');
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pumpAndSettle();
+
+      expect(fakeGeocoder.queries, ['SM City']);
+      expect(find.text('SM City Lipa'), findsOneWidget);
+
+      await tester.tap(find.text('SM City Lipa'));
+      await tester.pumpAndSettle();
+
+      final mapWidget = tester.widget<FlutterMap>(find.byType(FlutterMap));
+      final cameraCenter = mapWidget.mapController!.camera.center;
+      expect(cameraCenter.latitude, closeTo(13.953825, 0.0001));
+      expect(cameraCenter.longitude, closeTo(121.164025, 0.0001));
+      expect(find.text('Create stop'), findsOneWidget);
+      expect(find.text('Navigate'), findsOneWidget);
     },
   );
 }
