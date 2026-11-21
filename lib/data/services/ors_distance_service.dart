@@ -158,8 +158,14 @@ class OrsDistanceService implements DistanceService, RoadRouteService {
       return RoadRouteResult(
         points: [origin, destination],
         isRoadRouted: false,
-        statusMessage:
-            'ORS_API_KEY not set — showing straight-line fallback instead of road route.',
+        failureKind: RoadRouteFailureKind.missingApiKey,
+        distanceKm: HaversineDistanceService.computeHaversineKm(
+          origin.latitude,
+          origin.longitude,
+          destination.latitude,
+          destination.longitude,
+        ),
+        statusMessage: 'ORS_API_KEY not set — showing straight-line fallback instead of road route.',
       );
     }
 
@@ -186,8 +192,8 @@ class OrsDistanceService implements DistanceService, RoadRouteService {
         return RoadRouteResult(
           points: [origin, destination],
           isRoadRouted: false,
-          statusMessage:
-              'Routing rate-limited (HTTP 429) — showing straight-line fallback.',
+          failureKind: RoadRouteFailureKind.rateLimited,
+          statusMessage: 'Routing rate-limited (HTTP 429) — showing straight-line fallback.',
         );
       }
 
@@ -195,29 +201,32 @@ class OrsDistanceService implements DistanceService, RoadRouteService {
         return RoadRouteResult(
           points: [origin, destination],
           isRoadRouted: false,
-          statusMessage:
-              'No road route found for this location — showing straight-line fallback.',
+          failureKind: RoadRouteFailureKind.noRouteFound,
+          statusMessage: 'No road route found for this location — showing straight-line fallback.',
         );
       }
 
-      final points = _extractGeoJsonLine(response.body);
-      if (points.length < 2) {
+      final parsed = _extractGeoJsonFeature(response.body);
+      if (parsed == null || parsed.points.length < 2) {
         return RoadRouteResult(
           points: [origin, destination],
           isRoadRouted: false,
-          statusMessage:
-              'No road route found for this location — showing straight-line fallback.',
+          failureKind: RoadRouteFailureKind.noRouteFound,
+          statusMessage: 'No road route found for this location — showing straight-line fallback.',
         );
       }
 
       return RoadRouteResult(
-        points: points,
+        points: parsed.points,
         isRoadRouted: true,
+        distanceKm: parsed.distanceKm,
+        durationMinutes: parsed.durationMinutes,
       );
     } on SocketException {
       return RoadRouteResult(
         points: [origin, destination],
         isRoadRouted: false,
+        failureKind: RoadRouteFailureKind.offline,
         statusMessage:
             'No internet connection — showing offline straight-line fallback.',
       );
@@ -225,13 +234,14 @@ class OrsDistanceService implements DistanceService, RoadRouteService {
       return RoadRouteResult(
         points: [origin, destination],
         isRoadRouted: false,
-        statusMessage:
-            'Routing timed out — showing straight-line fallback.',
+        failureKind: RoadRouteFailureKind.error,
+        statusMessage: 'Routing timed out — showing straight-line fallback.',
       );
     } on http.ClientException {
       return RoadRouteResult(
         points: [origin, destination],
         isRoadRouted: false,
+        failureKind: RoadRouteFailureKind.offline,
         statusMessage:
             'Network error while routing — showing straight-line fallback.',
       );
@@ -239,32 +249,56 @@ class OrsDistanceService implements DistanceService, RoadRouteService {
       return RoadRouteResult(
         points: [origin, destination],
         isRoadRouted: false,
-        statusMessage:
-            'No road route found — showing straight-line fallback.',
+        failureKind: RoadRouteFailureKind.noRouteFound,
+        statusMessage: 'No road route found — showing straight-line fallback.',
       );
     }
   }
 
-  static List<LatLng> _extractGeoJsonLine(String responseBody) {
+  static ({List<LatLng> points, double? distanceKm, double? durationMinutes})?
+  _extractGeoJsonFeature(String responseBody) {
     final decoded = jsonDecode(responseBody);
-    if (decoded is! Map<String, dynamic>) return const [];
+    if (decoded is! Map<String, dynamic>) return null;
     final features = decoded['features'];
-    if (features is! List || features.isEmpty) return const [];
+    if (features is! List || features.isEmpty) return null;
     final first = features.first;
-    if (first is! Map<String, dynamic>) return const [];
+    if (first is! Map<String, dynamic>) return null;
     final geometry = first['geometry'];
-    if (geometry is! Map<String, dynamic>) return const [];
+    if (geometry is! Map<String, dynamic>) return null;
     final coords = geometry['coordinates'];
-    if (coords is! List) return const [];
+    if (coords is! List) return null;
 
     final points = <LatLng>[];
     for (final item in coords) {
-      if (item is List && item.length >= 2 && item[0] is num && item[1] is num) {
+      if (item is List &&
+          item.length >= 2 &&
+          item[0] is num &&
+          item[1] is num) {
         final lng = (item[0] as num).toDouble();
         final lat = (item[1] as num).toDouble();
         points.add(LatLng(lat, lng));
       }
     }
-    return points;
+
+    double? distanceKm;
+    double? durationMinutes;
+    final properties = first['properties'];
+    if (properties is Map<String, dynamic>) {
+      final summary = properties['summary'];
+      if (summary is Map<String, dynamic>) {
+        if (summary['distance'] is num) {
+          distanceKm = (summary['distance'] as num).toDouble() / 1000.0;
+        }
+        if (summary['duration'] is num) {
+          durationMinutes = (summary['duration'] as num).toDouble() / 60.0;
+        }
+      }
+    }
+
+    return (
+      points: points,
+      distanceKm: distanceKm,
+      durationMinutes: durationMinutes,
+    );
   }
 }

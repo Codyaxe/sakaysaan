@@ -10,6 +10,7 @@ import 'data/loader/json_data_loader.dart';
 import 'data/repositories/sqlite_transit_repository.dart';
 import 'data/services/distance_cache_store.dart';
 import 'data/services/ors_distance_service.dart';
+import 'data/services/saved_trip_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,6 +32,7 @@ Future<void> main() async {
           ),
           distanceServiceProvider.overrideWithValue(distanceService),
           roadRouteServiceProvider.overrideWithValue(distanceService),
+          savedTripStoreProvider.overrideWithValue(SqliteSavedTripStore(db)),
         ],
         child: const SakaySaanApp(),
       ),

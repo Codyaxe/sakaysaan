@@ -16,16 +16,37 @@ class DistanceResult {
   final bool isStraightLineEstimate;
 }
 
+enum RoadRouteFailureKind {
+  none,
+  offline,
+  missingApiKey,
+  rateLimited,
+  noRouteFound,
+  error,
+}
+
 class RoadRouteResult {
   const RoadRouteResult({
     required this.points,
     required this.isRoadRouted,
     this.statusMessage,
+    this.distanceKm,
+    this.durationMinutes,
+    this.failureKind = RoadRouteFailureKind.none,
   });
 
   final List<LatLng> points;
   final bool isRoadRouted;
   final String? statusMessage;
+  final double? distanceKm;
+  final double? durationMinutes;
+  final RoadRouteFailureKind failureKind;
+
+  bool get isHardFailure =>
+      failureKind == RoadRouteFailureKind.offline ||
+      failureKind == RoadRouteFailureKind.rateLimited ||
+      failureKind == RoadRouteFailureKind.noRouteFound ||
+      failureKind == RoadRouteFailureKind.error;
 }
 
 abstract interface class DistanceService {
@@ -72,9 +93,16 @@ class HaversineDistanceService
     required LatLng destination,
     String profile = 'driving-car',
   }) async {
+    final km = computeHaversineKm(
+      origin.latitude,
+      origin.longitude,
+      destination.latitude,
+      destination.longitude,
+    );
     return RoadRouteResult(
       points: [origin, destination],
       isRoadRouted: false,
+      distanceKm: km,
       statusMessage: 'Showing straight-line estimate.',
     );
   }

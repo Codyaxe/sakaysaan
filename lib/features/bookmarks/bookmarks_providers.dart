@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/providers/app_providers.dart';
 import '../../domain/models/data_models.dart';
 
 enum BookmarkFilter {
@@ -73,4 +74,74 @@ class BookmarksNotifier extends Notifier<BookmarksState> {
 
 final bookmarksProvider = NotifierProvider<BookmarksNotifier, BookmarksState>(
   BookmarksNotifier.new,
+);
+
+class SavedTripsNotifier extends Notifier<List<SavedTrip>> {
+  bool _loaded = false;
+
+  @override
+  List<SavedTrip> build() {
+    if (!_loaded) {
+      _loaded = true;
+      Future.microtask(reload);
+    }
+    return const [];
+  }
+
+  Future<void> reload() async {
+    final trips = await ref.read(savedTripStoreProvider).getAll();
+    state = trips;
+  }
+
+  Future<SavedTrip?> findByName(String name) async {
+    final target = name.trim().toLowerCase();
+    for (final trip in state) {
+      if (trip.name.trim().toLowerCase() == target) return trip;
+    }
+    return ref.read(savedTripStoreProvider).findByName(name);
+  }
+
+  String makeUniqueName(String baseName) {
+    final trimmed = baseName.trim();
+    var suffix = 2;
+    while (state.any(
+      (t) => t.name.trim().toLowerCase() == '$trimmed ($suffix)'.toLowerCase(),
+    )) {
+      suffix++;
+    }
+    return '$trimmed ($suffix)';
+  }
+
+  Future<SavedTrip> saveTrip({
+    required SavedTrip trip,
+    SavedTrip? replaceExisting,
+  }) async {
+    final toSave = replaceExisting != null
+        ? SavedTrip(
+            id: replaceExisting.id,
+            name: replaceExisting.name,
+            originName: trip.originName,
+            originLatitude: trip.originLatitude,
+            originLongitude: trip.originLongitude,
+            stops: trip.stops,
+            createdAt: replaceExisting.createdAt,
+            updatedAt: trip.updatedAt,
+          )
+        : trip;
+    await ref.read(savedTripStoreProvider).upsert(toSave);
+    state = [
+      toSave,
+      ...state.where((t) => t.id != toSave.id),
+    ];
+    return toSave;
+  }
+
+  Future<void> deleteTrip(String id) async {
+    await ref.read(savedTripStoreProvider).deleteById(id);
+    state = state.where((t) => t.id != id).toList();
+  }
+}
+
+final savedTripsProvider = NotifierProvider<SavedTripsNotifier, List<SavedTrip>>(
+  SavedTripsNotifier.new,
 );

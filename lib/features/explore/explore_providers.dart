@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -14,6 +16,10 @@ enum ExploreSheetMode {
   destinationSelected,
   navigationPreview,
   aiAssistant,
+  stopDetails,
+  legDetails,
+  entireRoute,
+  activeNavigation,
 }
 
 enum ExploreOptionMode {
@@ -24,22 +30,151 @@ enum ExploreOptionMode {
   const ExploreOptionMode(this.label);
 
   final String label;
+
+  static ExploreOptionMode fromValue(String raw) {
+    return switch (raw) {
+      'jeepney' => ExploreOptionMode.jeepney,
+      'tricycle' => ExploreOptionMode.tricycle,
+      _ => ExploreOptionMode.walk,
+    };
+  }
 }
+
+enum TripSelectionKind { none, stop, leg, entireRoute }
 
 class CreatedLegStop {
   const CreatedLegStop({
+    required this.id,
     required this.place,
     required this.coordinate,
     required this.mode,
     required this.routeCoordinates,
     this.jeepneyRoute,
+    this.distanceKm,
+    this.durationMinutes,
+    this.isFallbackEstimate = false,
   });
 
+  final String id;
   final Place place;
   final LatLng coordinate;
   final ExploreOptionMode mode;
   final JeepneyRoute? jeepneyRoute;
   final List<LatLng> routeCoordinates;
+  final double? distanceKm;
+  final double? durationMinutes;
+  final bool isFallbackEstimate;
+
+  double computedDistanceKm(LatLng origin) {
+    if (distanceKm != null) return distanceKm!;
+    if (routeCoordinates.length >= 2) {
+      var sum = 0.0;
+      for (var i = 0; i < routeCoordinates.length - 1; i++) {
+        sum += HaversineDistanceService.computeHaversineKm(
+          routeCoordinates[i].latitude,
+          routeCoordinates[i].longitude,
+          routeCoordinates[i + 1].latitude,
+          routeCoordinates[i + 1].longitude,
+        );
+      }
+      return sum;
+    }
+    return HaversineDistanceService.computeHaversineKm(
+      origin.latitude,
+      origin.longitude,
+      coordinate.latitude,
+      coordinate.longitude,
+    );
+  }
+
+  double estimatedDurationMinutes(LatLng origin, {double? customSpeedKmh}) {
+    if (durationMinutes != null && durationMinutes! > 0) {
+      return durationMinutes!;
+    }
+    final km = computedDistanceKm(origin);
+    final speedKmh =
+        customSpeedKmh ??
+        switch (mode) {
+          ExploreOptionMode.jeepney => 18.0,
+          ExploreOptionMode.tricycle => 15.0,
+          ExploreOptionMode.walk => 5.0,
+        };
+    if (speedKmh <= 0) return 0;
+    final mins = (km / speedKmh) * 60.0;
+    return km > 0.01 && mins < 1.0 ? 1.0 : mins;
+  }
+
+  CreatedLegStop copyWith({
+    String? id,
+    Place? place,
+    LatLng? coordinate,
+    ExploreOptionMode? mode,
+    JeepneyRoute? jeepneyRoute,
+    bool clearJeepneyRoute = false,
+    List<LatLng>? routeCoordinates,
+    double? distanceKm,
+    double? durationMinutes,
+    bool? isFallbackEstimate,
+  }) {
+    return CreatedLegStop(
+      id: id ?? this.id,
+      place: place ?? this.place,
+      coordinate: coordinate ?? this.coordinate,
+      mode: mode ?? this.mode,
+      jeepneyRoute: clearJeepneyRoute
+          ? null
+          : (jeepneyRoute ?? this.jeepneyRoute),
+      routeCoordinates: routeCoordinates ?? this.routeCoordinates,
+      distanceKm: distanceKm ?? this.distanceKm,
+      durationMinutes: durationMinutes ?? this.durationMinutes,
+      isFallbackEstimate: isFallbackEstimate ?? this.isFallbackEstimate,
+    );
+  }
+}
+
+class TripUndoSnapshot {
+  const TripUndoSnapshot({
+    required this.undoId,
+    required this.description,
+    required this.createdStops,
+    this.tripOriginCoordinate,
+    this.tripOriginPlace,
+  });
+
+  final int undoId;
+  final String description;
+  final List<CreatedLegStop> createdStops;
+  final LatLng? tripOriginCoordinate;
+  final Place? tripOriginPlace;
+}
+
+class ActiveTripNavigationState {
+  const ActiveTripNavigationState({
+    required this.currentLegIndex,
+    this.isCompleted = false,
+    this.askReroutePrompt = false,
+    this.distanceToTargetMeters,
+  });
+
+  final int currentLegIndex;
+  final bool isCompleted;
+  final bool askReroutePrompt;
+  final double? distanceToTargetMeters;
+
+  ActiveTripNavigationState copyWith({
+    int? currentLegIndex,
+    bool? isCompleted,
+    bool? askReroutePrompt,
+    double? distanceToTargetMeters,
+  }) {
+    return ActiveTripNavigationState(
+      currentLegIndex: currentLegIndex ?? this.currentLegIndex,
+      isCompleted: isCompleted ?? this.isCompleted,
+      askReroutePrompt: askReroutePrompt ?? this.askReroutePrompt,
+      distanceToTargetMeters:
+          distanceToTargetMeters ?? this.distanceToTargetMeters,
+    );
+  }
 }
 
 class ExploreUiState {
@@ -57,10 +192,26 @@ class ExploreUiState {
     this.droppedPinCoordinate,
     this.droppedPinPlace,
     this.routeCoordinates = const [],
+    this.pendingRouteDistanceKm,
+    this.pendingRouteDurationMinutes,
+    this.pendingRouteIsFallback = false,
+    this.tripOriginCoordinate,
+    this.tripOriginPlace,
     this.createdStops = const [],
     this.routeStatusMessage,
     this.locationPermissionGranted = true,
     this.isOffline = false,
+    this.selectionKind = TripSelectionKind.none,
+    this.selectedStopId,
+    this.selectedLegIndex,
+    this.isEditingSelectedItem = false,
+    this.isDraggingSelectedStop = false,
+    this.draggingStopId,
+    this.dragPreviewCoordinate,
+    this.isRecalculatingRoute = false,
+    this.undoSnapshot,
+    this.tripCameraFitTrigger = 0,
+    this.activeNavigation,
   });
 
   final ExploreSheetMode sheetMode;
@@ -88,6 +239,13 @@ class ExploreUiState {
 
   /// Ordered geographic polyline points from current leg start to pin.
   final List<LatLng> routeCoordinates;
+  final double? pendingRouteDistanceKm;
+  final double? pendingRouteDurationMinutes;
+  final bool pendingRouteIsFallback;
+
+  /// Starting point & label for Leg 1 of the active trip builder.
+  final LatLng? tripOriginCoordinate;
+  final Place? tripOriginPlace;
 
   /// Confirmed stops created by the user; the next leg starts from the last one.
   final List<CreatedLegStop> createdStops;
@@ -99,13 +257,105 @@ class ExploreUiState {
   final bool locationPermissionGranted;
   final bool isOffline;
 
-  LatLng? get currentLegStartCoordinate => createdStops.isNotEmpty
-      ? createdStops.last.coordinate
-      : userCoordinate;
+  final TripSelectionKind selectionKind;
+  final String? selectedStopId;
+  final int? selectedLegIndex;
+  final bool isEditingSelectedItem;
+  final bool isDraggingSelectedStop;
+  final String? draggingStopId;
+  final LatLng? dragPreviewCoordinate;
+  final bool isRecalculatingRoute;
+  final TripUndoSnapshot? undoSnapshot;
+  final int tripCameraFitTrigger;
+  final ActiveTripNavigationState? activeNavigation;
+
+  bool get isNavigating => activeNavigation != null;
+
+  LatLng? get currentLegStartCoordinate =>
+      createdStops.isNotEmpty ? createdStops.last.coordinate : userCoordinate;
 
   String get currentLegStartLabel => createdStops.isNotEmpty
       ? createdStops.last.place.name
       : 'Current Location';
+
+  LatLng legOriginCoordinate(int legIndex) {
+    if (legIndex <= 0) {
+      return tripOriginCoordinate ??
+          userCoordinate ??
+          (createdStops.isNotEmpty
+              ? createdStops.first.coordinate
+              : const LatLng(13.9411, 121.1631));
+    }
+    return createdStops[legIndex - 1].coordinate;
+  }
+
+  String legOriginLabel(int legIndex) {
+    if (legIndex <= 0) {
+      return tripOriginPlace?.name ?? 'Current Location';
+    }
+    return createdStops[legIndex - 1].place.name;
+  }
+
+  int get selectedStopIndex {
+    if (selectionKind != TripSelectionKind.stop || selectedStopId == null) {
+      return -1;
+    }
+    return createdStops.indexWhere((s) => s.id == selectedStopId);
+  }
+
+  CreatedLegStop? get selectedStop {
+    final idx = selectedStopIndex;
+    if (idx < 0 || idx >= createdStops.length) return null;
+    return createdStops[idx];
+  }
+
+  int? get activeEditLegIndex {
+    if (selectionKind == TripSelectionKind.leg &&
+        selectedLegIndex != null &&
+        selectedLegIndex! >= 0 &&
+        selectedLegIndex! < createdStops.length) {
+      return selectedLegIndex;
+    }
+    if (selectionKind == TripSelectionKind.stop) {
+      final idx = selectedStopIndex;
+      if (idx >= 0) return idx;
+    }
+    return null;
+  }
+
+  LatLng displayCoordinateForStop(int index) {
+    final stop = createdStops[index];
+    if (isDraggingSelectedStop &&
+        draggingStopId == stop.id &&
+        dragPreviewCoordinate != null) {
+      return dragPreviewCoordinate!;
+    }
+    return stop.coordinate;
+  }
+
+  List<LatLng> displayPolylineForLeg(int index) {
+    final stop = createdStops[index];
+    final base = stop.routeCoordinates;
+    if (!isDraggingSelectedStop || dragPreviewCoordinate == null) {
+      return base;
+    }
+    final dragIdx = createdStops.indexWhere((s) => s.id == draggingStopId);
+    if (dragIdx < 0) return base;
+    final preview = dragPreviewCoordinate!;
+    if (index == dragIdx) {
+      if (base.length >= 2) {
+        return [...base.sublist(0, base.length - 1), preview];
+      }
+      return [legOriginCoordinate(index), preview];
+    }
+    if (index == dragIdx + 1) {
+      if (base.length >= 2) {
+        return [preview, ...base.sublist(1)];
+      }
+      return [preview, stop.coordinate];
+    }
+    return base;
+  }
 
   ExploreUiState copyWith({
     ExploreSheetMode? sheetMode,
@@ -127,18 +377,42 @@ class ExploreUiState {
     bool clearDroppedPin = false,
     Place? droppedPinPlace,
     List<LatLng>? routeCoordinates,
+    double? pendingRouteDistanceKm,
+    bool clearPendingMetrics = false,
+    double? pendingRouteDurationMinutes,
+    bool? pendingRouteIsFallback,
+    LatLng? tripOriginCoordinate,
+    Place? tripOriginPlace,
+    bool clearTripOrigin = false,
     List<CreatedLegStop>? createdStops,
     String? routeStatusMessage,
     bool clearRouteStatusMessage = false,
     bool? locationPermissionGranted,
     bool? isOffline,
+    TripSelectionKind? selectionKind,
+    String? selectedStopId,
+    bool clearSelectedStopId = false,
+    int? selectedLegIndex,
+    bool clearSelectedLegIndex = false,
+    bool? isEditingSelectedItem,
+    bool? isDraggingSelectedStop,
+    String? draggingStopId,
+    LatLng? dragPreviewCoordinate,
+    bool clearDragState = false,
+    bool? isRecalculatingRoute,
+    TripUndoSnapshot? undoSnapshot,
+    bool clearUndoSnapshot = false,
+    int? tripCameraFitTrigger,
+    ActiveTripNavigationState? activeNavigation,
+    bool clearActiveNavigation = false,
   }) {
     return ExploreUiState(
       sheetMode: sheetMode ?? this.sheetMode,
       searchQuery: searchQuery ?? this.searchQuery,
       recentSearches: recentSearches ?? this.recentSearches,
-      selectedPlace:
-          clearSelectedPlace ? null : (selectedPlace ?? this.selectedPlace),
+      selectedPlace: clearSelectedPlace
+          ? null
+          : (selectedPlace ?? this.selectedPlace),
       originPlace: clearOriginPlace ? null : (originPlace ?? this.originPlace),
       optionMode: optionMode ?? this.optionMode,
       selectedJeepneyRouteId: clearSelectedJeepneyRouteId
@@ -154,9 +428,25 @@ class ExploreUiState {
       droppedPinCoordinate: clearDroppedPin
           ? null
           : (droppedPinCoordinate ?? this.droppedPinCoordinate),
-      droppedPinPlace:
-          clearDroppedPin ? null : (droppedPinPlace ?? this.droppedPinPlace),
+      droppedPinPlace: clearDroppedPin
+          ? null
+          : (droppedPinPlace ?? this.droppedPinPlace),
       routeCoordinates: routeCoordinates ?? this.routeCoordinates,
+      pendingRouteDistanceKm: clearPendingMetrics
+          ? null
+          : (pendingRouteDistanceKm ?? this.pendingRouteDistanceKm),
+      pendingRouteDurationMinutes: clearPendingMetrics
+          ? null
+          : (pendingRouteDurationMinutes ?? this.pendingRouteDurationMinutes),
+      pendingRouteIsFallback: clearPendingMetrics
+          ? false
+          : (pendingRouteIsFallback ?? this.pendingRouteIsFallback),
+      tripOriginCoordinate: clearTripOrigin
+          ? null
+          : (tripOriginCoordinate ?? this.tripOriginCoordinate),
+      tripOriginPlace: clearTripOrigin
+          ? null
+          : (tripOriginPlace ?? this.tripOriginPlace),
       createdStops: createdStops ?? this.createdStops,
       routeStatusMessage: clearRouteStatusMessage
           ? null
@@ -164,25 +454,88 @@ class ExploreUiState {
       locationPermissionGranted:
           locationPermissionGranted ?? this.locationPermissionGranted,
       isOffline: isOffline ?? this.isOffline,
+      selectionKind: selectionKind ?? this.selectionKind,
+      selectedStopId: clearSelectedStopId
+          ? null
+          : (selectedStopId ?? this.selectedStopId),
+      selectedLegIndex: clearSelectedLegIndex
+          ? null
+          : (selectedLegIndex ?? this.selectedLegIndex),
+      isEditingSelectedItem:
+          isEditingSelectedItem ?? this.isEditingSelectedItem,
+      isDraggingSelectedStop: clearDragState
+          ? false
+          : (isDraggingSelectedStop ?? this.isDraggingSelectedStop),
+      draggingStopId: clearDragState
+          ? null
+          : (draggingStopId ?? this.draggingStopId),
+      dragPreviewCoordinate: clearDragState
+          ? null
+          : (dragPreviewCoordinate ?? this.dragPreviewCoordinate),
+      isRecalculatingRoute: isRecalculatingRoute ?? this.isRecalculatingRoute,
+      undoSnapshot: clearUndoSnapshot
+          ? null
+          : (undoSnapshot ?? this.undoSnapshot),
+      tripCameraFitTrigger: tripCameraFitTrigger ?? this.tripCameraFitTrigger,
+      activeNavigation: clearActiveNavigation
+          ? null
+          : (activeNavigation ?? this.activeNavigation),
     );
   }
 }
 
 class ExploreUiNotifier extends Notifier<ExploreUiState> {
+  static const double _corridorThresholdKm = 2.5;
+  static const double _minMotorizedKm = 0.08;
+  static const double _maxTricycleKm = 8.0;
+  static const double _arrivalThresholdMeters = 60.0;
+  static const double _offRouteThresholdMeters = 250.0;
+
   int _routeRequestCounter = 0;
+  int _tripMutationSeq = 0;
+  int _stopIdSeq = 0;
+  int _undoIdSeq = 0;
 
   @override
   ExploreUiState build() => const ExploreUiState();
 
   void openSearch() {
+    if (state.isNavigating) return;
     state = state.copyWith(sheetMode: ExploreSheetMode.search);
   }
 
   void closeOverlay() {
     _routeRequestCounter++;
+    if (state.isNavigating) return;
     state = state.copyWith(
       sheetMode: ExploreSheetMode.none,
       searchQuery: '',
+      selectionKind: TripSelectionKind.none,
+      clearSelectedStopId: true,
+      clearSelectedLegIndex: true,
+      isEditingSelectedItem: false,
+      clearDragState: true,
+      clearDroppedPin: true,
+      routeCoordinates: const [],
+      clearPendingMetrics: true,
+    );
+  }
+
+  void clearTripSelection() {
+    if (state.isNavigating) return;
+    final isTripOrOverlaySheet =
+        state.sheetMode == ExploreSheetMode.stopDetails ||
+        state.sheetMode == ExploreSheetMode.legDetails ||
+        state.sheetMode == ExploreSheetMode.entireRoute ||
+        state.sheetMode == ExploreSheetMode.search;
+    state = state.copyWith(
+      sheetMode: isTripOrOverlaySheet ? ExploreSheetMode.none : state.sheetMode,
+      searchQuery: '',
+      selectionKind: TripSelectionKind.none,
+      clearSelectedStopId: true,
+      clearSelectedLegIndex: true,
+      isEditingSelectedItem: false,
+      clearDragState: true,
     );
   }
 
@@ -205,6 +558,7 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
   }
 
   void selectPlace(Place place) {
+    if (state.isNavigating) return;
     _routeRequestCounter++;
     final updatedRecent = [
       place,
@@ -218,15 +572,17 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
       searchQuery: '',
       clearDroppedPin: true,
       routeCoordinates: const [],
+      clearPendingMetrics: true,
       clearRouteStatusMessage: true,
+      selectionKind: TripSelectionKind.none,
+      clearSelectedStopId: true,
+      clearSelectedLegIndex: true,
+      isEditingSelectedItem: false,
     );
   }
 
   void setOriginPlace(Place? place) {
-    state = state.copyWith(
-      originPlace: place,
-      clearOriginPlace: place == null,
-    );
+    state = state.copyWith(originPlace: place, clearOriginPlace: place == null);
   }
 
   void setOptionMode(ExploreOptionMode mode) {
@@ -260,6 +616,7 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
   }
 
   void openCreateStopForSelectedPlace(BoundingBox? boundingBox) {
+    if (state.isNavigating) return;
     final place = state.selectedPlace;
     if (place == null) return;
     final coord = place.hasCoordinates
@@ -269,7 +626,19 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
       sheetMode: ExploreSheetMode.createStop,
       droppedPinPlace: place,
       droppedPinCoordinate: coord,
+      selectionKind: TripSelectionKind.none,
+      clearSelectedStopId: true,
+      clearSelectedLegIndex: true,
     );
+    final origin = state.currentLegStartCoordinate;
+    if (origin != null &&
+        (state.locationPermissionGranted || state.createdStops.isNotEmpty)) {
+      _fetchRoadRoute(
+        origin: origin,
+        destination: coord,
+        mode: state.optionMode,
+      );
+    }
   }
 
   void openNavigationPreview() {
@@ -281,22 +650,23 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
   }
 
   Future<LatLng?> refreshUserLocation() async {
-    final result =
-        await ref.read(locationServiceProvider).getCurrentLocation();
+    final result = await ref.read(locationServiceProvider).getCurrentLocation();
     if (result.status == LocationFetchStatus.ok && result.coordinate != null) {
+      updateNavigationLocation(result.coordinate!);
       state = state.copyWith(
         userCoordinate: result.coordinate,
         locationPermissionGranted: true,
-        clearRouteStatusMessage: true,
+        clearRouteStatusMessage: !state.isNavigating,
       );
       return result.coordinate;
     }
     if (result.status == LocationFetchStatus.permissionDenied) {
       state = state.copyWith(
         locationPermissionGranted: false,
-        routeStatusMessage:
-            'Location permission denied. Enable location access to calculate a route from your current position.',
-        routeCoordinates: const [],
+        routeStatusMessage: 'Location permission denied. Enable location access to calculate a route from your current position.',
+        routeCoordinates: state.createdStops.isEmpty
+            ? const []
+            : state.routeCoordinates,
       );
       return null;
     }
@@ -306,9 +676,7 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
   void setLocationPermissionGranted(bool granted) {
     state = state.copyWith(
       locationPermissionGranted: granted,
-      routeStatusMessage: granted
-          ? null
-          : 'Location permission denied. Enable location access to calculate a route from your current position.',
+      routeStatusMessage: granted ? null : 'Location permission denied. Enable location access to calculate a route from your current position.',
       clearRouteStatusMessage: granted,
       routeCoordinates: granted ? state.routeCoordinates : const [],
     );
@@ -329,27 +697,914 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
     JeepneyRoute? chosenRoute;
     if (state.optionMode == ExploreOptionMode.jeepney &&
         availableRoutes.isNotEmpty) {
-      chosenRoute = availableRoutes
+      chosenRoute =
+          availableRoutes
               .where((r) => r.id == state.selectedJeepneyRouteId)
               .firstOrNull ??
           availableRoutes.first;
     }
 
+    final isFirstStop = state.createdStops.isEmpty;
+    final originCoord =
+        state.tripOriginCoordinate ??
+        state.userCoordinate ??
+        (state.originPlace?.hasCoordinates == true
+            ? LatLng(
+                state.originPlace!.latitude!,
+                state.originPlace!.longitude!,
+              )
+            : pinCoord);
+    final originPlace =
+        state.tripOriginPlace ??
+        state.originPlace ??
+        Place(
+          id: 'user_current_location',
+          name: 'Current Location',
+          category: 'GPS Location',
+          latitude: originCoord.latitude,
+          longitude: originCoord.longitude,
+          source: 'Device location',
+          lastVerified: pinPlace.lastVerified,
+          isSample: pinPlace.isSample,
+        );
+
+    final legOrigin = isFirstStop
+        ? originCoord
+        : state.createdStops.last.coordinate;
+    final legCoords = state.routeCoordinates.length >= 2
+        ? state.routeCoordinates
+        : [legOrigin, pinCoord];
+
     final stop = CreatedLegStop(
+      id: 'stop_${++_stopIdSeq}',
       place: pinPlace,
       coordinate: pinCoord,
       mode: state.optionMode,
       jeepneyRoute: chosenRoute,
-      routeCoordinates: state.routeCoordinates,
+      routeCoordinates: legCoords,
+      distanceKm: state.pendingRouteDistanceKm,
+      durationMinutes: state.pendingRouteDurationMinutes,
+      isFallbackEstimate: state.pendingRouteIsFallback,
     );
 
     state = state.copyWith(
       sheetMode: ExploreSheetMode.none,
+      tripOriginCoordinate: isFirstStop
+          ? originCoord
+          : state.tripOriginCoordinate,
+      tripOriginPlace: isFirstStop ? originPlace : state.tripOriginPlace,
       createdStops: [...state.createdStops, stop],
       originPlace: pinPlace,
       clearDroppedPin: true,
       routeCoordinates: const [],
+      clearPendingMetrics: true,
       clearSelectedJeepneyRouteId: true,
+      clearRouteStatusMessage: true,
+      selectionKind: TripSelectionKind.none,
+      clearSelectedStopId: true,
+      clearSelectedLegIndex: true,
+      isEditingSelectedItem: false,
+    );
+  }
+
+  /// Selects a stop on the map or from a sheet (mutually exclusive selection).
+  void selectStop(String stopId) {
+    if (state.isNavigating) return;
+    final exists = state.createdStops.any((s) => s.id == stopId);
+    if (!exists) return;
+    state = state.copyWith(
+      sheetMode: ExploreSheetMode.stopDetails,
+      selectionKind: TripSelectionKind.stop,
+      selectedStopId: stopId,
+      clearSelectedLegIndex: true,
+      isEditingSelectedItem: false,
+      clearDroppedPin: true,
+      routeCoordinates: const [],
+      clearPendingMetrics: true,
+    );
+  }
+
+  /// Selects a leg on the map or from the trip summary (mutually exclusive).
+  void selectLeg(int legIndex) {
+    if (state.isNavigating) return;
+    if (legIndex < 0 || legIndex >= state.createdStops.length) return;
+    state = state.copyWith(
+      sheetMode: ExploreSheetMode.legDetails,
+      selectionKind: TripSelectionKind.leg,
+      selectedLegIndex: legIndex,
+      clearSelectedStopId: true,
+      isEditingSelectedItem: false,
+      clearDroppedPin: true,
+      routeCoordinates: const [],
+      clearPendingMetrics: true,
+    );
+  }
+
+  /// Selects the entire trip route, fits camera bounds, and opens summary.
+  void selectEntireRoute() {
+    if (state.isNavigating) return;
+    if (state.createdStops.isEmpty) return;
+    state = state.copyWith(
+      sheetMode: ExploreSheetMode.entireRoute,
+      selectionKind: TripSelectionKind.entireRoute,
+      clearSelectedStopId: true,
+      clearSelectedLegIndex: true,
+      isEditingSelectedItem: false,
+      clearDroppedPin: true,
+      routeCoordinates: const [],
+      clearPendingMetrics: true,
+      tripCameraFitTrigger: state.tripCameraFitTrigger + 1,
+    );
+  }
+
+  void startEditingSelectedItem() {
+    if (state.isNavigating) return;
+    if (state.activeEditLegIndex == null) return;
+    state = state.copyWith(isEditingSelectedItem: true);
+  }
+
+  void cancelEditingSelectedItem() {
+    state = state.copyWith(isEditingSelectedItem: false);
+  }
+
+  /// Recalculates the edited leg with [mode] / [jeepneyRouteId] without changing
+  /// stop locations. Keeps old route visible on offline/failure.
+  Future<bool> saveEditedLegMode({
+    required ExploreOptionMode mode,
+    String? jeepneyRouteId,
+    required List<JeepneyRoute> availableRoutes,
+  }) async {
+    if (state.isNavigating) return false;
+    final legIdx = state.activeEditLegIndex;
+    if (legIdx == null || legIdx >= state.createdStops.length) return false;
+
+    final targetStop = state.createdStops[legIdx];
+    final origin = state.legOriginCoordinate(legIdx);
+
+    if (state.isOffline) {
+      state = state.copyWith(
+        routeStatusMessage: 'No internet connection — kept existing leg route.',
+      );
+      return false;
+    }
+
+    JeepneyRoute? chosenRoute;
+    if (mode == ExploreOptionMode.jeepney && availableRoutes.isNotEmpty) {
+      chosenRoute =
+          availableRoutes.where((r) => r.id == jeepneyRouteId).firstOrNull ??
+          targetStop.jeepneyRoute ??
+          availableRoutes.first;
+    }
+
+    final seq = ++_tripMutationSeq;
+    state = state.copyWith(
+      isRecalculatingRoute: true,
+      routeStatusMessage: 'Updating leg route...',
+    );
+
+    final result = await ref
+        .read(roadRouteServiceProvider)
+        .getRoadRoute(
+          origin: origin,
+          destination: targetStop.coordinate,
+          profile: _orsProfileFor(mode),
+        );
+
+    if (seq != _tripMutationSeq) return false;
+
+    if (result.isHardFailure || result.points.length < 2) {
+      state = state.copyWith(
+        isRecalculatingRoute: false,
+        routeStatusMessage:
+            '${result.statusMessage ?? "Could not recalculate leg."} Kept existing route.',
+      );
+      return false;
+    }
+
+    final currentIdx = state.createdStops.indexWhere(
+      (s) => s.id == targetStop.id,
+    );
+    if (currentIdx < 0) {
+      state = state.copyWith(isRecalculatingRoute: false);
+      return false;
+    }
+
+    final updatedStops = [...state.createdStops];
+    updatedStops[currentIdx] = updatedStops[currentIdx].copyWith(
+      mode: mode,
+      jeepneyRoute: chosenRoute,
+      clearJeepneyRoute: mode != ExploreOptionMode.jeepney,
+      routeCoordinates: result.points,
+      distanceKm: result.distanceKm,
+      durationMinutes: result.durationMinutes,
+      isFallbackEstimate: !result.isRoadRouted,
+    );
+
+    final stillOnSameItem =
+        (state.selectionKind == TripSelectionKind.stop &&
+            state.selectedStopId == targetStop.id) ||
+        (state.selectionKind == TripSelectionKind.leg &&
+            state.selectedLegIndex == currentIdx);
+
+    state = state.copyWith(
+      createdStops: updatedStops,
+      isRecalculatingRoute: false,
+      isEditingSelectedItem: stillOnSameItem
+          ? false
+          : state.isEditingSelectedItem,
+      clearRouteStatusMessage: true,
+    );
+    return true;
+  }
+
+  /// Begins hold-and-drag on the currently selected stop only.
+  bool startDraggingSelectedStop() {
+    if (state.isNavigating || state.isEditingSelectedItem) return false;
+    if (state.selectionKind != TripSelectionKind.stop) return false;
+    final stop = state.selectedStop;
+    if (stop == null) return false;
+
+    state = state.copyWith(
+      isDraggingSelectedStop: true,
+      draggingStopId: stop.id,
+      dragPreviewCoordinate: stop.coordinate,
+    );
+    return true;
+  }
+
+  void updateDragSelectedStop(LatLng coordinate) {
+    if (!state.isDraggingSelectedStop) return;
+    state = state.copyWith(dragPreviewCoordinate: coordinate);
+  }
+
+  void cancelDraggingSelectedStop() {
+    if (!state.isDraggingSelectedStop) return;
+    state = state.copyWith(clearDragState: true);
+  }
+
+  /// Finishes hold-and-drag of the selected stop, validating overlap and
+  /// recalculating the incoming and outgoing legs on release.
+  Future<bool> finishDraggingSelectedStop({
+    required LatLng finalCoordinate,
+    required List<Place> knownPlaces,
+    bool screenOverlapWithOtherStop = false,
+  }) async {
+    final draggedId = state.draggingStopId;
+    if (!state.isDraggingSelectedStop || draggedId == null) return false;
+
+    final stopIdx = state.createdStops.indexWhere((s) => s.id == draggedId);
+    if (stopIdx < 0) {
+      state = state.copyWith(clearDragState: true);
+      return false;
+    }
+
+    final oldStopsSnapshot = [...state.createdStops];
+    final draggedStop = oldStopsSnapshot[stopIdx];
+
+    // Check dropping onto another stop (geometric or screen overlap).
+    var droppedOnOther = screenOverlapWithOtherStop;
+    if (!droppedOnOther) {
+      for (final other in oldStopsSnapshot) {
+        if (other.id == draggedId) continue;
+        final dKm = HaversineDistanceService.computeHaversineKm(
+          finalCoordinate.latitude,
+          finalCoordinate.longitude,
+          other.coordinate.latitude,
+          other.coordinate.longitude,
+        );
+        if (dKm < 0.035) {
+          droppedOnOther = true;
+          break;
+        }
+      }
+    }
+
+    if (droppedOnOther) {
+      state = state.copyWith(
+        clearDragState: true,
+        routeStatusMessage:
+            'Cannot drop a stop onto another stop — move cancelled.',
+      );
+      return false;
+    }
+
+    if (state.isOffline) {
+      state = state.copyWith(
+        clearDragState: true,
+        routeStatusMessage:
+            'No internet connection — restored stop position and routes.',
+      );
+      return false;
+    }
+
+    final seq = ++_tripMutationSeq;
+    state = state.copyWith(
+      clearDragState: true,
+      isRecalculatingRoute: true,
+      routeStatusMessage: 'Recalculating affected routes...',
+    );
+
+    final incomingOrigin = state.legOriginCoordinate(stopIdx);
+    final hasOutgoing = stopIdx + 1 < oldStopsSnapshot.length;
+    final outgoingStop = hasOutgoing ? oldStopsSnapshot[stopIdx + 1] : null;
+
+    final incomingModeResolution = await _resolveEffectiveModeForLeg(
+      origin: incomingOrigin,
+      destination: finalCoordinate,
+      currentMode: draggedStop.mode,
+      jeepneyRoute: draggedStop.jeepneyRoute,
+      legNumber: stopIdx + 1,
+    );
+
+    ({ExploreOptionMode mode, JeepneyRoute? jeepneyRoute, String? notice})?
+    outgoingModeResolution;
+    if (outgoingStop != null) {
+      outgoingModeResolution = await _resolveEffectiveModeForLeg(
+        origin: finalCoordinate,
+        destination: outgoingStop.coordinate,
+        currentMode: outgoingStop.mode,
+        jeepneyRoute: outgoingStop.jeepneyRoute,
+        legNumber: stopIdx + 2,
+      );
+    }
+
+    final roadService = ref.read(roadRouteServiceProvider);
+    final futures = <Future<RoadRouteResult>>[
+      roadService.getRoadRoute(
+        origin: incomingOrigin,
+        destination: finalCoordinate,
+        profile: _orsProfileFor(incomingModeResolution.mode),
+      ),
+      if (outgoingStop != null && outgoingModeResolution != null)
+        roadService.getRoadRoute(
+          origin: finalCoordinate,
+          destination: outgoingStop.coordinate,
+          profile: _orsProfileFor(outgoingModeResolution.mode),
+        ),
+    ];
+
+    final results = await Future.wait(futures);
+    if (seq != _tripMutationSeq) return false;
+
+    final incomingResult = results[0];
+    final outgoingResult = results.length > 1 ? results[1] : null;
+
+    if (incomingResult.isHardFailure ||
+        incomingResult.points.length < 2 ||
+        (outgoingResult != null &&
+            (outgoingResult.isHardFailure ||
+                outgoingResult.points.length < 2))) {
+      final errMsg = incomingResult.isHardFailure
+          ? incomingResult.statusMessage
+          : outgoingResult?.statusMessage;
+      state = state.copyWith(
+        isRecalculatingRoute: false,
+        routeStatusMessage:
+            '${errMsg ?? "Route recalculation failed."} Restored pin and previous routes.',
+      );
+      return false;
+    }
+
+    final currentIdx = state.createdStops.indexWhere((s) => s.id == draggedId);
+    if (currentIdx < 0) {
+      state = state.copyWith(isRecalculatingRoute: false);
+      return false;
+    }
+
+    final undo = TripUndoSnapshot(
+      undoId: ++_undoIdSeq,
+      description: 'Moved ${draggedStop.place.name}',
+      createdStops: [...state.createdStops],
+      tripOriginCoordinate: state.tripOriginCoordinate,
+      tripOriginPlace: state.tripOriginPlace,
+    );
+
+    final updatedPlace = _buildPlaceForCoordinate(
+      id: draggedStop.place.id,
+      coordinate: finalCoordinate,
+      knownPlaces: knownPlaces,
+      fallbackVerified: draggedStop.place.lastVerified,
+    );
+
+    final updatedStops = [...state.createdStops];
+    updatedStops[currentIdx] = updatedStops[currentIdx].copyWith(
+      place: updatedPlace,
+      coordinate: finalCoordinate,
+      mode: incomingModeResolution.mode,
+      jeepneyRoute: incomingModeResolution.jeepneyRoute,
+      clearJeepneyRoute:
+          incomingModeResolution.mode != ExploreOptionMode.jeepney,
+      routeCoordinates: incomingResult.points,
+      distanceKm: incomingResult.distanceKm,
+      durationMinutes: incomingResult.durationMinutes,
+      isFallbackEstimate: !incomingResult.isRoadRouted,
+    );
+
+    if (outgoingResult != null &&
+        outgoingModeResolution != null &&
+        currentIdx + 1 < updatedStops.length) {
+      updatedStops[currentIdx + 1] = updatedStops[currentIdx + 1].copyWith(
+        mode: outgoingModeResolution.mode,
+        jeepneyRoute: outgoingModeResolution.jeepneyRoute,
+        clearJeepneyRoute:
+            outgoingModeResolution.mode != ExploreOptionMode.jeepney,
+        routeCoordinates: outgoingResult.points,
+        distanceKm: outgoingResult.distanceKm,
+        durationMinutes: outgoingResult.durationMinutes,
+        isFallbackEstimate: !outgoingResult.isRoadRouted,
+      );
+    }
+
+    final notices = [
+      if (incomingModeResolution.notice != null) incomingModeResolution.notice!,
+      if (outgoingModeResolution?.notice != null)
+        outgoingModeResolution!.notice!,
+    ];
+
+    state = state.copyWith(
+      createdStops: updatedStops,
+      isRecalculatingRoute: false,
+      undoSnapshot: undo,
+      routeStatusMessage: notices.isNotEmpty ? notices.join(' ') : null,
+      clearRouteStatusMessage: notices.isEmpty,
+    );
+    return true;
+  }
+
+  /// Deletes the selected stop immediately (no confirmation dialog), recalculating
+  /// the connecting leg when removing a non-terminal stop, with Undo support.
+  Future<bool> deleteSelectedStop() async {
+    if (state.isNavigating) return false;
+    final stopId = state.selectedStopId;
+    if (stopId == null) return false;
+    final idx = state.createdStops.indexWhere((s) => s.id == stopId);
+    if (idx < 0) return false;
+
+    final targetStop = state.createdStops[idx];
+    final isLastStop = idx == state.createdStops.length - 1;
+
+    if (isLastStop) {
+      final undo = TripUndoSnapshot(
+        undoId: ++_undoIdSeq,
+        description: 'Deleted ${targetStop.place.name}',
+        createdStops: [...state.createdStops],
+        tripOriginCoordinate: state.tripOriginCoordinate,
+        tripOriginPlace: state.tripOriginPlace,
+      );
+      final remaining = [...state.createdStops]..removeAt(idx);
+      state = state.copyWith(
+        createdStops: remaining,
+        clearTripOrigin: remaining.isEmpty,
+        sheetMode: ExploreSheetMode.none,
+        selectionKind: TripSelectionKind.none,
+        clearSelectedStopId: true,
+        clearSelectedLegIndex: true,
+        isEditingSelectedItem: false,
+        undoSnapshot: undo,
+        clearRouteStatusMessage: true,
+      );
+      return true;
+    }
+
+    // Deleting a middle (or first when another follows) stop requires
+    // reconnecting the previous origin to the next stop.
+    if (state.isOffline) {
+      state = state.copyWith(
+        routeStatusMessage: 'No internet connection — cannot recalculate route after deleting stop.',
+      );
+      return false;
+    }
+
+    final seq = ++_tripMutationSeq;
+    state = state.copyWith(
+      isRecalculatingRoute: true,
+      routeStatusMessage: 'Recalculating route...',
+    );
+
+    final nextStop = state.createdStops[idx + 1];
+    final newOrigin = idx == 0
+        ? state.legOriginCoordinate(0)
+        : state.createdStops[idx - 1].coordinate;
+
+    final modeResolution = await _resolveEffectiveModeForLeg(
+      origin: newOrigin,
+      destination: nextStop.coordinate,
+      currentMode: nextStop.mode,
+      jeepneyRoute: nextStop.jeepneyRoute,
+      legNumber: idx + 1,
+    );
+
+    final result = await ref
+        .read(roadRouteServiceProvider)
+        .getRoadRoute(
+          origin: newOrigin,
+          destination: nextStop.coordinate,
+          profile: _orsProfileFor(modeResolution.mode),
+        );
+
+    if (seq != _tripMutationSeq) return false;
+
+    if (result.isHardFailure || result.points.length < 2) {
+      state = state.copyWith(
+        isRecalculatingRoute: false,
+        routeStatusMessage:
+            '${result.statusMessage ?? "Could not recalculate connecting leg."} Stop kept.',
+      );
+      return false;
+    }
+
+    final currentIdx = state.createdStops.indexWhere((s) => s.id == stopId);
+    if (currentIdx < 0 || currentIdx + 1 >= state.createdStops.length) {
+      state = state.copyWith(isRecalculatingRoute: false);
+      return false;
+    }
+
+    final undo = TripUndoSnapshot(
+      undoId: ++_undoIdSeq,
+      description: 'Deleted ${targetStop.place.name}',
+      createdStops: [...state.createdStops],
+      tripOriginCoordinate: state.tripOriginCoordinate,
+      tripOriginPlace: state.tripOriginPlace,
+    );
+
+    final updated = [...state.createdStops];
+    updated[currentIdx + 1] = updated[currentIdx + 1].copyWith(
+      mode: modeResolution.mode,
+      jeepneyRoute: modeResolution.jeepneyRoute,
+      clearJeepneyRoute: modeResolution.mode != ExploreOptionMode.jeepney,
+      routeCoordinates: result.points,
+      distanceKm: result.distanceKm,
+      durationMinutes: result.durationMinutes,
+      isFallbackEstimate: !result.isRoadRouted,
+    );
+    updated.removeAt(currentIdx);
+
+    state = state.copyWith(
+      createdStops: updated,
+      isRecalculatingRoute: false,
+      sheetMode: ExploreSheetMode.none,
+      selectionKind: TripSelectionKind.none,
+      clearSelectedStopId: true,
+      clearSelectedLegIndex: true,
+      isEditingSelectedItem: false,
+      undoSnapshot: undo,
+      routeStatusMessage: modeResolution.notice,
+      clearRouteStatusMessage: modeResolution.notice == null,
+    );
+    return true;
+  }
+
+  void undoLastTripAction() {
+    final snapshot = state.undoSnapshot;
+    if (snapshot == null || state.isNavigating) return;
+    _tripMutationSeq++;
+    state = state.copyWith(
+      createdStops: snapshot.createdStops,
+      tripOriginCoordinate: snapshot.tripOriginCoordinate,
+      tripOriginPlace: snapshot.tripOriginPlace,
+      clearTripOrigin: snapshot.createdStops.isEmpty,
+      clearUndoSnapshot: true,
+      clearDragState: true,
+      isRecalculatingRoute: false,
+      isEditingSelectedItem: false,
+      selectionKind: TripSelectionKind.none,
+      clearSelectedStopId: true,
+      clearSelectedLegIndex: true,
+      sheetMode: ExploreSheetMode.none,
+      clearRouteStatusMessage: true,
+    );
+  }
+
+  void clearTrip() {
+    if (state.isNavigating) return;
+    _tripMutationSeq++;
+    _routeRequestCounter++;
+    state = state.copyWith(
+      createdStops: const [],
+      clearTripOrigin: true,
+      clearUndoSnapshot: true,
+      clearDragState: true,
+      isRecalculatingRoute: false,
+      isEditingSelectedItem: false,
+      selectionKind: TripSelectionKind.none,
+      clearSelectedStopId: true,
+      clearSelectedLegIndex: true,
+      sheetMode: ExploreSheetMode.none,
+      clearDroppedPin: true,
+      routeCoordinates: const [],
+      clearPendingMetrics: true,
+      clearRouteStatusMessage: true,
+    );
+  }
+
+  SavedTrip? buildSavedTrip({required String id, required String name}) {
+    if (state.createdStops.isEmpty) return null;
+    final origin = state.legOriginCoordinate(0);
+    final originName = state.tripOriginPlace?.name ?? 'Current Location';
+    final now = DateTime.now().toUtc().toIso8601String();
+    return SavedTrip(
+      id: id,
+      name: name.trim(),
+      originName: originName,
+      originLatitude: origin.latitude,
+      originLongitude: origin.longitude,
+      createdAt: now,
+      updatedAt: now,
+      stops: [
+        for (var i = 0; i < state.createdStops.length; i++)
+          _toSavedTripStop(i, state.createdStops[i]),
+      ],
+    );
+  }
+
+  SavedTripStop _toSavedTripStop(int index, CreatedLegStop stop) {
+    final origin = state.legOriginCoordinate(index);
+    return SavedTripStop(
+      id: stop.id,
+      placeId: stop.place.id,
+      name: stop.place.name,
+      category: stop.place.category,
+      latitude: stop.coordinate.latitude,
+      longitude: stop.coordinate.longitude,
+      source: stop.place.source,
+      lastVerified: stop.place.lastVerified,
+      isSample: stop.place.isSample,
+      modeValue: stop.mode.name,
+      jeepneyRouteId: stop.jeepneyRoute?.id,
+      jeepneyRouteCode: stop.jeepneyRoute?.code,
+      jeepneyRouteName: stop.jeepneyRoute?.name,
+      routeCoordinates: [
+        for (final pt in stop.routeCoordinates) [pt.latitude, pt.longitude],
+      ],
+      distanceKm: stop.computedDistanceKm(origin),
+      durationMinutes: stop.estimatedDurationMinutes(origin),
+      isFallbackEstimate: stop.isFallbackEstimate,
+    );
+  }
+
+  void loadSavedTrip(SavedTrip trip) {
+    if (state.isNavigating) return;
+    _tripMutationSeq++;
+    _routeRequestCounter++;
+
+    final originCoord = LatLng(trip.originLatitude, trip.originLongitude);
+    final originPlace = Place(
+      id: 'saved_origin_${trip.id}',
+      name: trip.originName,
+      category: 'Trip Origin',
+      latitude: trip.originLatitude,
+      longitude: trip.originLongitude,
+      source: 'Saved trip',
+      lastVerified: '2026-01-01',
+      isSample: trip.stops.any((s) => s.isSample),
+    );
+
+    final restoredStops = <CreatedLegStop>[];
+    for (final s in trip.stops) {
+      final coord = LatLng(s.latitude, s.longitude);
+      final mode = ExploreOptionMode.fromValue(s.modeValue);
+      final jeepneyRoute =
+          (mode == ExploreOptionMode.jeepney && s.jeepneyRouteId != null)
+          ? JeepneyRoute(
+              id: s.jeepneyRouteId!,
+              code: s.jeepneyRouteCode ?? s.jeepneyRouteId!,
+              name: s.jeepneyRouteName ?? s.jeepneyRouteCode ?? 'Jeepney',
+              origin: trip.originName,
+              destination: s.name,
+              notes: null,
+              source: 'Saved trip',
+              lastVerified: s.lastVerified,
+              isSample: s.isSample,
+            )
+          : null;
+      final pts = s.routeCoordinates.length >= 2
+          ? [for (final c in s.routeCoordinates) LatLng(c[0], c[1])]
+          : [
+              restoredStops.isEmpty
+                  ? originCoord
+                  : restoredStops.last.coordinate,
+              coord,
+            ];
+      restoredStops.add(
+        CreatedLegStop(
+          id: s.id.isNotEmpty ? s.id : 'stop_${++_stopIdSeq}',
+          place: Place(
+            id: s.placeId,
+            name: s.name,
+            category: s.category,
+            latitude: s.latitude,
+            longitude: s.longitude,
+            source: s.source,
+            lastVerified: s.lastVerified,
+            isSample: s.isSample,
+          ),
+          coordinate: coord,
+          mode: mode,
+          jeepneyRoute: jeepneyRoute,
+          routeCoordinates: pts,
+          distanceKm: s.distanceKm,
+          durationMinutes: s.durationMinutes,
+          isFallbackEstimate: s.isFallbackEstimate,
+        ),
+      );
+    }
+
+    state = state.copyWith(
+      tripOriginCoordinate: originCoord,
+      tripOriginPlace: originPlace,
+      createdStops: restoredStops,
+      clearUndoSnapshot: true,
+      clearDragState: true,
+      clearDroppedPin: true,
+      routeCoordinates: const [],
+      clearPendingMetrics: true,
+      clearActiveNavigation: true,
+      isEditingSelectedItem: false,
+      selectionKind: restoredStops.isNotEmpty
+          ? TripSelectionKind.entireRoute
+          : TripSelectionKind.none,
+      clearSelectedStopId: true,
+      clearSelectedLegIndex: true,
+      sheetMode: restoredStops.isNotEmpty
+          ? ExploreSheetMode.entireRoute
+          : ExploreSheetMode.none,
+      tripCameraFitTrigger: state.tripCameraFitTrigger + 1,
+      clearRouteStatusMessage: true,
+    );
+  }
+
+  /// Starts step-by-step live navigation along [createdStops].
+  bool startTripNavigation() {
+    if (!state.locationPermissionGranted) {
+      state = state.copyWith(
+        routeStatusMessage:
+            'Location permission is required to start navigation.',
+      );
+      return false;
+    }
+    if (state.createdStops.isEmpty ||
+        state.createdStops.any((s) => s.routeCoordinates.length < 2)) {
+      state = state.copyWith(
+        routeStatusMessage:
+            'Cannot start navigation: every leg must have a valid route.',
+      );
+      return false;
+    }
+
+    state = state.copyWith(
+      sheetMode: ExploreSheetMode.activeNavigation,
+      selectionKind: TripSelectionKind.entireRoute,
+      clearSelectedStopId: true,
+      clearSelectedLegIndex: true,
+      isEditingSelectedItem: false,
+      clearDragState: true,
+      clearDroppedPin: true,
+      routeCoordinates: const [],
+      clearPendingMetrics: true,
+      activeNavigation: const ActiveTripNavigationState(currentLegIndex: 0),
+      clearRouteStatusMessage: true,
+    );
+    if (state.userCoordinate != null) {
+      updateNavigationLocation(state.userCoordinate!);
+    }
+    return true;
+  }
+
+  void updateNavigationLocation(LatLng gpsCoord) {
+    final nav = state.activeNavigation;
+    if (nav == null || nav.isCompleted) return;
+    if (nav.currentLegIndex < 0 ||
+        nav.currentLegIndex >= state.createdStops.length) {
+      return;
+    }
+
+    final targetStop = state.createdStops[nav.currentLegIndex];
+    final distMeters =
+        HaversineDistanceService.computeHaversineKm(
+          gpsCoord.latitude,
+          gpsCoord.longitude,
+          targetStop.coordinate.latitude,
+          targetStop.coordinate.longitude,
+        ) *
+        1000.0;
+
+    if (distMeters <= _arrivalThresholdMeters) {
+      if (nav.currentLegIndex < state.createdStops.length - 1) {
+        final nextIdx = nav.currentLegIndex + 1;
+        final nextTarget = state.createdStops[nextIdx].coordinate;
+        final nextDist =
+            HaversineDistanceService.computeHaversineKm(
+              gpsCoord.latitude,
+              gpsCoord.longitude,
+              nextTarget.latitude,
+              nextTarget.longitude,
+            ) *
+            1000.0;
+        state = state.copyWith(
+          userCoordinate: gpsCoord,
+          activeNavigation: ActiveTripNavigationState(
+            currentLegIndex: nextIdx,
+            isCompleted: false,
+            askReroutePrompt: false,
+            distanceToTargetMeters: nextDist,
+          ),
+        );
+      } else {
+        state = state.copyWith(
+          userCoordinate: gpsCoord,
+          activeNavigation: nav.copyWith(
+            isCompleted: true,
+            askReroutePrompt: false,
+            distanceToTargetMeters: distMeters,
+          ),
+        );
+      }
+      return;
+    }
+
+    final offRouteMeters =
+        _distanceToPolylineKm(gpsCoord, targetStop.routeCoordinates) * 1000.0;
+
+    state = state.copyWith(
+      userCoordinate: gpsCoord,
+      activeNavigation: nav.copyWith(
+        distanceToTargetMeters: distMeters,
+        askReroutePrompt:
+            nav.askReroutePrompt || offRouteMeters > _offRouteThresholdMeters,
+      ),
+    );
+  }
+
+  Future<bool> confirmNavigationReroute() async {
+    final nav = state.activeNavigation;
+    if (nav == null || nav.isCompleted) return false;
+    final legIdx = nav.currentLegIndex;
+    if (legIdx < 0 || legIdx >= state.createdStops.length) return false;
+    final currentOrigin =
+        state.userCoordinate ?? state.legOriginCoordinate(legIdx);
+    final stop = state.createdStops[legIdx];
+
+    if (state.isOffline) {
+      state = state.copyWith(
+        activeNavigation: nav.copyWith(askReroutePrompt: false),
+        routeStatusMessage: 'No internet connection — kept existing route.',
+      );
+      return false;
+    }
+
+    final result = await ref
+        .read(roadRouteServiceProvider)
+        .getRoadRoute(
+          origin: currentOrigin,
+          destination: stop.coordinate,
+          profile: _orsProfileFor(stop.mode),
+        );
+
+    final latestNav = state.activeNavigation;
+    if (latestNav == null || latestNav.currentLegIndex != legIdx) return false;
+
+    if (result.isHardFailure || result.points.length < 2) {
+      state = state.copyWith(
+        activeNavigation: latestNav.copyWith(askReroutePrompt: false),
+        routeStatusMessage:
+            '${result.statusMessage ?? "Reroute failed."} Kept existing route.',
+      );
+      return false;
+    }
+
+    final updatedStops = [...state.createdStops];
+    updatedStops[legIdx] = updatedStops[legIdx].copyWith(
+      routeCoordinates: result.points,
+      distanceKm: result.distanceKm,
+      durationMinutes: result.durationMinutes,
+      isFallbackEstimate: !result.isRoadRouted,
+    );
+
+    state = state.copyWith(
+      createdStops: updatedStops,
+      activeNavigation: latestNav.copyWith(askReroutePrompt: false),
+      clearRouteStatusMessage: true,
+    );
+    return true;
+  }
+
+  void dismissNavigationReroutePrompt() {
+    final nav = state.activeNavigation;
+    if (nav == null) return;
+    state = state.copyWith(
+      activeNavigation: nav.copyWith(askReroutePrompt: false),
+    );
+  }
+
+  void endTripNavigation() {
+    state = state.copyWith(
+      clearActiveNavigation: true,
+      sheetMode: state.createdStops.isNotEmpty
+          ? ExploreSheetMode.entireRoute
+          : ExploreSheetMode.none,
+      selectionKind: state.createdStops.isNotEmpty
+          ? TripSelectionKind.entireRoute
+          : TripSelectionKind.none,
       clearRouteStatusMessage: true,
     );
   }
@@ -359,6 +1614,122 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
     return LatLng(
       (bbox.minLat + bbox.maxLat) / 2.0,
       (bbox.minLng + bbox.maxLng) / 2.0,
+    );
+  }
+
+  Place _buildPlaceForCoordinate({
+    required String id,
+    required LatLng coordinate,
+    required List<Place> knownPlaces,
+    String fallbackVerified = '2026-01-01',
+  }) {
+    Place? nearestKnown;
+    var nearestDistKm = double.infinity;
+    final placesWithCoords = knownPlaces
+        .where((p) => p.hasCoordinates)
+        .toList();
+    for (final candidate in placesWithCoords) {
+      final d = HaversineDistanceService.computeHaversineKm(
+        coordinate.latitude,
+        coordinate.longitude,
+        candidate.latitude!,
+        candidate.longitude!,
+      );
+      if (d < nearestDistKm) {
+        nearestDistKm = d;
+        nearestKnown = candidate;
+      }
+    }
+
+    final isSample = knownPlaces.any((p) => p.isSample);
+    final pinName = (nearestKnown != null && nearestDistKm < 1.2)
+        ? 'Near ${nearestKnown.name}'
+        : 'Pinned Stop (${coordinate.latitude.toStringAsFixed(3)}, ${coordinate.longitude.toStringAsFixed(3)})';
+
+    return Place(
+      id: id,
+      name: pinName,
+      category:
+          'Dropped Pin • ${coordinate.latitude.toStringAsFixed(4)}, ${coordinate.longitude.toStringAsFixed(4)}',
+      latitude: coordinate.latitude,
+      longitude: coordinate.longitude,
+      source: 'Map long-press',
+      lastVerified: nearestKnown?.lastVerified ?? fallbackVerified,
+      isSample: isSample,
+    );
+  }
+
+  Future<({ExploreOptionMode mode, JeepneyRoute? jeepneyRoute, String? notice})>
+  _resolveEffectiveModeForLeg({
+    required LatLng origin,
+    required LatLng destination,
+    required ExploreOptionMode currentMode,
+    required JeepneyRoute? jeepneyRoute,
+    required int legNumber,
+  }) async {
+    if (currentMode == ExploreOptionMode.walk) {
+      return (mode: ExploreOptionMode.walk, jeepneyRoute: null, notice: null);
+    }
+
+    final distKm = HaversineDistanceService.computeHaversineKm(
+      origin.latitude,
+      origin.longitude,
+      destination.latitude,
+      destination.longitude,
+    );
+
+    if (distKm < _minMotorizedKm) {
+      return (
+        mode: ExploreOptionMode.walk,
+        jeepneyRoute: null,
+        notice: 'Leg $legNumber is within walking distance — switched to Walk.',
+      );
+    }
+
+    if (currentMode == ExploreOptionMode.tricycle) {
+      if (distKm > _maxTricycleKm) {
+        return (
+          mode: ExploreOptionMode.walk,
+          jeepneyRoute: null,
+          notice:
+              'Tricycle no longer applies for Leg $legNumber — switched to Walk.',
+        );
+      }
+      return (
+        mode: ExploreOptionMode.tricycle,
+        jeepneyRoute: null,
+        notice: null,
+      );
+    }
+
+    // Jeepney validation against route_stops corridor when stop geometry exists.
+    if (jeepneyRoute != null) {
+      final stops = await ref
+          .read(transitRepositoryProvider)
+          .getRouteStops(jeepneyRoute.id);
+      final stopCoords = stops
+          .where((s) => s.hasCoordinates)
+          .map((s) => LatLng(s.latitude!, s.longitude!))
+          .toList();
+      if (stopCoords.isNotEmpty) {
+        final originDist = _distanceToPolylineKm(origin, stopCoords);
+        final destDist = _distanceToPolylineKm(destination, stopCoords);
+        if (originDist > _corridorThresholdKm ||
+            destDist > _corridorThresholdKm) {
+          return (
+            mode: ExploreOptionMode.walk,
+            jeepneyRoute: null,
+            notice:
+                'Jeepney ${jeepneyRoute.code} no longer applies for Leg $legNumber — switched to Walk.',
+          );
+        }
+      }
+    }
+
+    return (
+      mode: ExploreOptionMode.jeepney,
+      jeepneyRoute: jeepneyRoute,
+      notice: null,
     );
   }
 
@@ -373,45 +1744,20 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
     required BoundingBox? boundingBox,
     required List<Place> knownPlaces,
   }) async {
+    if (state.isNavigating || state.isDraggingSelectedStop) return;
+
     final userCoord = state.userCoordinate ?? _defaultCenter(boundingBox);
     final legStartCoord = state.createdStops.isNotEmpty
         ? state.createdStops.last.coordinate
         : userCoord;
 
-    Place? nearestKnown;
-    var nearestDistKm = double.infinity;
-    final placesWithCoords =
-        knownPlaces.where((p) => p.hasCoordinates).toList();
-    for (final candidate in placesWithCoords) {
-      final d = HaversineDistanceService.computeHaversineKm(
-        pinCoordinate.latitude,
-        pinCoordinate.longitude,
-        candidate.latitude!,
-        candidate.longitude!,
-      );
-      if (d < nearestDistKm) {
-        nearestDistKm = d;
-        nearestKnown = candidate;
-      }
-    }
-
-    final isSample = knownPlaces.any((p) => p.isSample);
-    final pinName = (nearestKnown != null && nearestDistKm < 1.2)
-        ? 'Near ${nearestKnown.name}'
-        : 'Pinned Stop (${pinCoordinate.latitude.toStringAsFixed(3)}, ${pinCoordinate.longitude.toStringAsFixed(3)})';
-
-    final droppedPlace = Place(
+    final droppedPlace = _buildPlaceForCoordinate(
       id: 'dropped_pin_${state.createdStops.length + 1}',
-      name: pinName,
-      category:
-          'Dropped Pin • ${pinCoordinate.latitude.toStringAsFixed(4)}, ${pinCoordinate.longitude.toStringAsFixed(4)}',
-      latitude: pinCoordinate.latitude,
-      longitude: pinCoordinate.longitude,
-      source: 'Map long-press',
-      lastVerified: nearestKnown?.lastVerified ?? '2026-01-01',
-      isSample: isSample,
+      coordinate: pinCoordinate,
+      knownPlaces: knownPlaces,
     );
 
+    final isSample = knownPlaces.any((p) => p.isSample);
     final legOriginPlace = state.createdStops.isNotEmpty
         ? state.createdStops.last.place
         : Place(
@@ -421,7 +1767,7 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
             latitude: legStartCoord.latitude,
             longitude: legStartCoord.longitude,
             source: 'Device location',
-            lastVerified: nearestKnown?.lastVerified ?? '2026-01-01',
+            lastVerified: droppedPlace.lastVerified,
             isSample: isSample,
           );
 
@@ -435,8 +1781,11 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
         droppedPinCoordinate: pinCoordinate,
         droppedPinPlace: droppedPlace,
         routeCoordinates: const [],
-        routeStatusMessage:
-            'Location permission denied. Enable location access to calculate a route from your current position.',
+        clearPendingMetrics: true,
+        selectionKind: TripSelectionKind.none,
+        clearSelectedStopId: true,
+        clearSelectedLegIndex: true,
+        routeStatusMessage: 'Location permission denied. Enable location access to calculate a route from your current position.',
       );
       return;
     }
@@ -448,6 +1797,10 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
       userCoordinate: userCoord,
       droppedPinCoordinate: pinCoordinate,
       droppedPinPlace: droppedPlace,
+      selectionKind: TripSelectionKind.none,
+      clearSelectedStopId: true,
+      clearSelectedLegIndex: true,
+      isEditingSelectedItem: false,
     );
 
     await _fetchRoadRoute(
@@ -461,6 +1814,46 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
     return mode == ExploreOptionMode.walk ? 'foot-walking' : 'driving-car';
   }
 
+  static double _distanceToPolylineKm(LatLng p, List<LatLng> polyline) {
+    if (polyline.isEmpty) return double.infinity;
+    if (polyline.length == 1) {
+      return HaversineDistanceService.computeHaversineKm(
+        p.latitude,
+        p.longitude,
+        polyline.first.latitude,
+        polyline.first.longitude,
+      );
+    }
+    var minDist = double.infinity;
+    for (var i = 0; i < polyline.length - 1; i++) {
+      final d = _distanceToSegmentKm(p, polyline[i], polyline[i + 1]);
+      if (d < minDist) minDist = d;
+    }
+    return minDist;
+  }
+
+  static double _distanceToSegmentKm(LatLng p, LatLng a, LatLng b) {
+    const kmPerDegLat = 111.32;
+    final avgLatRad = ((a.latitude + b.latitude) / 2.0) * math.pi / 180.0;
+    final kmPerDegLng = math.max(1.0, 111.32 * math.cos(avgLatRad));
+
+    final ax = (a.longitude - p.longitude) * kmPerDegLng;
+    final ay = (a.latitude - p.latitude) * kmPerDegLat;
+    final bx = (b.longitude - p.longitude) * kmPerDegLng;
+    final by = (b.latitude - p.latitude) * kmPerDegLat;
+
+    final dx = bx - ax;
+    final dy = by - ay;
+    final lenSq = dx * dx + dy * dy;
+    if (lenSq <= 1e-12) {
+      return math.sqrt(ax * ax + ay * ay);
+    }
+    final t = (-(ax * dx + ay * dy) / lenSq).clamp(0.0, 1.0);
+    final projX = ax + t * dx;
+    final projY = ay + t * dy;
+    return math.sqrt(projX * projX + projY * projY);
+  }
+
   Future<void> _fetchRoadRoute({
     required LatLng origin,
     required LatLng destination,
@@ -468,8 +1861,17 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
   }) async {
     final requestId = ++_routeRequestCounter;
     if (state.isOffline) {
+      final km = HaversineDistanceService.computeHaversineKm(
+        origin.latitude,
+        origin.longitude,
+        destination.latitude,
+        destination.longitude,
+      );
       state = state.copyWith(
         routeCoordinates: [origin, destination],
+        pendingRouteDistanceKm: km,
+        pendingRouteDurationMinutes: null,
+        pendingRouteIsFallback: true,
         routeStatusMessage:
             'No internet connection — showing offline straight-line estimate.',
       );
@@ -481,7 +1883,9 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
       routeStatusMessage: 'Calculating shortest road route...',
     );
 
-    final result = await ref.read(roadRouteServiceProvider).getRoadRoute(
+    final result = await ref
+        .read(roadRouteServiceProvider)
+        .getRoadRoute(
           origin: origin,
           destination: destination,
           profile: _orsProfileFor(mode),
@@ -492,6 +1896,9 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
 
     state = state.copyWith(
       routeCoordinates: result.points,
+      pendingRouteDistanceKm: result.distanceKm,
+      pendingRouteDurationMinutes: result.durationMinutes,
+      pendingRouteIsFallback: !result.isRoadRouted,
       routeStatusMessage: result.statusMessage,
       clearRouteStatusMessage: result.statusMessage == null,
     );
@@ -544,77 +1951,82 @@ class ExploreNavigationPreviewData {
 
 final exploreNavigationPreviewProvider =
     FutureProvider<ExploreNavigationPreviewData?>((ref) async {
-  final uiState = ref.watch(exploreUiProvider);
-  final destination = uiState.selectedPlace;
-  if (destination == null) return null;
+      final uiState = ref.watch(exploreUiProvider);
+      final destination = uiState.selectedPlace;
+      if (destination == null) return null;
 
-  final repo = ref.watch(transitRepositoryProvider);
-  final places = await ref.watch(placesProvider.future);
-  final routes = await repo.getJeepneyRoutes();
+      final repo = ref.watch(transitRepositoryProvider);
+      final places = await ref.watch(placesProvider.future);
+      final routes = await repo.getJeepneyRoutes();
 
-  final origin = uiState.originPlace ??
-      places.where((p) => p.id != destination.id).firstOrNull;
+      final origin =
+          uiState.originPlace ??
+          places.where((p) => p.id != destination.id).firstOrNull;
 
-  final matchingRoute = routes.where((r) {
-    final destLower = destination.name.toLowerCase();
-    return r.destination.toLowerCase().contains(destLower) ||
-        r.origin.toLowerCase().contains(destLower) ||
-        r.name.toLowerCase().contains(destLower);
-  }).firstOrNull ??
-      routes.firstOrNull;
+      final matchingRoute =
+          routes.where((r) {
+            final destLower = destination.name.toLowerCase();
+            return r.destination.toLowerCase().contains(destLower) ||
+                r.origin.toLowerCase().contains(destLower) ||
+                r.name.toLowerCase().contains(destLower);
+          }).firstOrNull ??
+          routes.firstOrNull;
 
-  if (origin == null) {
-    return ExploreNavigationPreviewData(
-      origin: null,
-      destination: destination,
-      matchingRoute: matchingRoute,
-      fareEstimate: null,
-      distanceResult: null,
-    );
-  }
+      if (origin == null) {
+        return ExploreNavigationPreviewData(
+          origin: null,
+          destination: destination,
+          matchingRoute: matchingRoute,
+          fareEstimate: null,
+          distanceResult: null,
+        );
+      }
 
-  final distanceService = ref.watch(distanceServiceProvider);
-  final distanceResult = await distanceService.getDistance(origin, destination);
+      final distanceService = ref.watch(distanceServiceProvider);
+      final distanceResult = await distanceService.getDistance(
+        origin,
+        destination,
+      );
 
-  if (uiState.optionMode == ExploreOptionMode.walk) {
-    return ExploreNavigationPreviewData(
-      origin: origin,
-      destination: destination,
-      matchingRoute: null,
-      fareEstimate: null,
-      distanceResult: distanceResult,
-    );
-  }
+      if (uiState.optionMode == ExploreOptionMode.walk) {
+        return ExploreNavigationPreviewData(
+          origin: origin,
+          destination: destination,
+          matchingRoute: null,
+          fareEstimate: null,
+          distanceResult: distanceResult,
+        );
+      }
 
-  final transportMode = uiState.optionMode == ExploreOptionMode.tricycle
-      ? TransportMode.tricycle
-      : TransportMode.jeepney;
+      final transportMode = uiState.optionMode == ExploreOptionMode.tricycle
+          ? TransportMode.tricycle
+          : TransportMode.jeepney;
 
-  final fixedFare = await repo.getFixedFare(
-    mode: transportMode,
-    originPlaceId: origin.id,
-    destinationPlaceId: destination.id,
-  );
-  final fareRule = await repo.getActiveFareRule(transportMode);
-  final travelTimeRule = await repo.getTravelTimeRule(transportMode);
-  final calculator = ref.watch(fareCalculatorProvider);
+      final fixedFare = await repo.getFixedFare(
+        mode: transportMode,
+        originPlaceId: origin.id,
+        destinationPlaceId: destination.id,
+      );
+      final fareRule = await repo.getActiveFareRule(transportMode);
+      final travelTimeRule = await repo.getTravelTimeRule(transportMode);
+      final calculator = ref.watch(fareCalculatorProvider);
 
-  final estimate = calculator.estimate(
-    origin: origin,
-    destination: destination,
-    mode: transportMode,
-    passengerType: PassengerType.regular,
-    distanceResult: distanceResult,
-    matchingFixedFare: fixedFare,
-    activeFareRule: fareRule,
-    travelTimeRule: travelTimeRule,
-  );
+      final estimate = calculator.estimate(
+        origin: origin,
+        destination: destination,
+        mode: transportMode,
+        passengerType: PassengerType.regular,
+        distanceResult: distanceResult,
+        matchingFixedFare: fixedFare,
+        activeFareRule: fareRule,
+        travelTimeRule: travelTimeRule,
+      );
 
-  return ExploreNavigationPreviewData(
-    origin: origin,
-    destination: destination,
-    matchingRoute: matchingRoute,
-    fareEstimate: estimate,
-    distanceResult: distanceResult,
-  );
-});
+      return ExploreNavigationPreviewData(
+        origin: origin,
+        destination: destination,
+        matchingRoute: matchingRoute,
+        fareEstimate: estimate,
+        distanceResult: distanceResult,
+      );
+    });

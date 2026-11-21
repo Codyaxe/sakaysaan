@@ -17,11 +17,13 @@ class BookmarksScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bookmarks = ref.watch(bookmarksProvider);
+    final savedTrips = ref.watch(savedTripsProvider);
     final hasSample =
         bookmarks.places.any((p) => p.isSample) ||
-        bookmarks.routes.any((r) => r.isSample);
+        bookmarks.routes.any((r) => r.isSample) ||
+        savedTrips.any((t) => t.stops.any((s) => s.isSample));
 
-    if (bookmarks.isEmpty) {
+    if (bookmarks.isEmpty && savedTrips.isEmpty) {
       return _EmptyBookmarksView(
         onFindPlace: () {
           ref.read(selectedTabProvider.notifier).setTab(0);
@@ -31,17 +33,22 @@ class BookmarksScreen extends ConsumerWidget {
     }
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor =
-        isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
-    final dimmerColor =
-        isDark ? AppColors.darkDimmerText : AppColors.dimmerText;
+    final textColor = isDark
+        ? AppColors.darkTextPrimary
+        : AppColors.textPrimary;
+    final dimmerColor = isDark
+        ? AppColors.darkDimmerText
+        : AppColors.dimmerText;
 
-    final showPlaces = bookmarks.filter == BookmarkFilter.all ||
+    final showPlaces =
+        bookmarks.filter == BookmarkFilter.all ||
         bookmarks.filter == BookmarkFilter.destinations;
-    final showRoutes = bookmarks.filter == BookmarkFilter.all ||
+    final showRoutes =
+        bookmarks.filter == BookmarkFilter.all ||
         bookmarks.filter == BookmarkFilter.routes;
 
     final items = <_BookmarkCardItem>[
+      if (showRoutes) ...savedTrips.map((t) => _BookmarkCardItem.trip(t)),
       if (showPlaces)
         ...bookmarks.places.map((p) => _BookmarkCardItem.place(p)),
       if (showRoutes)
@@ -91,9 +98,8 @@ class BookmarksScreen extends ConsumerWidget {
                   _FilterChipButton(
                     label: filter.label,
                     selected: bookmarks.filter == filter,
-                    onTap: () => ref
-                        .read(bookmarksProvider.notifier)
-                        .setFilter(filter),
+                    onTap: () =>
+                        ref.read(bookmarksProvider.notifier).setFilter(filter),
                   ),
                 ],
               ],
@@ -131,8 +137,9 @@ class _EmptyBookmarksView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor =
-        isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final textColor = isDark
+        ? AppColors.darkTextPrimary
+        : AppColors.textPrimary;
 
     return SafeArea(
       bottom: false,
@@ -142,11 +149,7 @@ class _EmptyBookmarksView extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                Icons.bookmark_border_rounded,
-                size: 132,
-                color: textColor,
-              ),
+              Icon(Icons.bookmark_border_rounded, size: 132, color: textColor),
               const SizedBox(height: 18),
               Text(
                 'No Data Yet',
@@ -220,8 +223,9 @@ class _FilterChipButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final inactiveBg = isDark ? AppColors.darkSurface : AppColors.surface;
-    final inactiveText =
-        isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final inactiveText = isDark
+        ? AppColors.darkTextPrimary
+        : AppColors.textPrimary;
 
     return Material(
       color: selected ? AppColors.primary : inactiveBg,
@@ -249,11 +253,13 @@ class _FilterChipButton extends StatelessWidget {
 }
 
 class _BookmarkCardItem {
-  const _BookmarkCardItem.place(this.place) : route = null;
-  const _BookmarkCardItem.route(this.route) : place = null;
+  const _BookmarkCardItem.place(this.place) : route = null, trip = null;
+  const _BookmarkCardItem.route(this.route) : place = null, trip = null;
+  const _BookmarkCardItem.trip(this.trip) : place = null, route = null;
 
   final Place? place;
   final JeepneyRoute? route;
+  final SavedTrip? trip;
 }
 
 class _BookmarkTile extends ConsumerWidget {
@@ -265,15 +271,24 @@ class _BookmarkTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark ? AppColors.darkSurface : AppColors.surface;
-    final textColor =
-        isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
-    final dimmerColor =
-        isDark ? AppColors.darkDimmerText : AppColors.dimmerText;
+    final textColor = isDark
+        ? AppColors.darkTextPrimary
+        : AppColors.textPrimary;
+    final dimmerColor = isDark
+        ? AppColors.darkDimmerText
+        : AppColors.dimmerText;
 
     final isPlace = item.place != null;
-    final title = isPlace ? item.place!.name : item.route!.code;
-    final subtitle = isPlace ? 'Saved Destination' : item.route!.name;
-    final secondaryTag = isPlace ? null : item.route!.destination;
+    final isTrip = item.trip != null;
+    final title = isTrip
+        ? item.trip!.name
+        : (isPlace ? item.place!.name : item.route!.code);
+    final subtitle = isTrip
+        ? 'Saved Route • ${item.trip!.stops.length} ${item.trip!.stops.length == 1 ? 'stop' : 'stops'} • ${item.trip!.totalDistanceKm.toStringAsFixed(1)} km'
+        : (isPlace ? 'Saved Destination' : item.route!.name);
+    final secondaryTag = isTrip
+        ? item.trip!.stops.map((s) => s.name).join(' → ')
+        : (isPlace ? null : item.route!.destination);
 
     return Material(
       color: cardBg,
@@ -281,7 +296,10 @@ class _BookmarkTile extends ConsumerWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: () {
-          if (item.place != null) {
+          if (item.trip != null) {
+            ref.read(exploreUiProvider.notifier).loadSavedTrip(item.trip!);
+            ref.read(selectedTabProvider.notifier).setTab(0);
+          } else if (item.place != null) {
             ref.read(exploreUiProvider.notifier).selectPlace(item.place!);
             ref.read(selectedTabProvider.notifier).setTab(0);
           } else if (item.route != null) {
@@ -297,11 +315,13 @@ class _BookmarkTile extends ConsumerWidget {
           child: Row(
             children: [
               Icon(
-                isPlace
-                    ? Icons.bookmark_outline_rounded
-                    : Icons.directions_bus_filled_rounded,
+                isTrip
+                    ? Icons.alt_route_rounded
+                    : (isPlace
+                          ? Icons.bookmark_outline_rounded
+                          : Icons.directions_bus_filled_rounded),
                 size: 32,
-                color: AppColors.primary,
+                color: isTrip ? AppColors.accent : AppColors.primary,
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -346,11 +366,19 @@ class _BookmarkTile extends ConsumerWidget {
                   ],
                 ),
               ),
-              Icon(
-                Icons.chevron_right_rounded,
-                size: 28,
-                color: textColor,
-              ),
+              if (isTrip)
+                IconButton(
+                  tooltip: 'Delete saved route',
+                  onPressed: () => ref
+                      .read(savedTripsProvider.notifier)
+                      .deleteTrip(item.trip!.id),
+                  icon: Icon(
+                    Icons.delete_outline_rounded,
+                    size: 22,
+                    color: dimmerColor,
+                  ),
+                ),
+              Icon(Icons.chevron_right_rounded, size: 28, color: textColor),
             ],
           ),
         ),

@@ -6,7 +6,7 @@ class AppDatabase {
   AppDatabase._();
 
   static const String databaseName = 'sakaysaan.db';
-  static const int databaseVersion = 2;
+  static const int databaseVersion = 3;
 
   static Database? _instance;
 
@@ -31,6 +31,9 @@ class AppDatabase {
         if (oldVersion < 2) {
           await _createDistanceCacheTable(db);
         }
+        if (oldVersion < 3) {
+          await _createSavedTripsTable(db);
+        }
       },
     );
     return _instance!;
@@ -45,6 +48,21 @@ class AppDatabase {
         source TEXT NOT NULL,
         cached_at TEXT NOT NULL,
         PRIMARY KEY (origin_place_id, destination_place_id)
+      );
+    ''');
+  }
+
+  static Future<void> _createSavedTripsTable(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS saved_trips (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        origin_name TEXT NOT NULL,
+        origin_lat REAL NOT NULL,
+        origin_lng REAL NOT NULL,
+        stops_json TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
       );
     ''');
   }
@@ -189,6 +207,7 @@ class AppDatabase {
     ''');
 
     await _createDistanceCacheTable(db);
+    await _createSavedTripsTable(db);
 
     await db.execute(
       'CREATE INDEX idx_route_stops_route_order ON route_stops(route_id, stop_order);',

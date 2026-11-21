@@ -300,3 +300,125 @@ class DataStatusSummary {
   final String? oldestLastVerified;
   final bool hasSampleData;
 }
+
+class SavedTripStop {
+  const SavedTripStop({
+    required this.id,
+    required this.placeId,
+    required this.name,
+    required this.category,
+    required this.latitude,
+    required this.longitude,
+    required this.source,
+    required this.lastVerified,
+    required this.isSample,
+    required this.modeValue,
+    this.jeepneyRouteId,
+    this.jeepneyRouteCode,
+    this.jeepneyRouteName,
+    required this.routeCoordinates,
+    this.distanceKm,
+    this.durationMinutes,
+    this.isFallbackEstimate = false,
+  });
+
+  final String id;
+  final String placeId;
+  final String name;
+  final String? category;
+  final double latitude;
+  final double longitude;
+  final String source;
+  final String lastVerified;
+  final bool isSample;
+  final String modeValue;
+  final String? jeepneyRouteId;
+  final String? jeepneyRouteCode;
+  final String? jeepneyRouteName;
+  final List<List<double>> routeCoordinates;
+  final double? distanceKm;
+  final double? durationMinutes;
+  final bool isFallbackEstimate;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'place_id': placeId,
+        'name': name,
+        'category': category,
+        'latitude': latitude,
+        'longitude': longitude,
+        'source': source,
+        'last_verified': lastVerified,
+        'is_sample': isSample,
+        'mode': modeValue,
+        'jeepney_route_id': jeepneyRouteId,
+        'jeepney_route_code': jeepneyRouteCode,
+        'jeepney_route_name': jeepneyRouteName,
+        'route_coordinates': routeCoordinates,
+        'distance_km': distanceKm,
+        'duration_minutes': durationMinutes,
+        'is_fallback_estimate': isFallbackEstimate,
+      };
+
+  factory SavedTripStop.fromJson(Map<String, dynamic> json) {
+    final rawCoords = json['route_coordinates'];
+    final coords = <List<double>>[];
+    if (rawCoords is List) {
+      for (final item in rawCoords) {
+        if (item is List && item.length >= 2) {
+          coords.add([
+            (item[0] as num).toDouble(),
+            (item[1] as num).toDouble(),
+          ]);
+        }
+      }
+    }
+    return SavedTripStop(
+      id: json['id'] as String? ?? '',
+      placeId: json['place_id'] as String? ?? '',
+      name: json['name'] as String? ?? '',
+      category: json['category'] as String?,
+      latitude: (json['latitude'] as num).toDouble(),
+      longitude: (json['longitude'] as num).toDouble(),
+      source: json['source'] as String? ?? 'Saved trip',
+      lastVerified: json['last_verified'] as String? ?? '2026-01-01',
+      isSample: json['is_sample'] == true,
+      modeValue: json['mode'] as String? ?? 'walk',
+      jeepneyRouteId: json['jeepney_route_id'] as String?,
+      jeepneyRouteCode: json['jeepney_route_code'] as String?,
+      jeepneyRouteName: json['jeepney_route_name'] as String?,
+      routeCoordinates: coords,
+      distanceKm: (json['distance_km'] as num?)?.toDouble(),
+      durationMinutes: (json['duration_minutes'] as num?)?.toDouble(),
+      isFallbackEstimate: json['is_fallback_estimate'] == true,
+    );
+  }
+}
+
+class SavedTrip {
+  const SavedTrip({
+    required this.id,
+    required this.name,
+    required this.originName,
+    required this.originLatitude,
+    required this.originLongitude,
+    required this.stops,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  final String id;
+  final String name;
+  final String originName;
+  final double originLatitude;
+  final double originLongitude;
+  final List<SavedTripStop> stops;
+  final String createdAt;
+  final String updatedAt;
+
+  double get totalDistanceKm =>
+      stops.fold<double>(0.0, (sum, s) => sum + (s.distanceKm ?? 0.0));
+
+  double get totalDurationMinutes =>
+      stops.fold<double>(0.0, (sum, s) => sum + (s.durationMinutes ?? 0.0));
+}

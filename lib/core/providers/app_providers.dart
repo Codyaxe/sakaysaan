@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/services/saved_trip_store.dart';
 import '../../domain/models/data_models.dart';
 import '../../domain/repositories/transit_repository.dart';
 import '../../domain/services/assistant_service.dart';
@@ -68,6 +69,10 @@ final assistantServiceProvider = Provider<AssistantService>(
 
 final notificationServiceProvider = Provider<NotificationService>(
   (ref) => StubNotificationService(),
+);
+
+final savedTripStoreProvider = Provider<SavedTripStore>(
+  (ref) => InMemorySavedTripStore(),
 );
 
 final metaProvider = FutureProvider<DataMeta?>((ref) {
