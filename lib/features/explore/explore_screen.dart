@@ -40,6 +40,119 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     super.dispose();
   }
 
+  Widget? _buildActiveBottomSheet(
+    ExploreUiState uiState,
+    List<Place> places,
+  ) {
+    if (uiState.sheetMode == ExploreSheetMode.destinationSelected &&
+        uiState.selectedPlace != null) {
+      return _DestinationSelectedSheet(
+        key: ValueKey('dest_${uiState.selectedPlace!.id}'),
+        place: uiState.selectedPlace!,
+        optionMode: uiState.optionMode,
+        onSelectMode: (m) =>
+            ref.read(exploreUiProvider.notifier).setOptionMode(m),
+        onClose: () => ref.read(exploreUiProvider.notifier).closeOverlay(),
+        onCreateStop: () => _pushFareEstimator(context, 'Fare Estimator'),
+        onNavigate: () =>
+            ref.read(exploreUiProvider.notifier).openNavigationPreview(),
+      );
+    }
+
+    if (uiState.sheetMode == ExploreSheetMode.navigationPreview &&
+        uiState.selectedPlace != null) {
+      return _NavigationPreviewSheet(
+        key: ValueKey('nav_${uiState.selectedPlace!.id}'),
+        places: places,
+        onClose: () => ref.read(exploreUiProvider.notifier).closeOverlay(),
+        onPickOrigin: (place) =>
+            ref.read(exploreUiProvider.notifier).setOriginPlace(place),
+        onStartNavigation: () =>
+            _pushFareEstimator(context, 'Fare & Trip Details'),
+      );
+    }
+
+    if (uiState.sheetMode == ExploreSheetMode.aiAssistant) {
+      return _AiAssistantSheet(
+        key: const ValueKey('ai_assistant_sheet'),
+        controller: _aiInputController,
+        onClose: () => ref.read(exploreUiProvider.notifier).closeOverlay(),
+      );
+    }
+
+    return null;
+  }
+
+  void _pushFareEstimator(BuildContext context, String title) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? AppColors.darkBackground : AppColors.background;
+    final textColor =
+        isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final dimmerColor =
+        isDark ? AppColors.darkDimmerText : AppColors.dimmerText;
+
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (routeContext) => Scaffold(
+          backgroundColor: bgColor,
+          body: SafeArea(
+            bottom: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 12, 30, 8),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'Back',
+                        onPressed: () =>
+                            Navigator.of(routeContext).maybePop(),
+                        icon: Icon(
+                          Icons.arrow_back_rounded,
+                          color: textColor,
+                          size: 26,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              title,
+                              style: TextStyle(
+                                fontSize: 28,
+                                height: 36 / 28,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.28,
+                                color: textColor,
+                              ),
+                            ),
+                            Text(
+                              'Estimate jeepney and tricycle fares and travel times.',
+                              style: TextStyle(
+                                fontSize: 14,
+                                height: 20 / 14,
+                                fontWeight: FontWeight.w500,
+                                color: dimmerColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Expanded(child: FareEstimatorScreen()),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final uiState = ref.watch(exploreUiProvider);
@@ -57,6 +170,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final isBottomSheetOpen =
         uiState.sheetMode == ExploreSheetMode.destinationSelected ||
         uiState.sheetMode == ExploreSheetMode.navigationPreview;
+    final isAiOpen = uiState.sheetMode == ExploreSheetMode.aiAssistant;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final activeSheet = _buildActiveBottomSheet(uiState, places);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -80,7 +196,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                     details.localPosition.dx / mapSize.width,
                     details.localPosition.dy / mapSize.height,
                   );
-                  ref.read(exploreUiProvider.notifier).dropPinAndCalculateRoute(
+                  ref
+                      .read(exploreUiProvider.notifier)
+                      .dropPinAndCalculateRoute(
                         normalizedPinOffset: normalized,
                         boundingBox: boundingBox,
                         knownPlaces: places,
@@ -94,26 +212,38 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             ),
 
             // Drawn shortest route polyline from user's current location to pin
-            if (uiState.routeNormalizedPoints.length >= 2)
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: CustomPaint(
-                    painter: _ShortestRouteMapPainter(
-                      normalizedPoints: uiState.routeNormalizedPoints,
-                    ),
-                  ),
+            Positioned.fill(
+              child: IgnorePointer(
+                child: AnimatedSwitcher(
+                  duration: kThemeAnimationDuration,
+                  child: uiState.routeNormalizedPoints.length >= 2
+                      ? SizedBox.expand(
+                          key: ValueKey(
+                            uiState.routeNormalizedPoints.last.toString(),
+                          ),
+                          child: CustomPaint(
+                            painter: _ShortestRouteMapPainter(
+                              normalizedPoints: uiState.routeNormalizedPoints,
+                            ),
+                          ),
+                        )
+                      : const SizedBox.shrink(),
                 ),
               ),
+            ),
 
             // User's current location marker (when location permission is granted)
-            if (uiState.locationPermissionGranted)
-              Positioned(
-                left: uiState.userNormalizedOffset.dx * mapSize.width - 14,
-                top: uiState.userNormalizedOffset.dy * mapSize.height - 14,
-                child: const IgnorePointer(
-                  child: _UserCurrentLocationDot(),
+            Positioned(
+              left: uiState.userNormalizedOffset.dx * mapSize.width - 14,
+              top: uiState.userNormalizedOffset.dy * mapSize.height - 14,
+              child: IgnorePointer(
+                child: AnimatedOpacity(
+                  duration: kThemeAnimationDuration,
+                  opacity: uiState.locationPermissionGranted ? 1.0 : 0.0,
+                  child: const _UserCurrentLocationDot(),
                 ),
               ),
+            ),
 
             // Interactive place markers from SQLite (no hardcoded locations)
             if (places.isNotEmpty)
@@ -138,16 +268,49 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               }),
 
             // Long-press dropped pin marker at the exact pressed map location
-            if (uiState.droppedPinNormalizedOffset != null)
-              Positioned(
-                left:
-                    uiState.droppedPinNormalizedOffset!.dx * mapSize.width - 20,
-                top:
-                    uiState.droppedPinNormalizedOffset!.dy * mapSize.height - 38,
-                child: _DroppedMapPinMarker(
-                  label: uiState.droppedPinPlace?.name ?? 'Dropped Pin',
+            Positioned.fill(
+              child: IgnorePointer(
+                child: AnimatedSwitcher(
+                  duration: kThemeAnimationDuration,
+                  transitionBuilder: (child, animation) {
+                    if (reduceMotion) {
+                      return FadeTransition(opacity: animation, child: child);
+                    }
+                    return FadeTransition(
+                      opacity: animation,
+                      child: ScaleTransition(
+                        scale: Tween<double>(begin: 0.85, end: 1.0).animate(
+                          CurvedAnimation(
+                            parent: animation,
+                            curve: Curves.easeOutBack,
+                          ),
+                        ),
+                        child: child,
+                      ),
+                    );
+                  },
+                  child: uiState.droppedPinNormalizedOffset != null
+                      ? Stack(
+                          key: ValueKey(uiState.droppedPinNormalizedOffset),
+                          children: [
+                            Positioned(
+                              left: uiState.droppedPinNormalizedOffset!.dx *
+                                      mapSize.width -
+                                  20,
+                              top: uiState.droppedPinNormalizedOffset!.dy *
+                                      mapSize.height -
+                                  38,
+                              child: _DroppedMapPinMarker(
+                                label: uiState.droppedPinPlace?.name ??
+                                    'Dropped Pin',
+                              ),
+                            ),
+                          ],
+                        )
+                      : const SizedBox.shrink(),
                 ),
               ),
+            ),
 
             // Top Sample Banner + Route Status Banner + Floating Search Bar
             SafeArea(
@@ -155,170 +318,174 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               child: Column(
                 children: [
                   SampleDataBanner(visible: hasSample),
-                  if (uiState.routeStatusMessage != null)
-                    _RouteStatusBanner(
-                      message: uiState.routeStatusMessage!,
-                      showGrantAction: !uiState.locationPermissionGranted,
-                      onGrantPermission: () => ref
-                          .read(exploreUiProvider.notifier)
-                          .setLocationPermissionGranted(true),
-                    ),
+                  AnimatedSwitcher(
+                    duration: kThemeAnimationDuration,
+                    transitionBuilder: (child, animation) =>
+                        FadeTransition(opacity: animation, child: child),
+                    child: uiState.routeStatusMessage != null
+                        ? _RouteStatusBanner(
+                            key: ValueKey(uiState.routeStatusMessage),
+                            message: uiState.routeStatusMessage!,
+                            showGrantAction:
+                                !uiState.locationPermissionGranted,
+                            onGrantPermission: () => ref
+                                .read(exploreUiProvider.notifier)
+                                .setLocationPermissionGranted(true),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
                   const SizedBox(height: 16),
                   Center(
-                    child: uiState.sheetMode == ExploreSheetMode.search
-                        ? _ActiveSearchBar(
-                            controller: _searchController,
-                            onBack: () {
-                              _searchController.clear();
-                              ref
+                    child: AnimatedSwitcher(
+                      duration: kThemeAnimationDuration,
+                      transitionBuilder: (child, animation) =>
+                          FadeTransition(opacity: animation, child: child),
+                      child: uiState.sheetMode == ExploreSheetMode.search
+                          ? _ActiveSearchBar(
+                              key: const ValueKey('active_search_bar'),
+                              controller: _searchController,
+                              onBack: () {
+                                _searchController.clear();
+                                ref
+                                    .read(exploreUiProvider.notifier)
+                                    .closeOverlay();
+                              },
+                              onChanged: (value) => ref
                                   .read(exploreUiProvider.notifier)
-                                  .closeOverlay();
-                            },
-                            onChanged: (value) => ref
-                                .read(exploreUiProvider.notifier)
-                                .setSearchQuery(value),
-                            onClear: () {
-                              _searchController.clear();
-                              ref
-                                  .read(exploreUiProvider.notifier)
-                                  .setSearchQuery('');
-                            },
-                          )
-                        : _IdleSearchBar(
-                            onTap: () {
-                              _searchController.text = uiState.searchQuery;
-                              ref.read(exploreUiProvider.notifier).openSearch();
-                            },
-                          ),
-                  ),
-                  if (uiState.sheetMode == ExploreSheetMode.search) ...[
-                    const SizedBox(height: 6),
-                    Flexible(
-                      child: _SearchDropdownMenu(
-                        query: uiState.searchQuery,
-                        places: places,
-                        recentSearches: uiState.recentSearches,
-                        routes: routes,
-                        onSelectPlace: (place) {
-                          _searchController.clear();
-                          ref
-                              .read(exploreUiProvider.notifier)
-                              .selectPlace(place);
-                        },
-                        onSelectRoute: (route) {
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) =>
-                                  RouteDetailScreen(routeId: route.id),
+                                  .setSearchQuery(value),
+                              onClear: () {
+                                _searchController.clear();
+                                ref
+                                    .read(exploreUiProvider.notifier)
+                                    .setSearchQuery('');
+                              },
+                            )
+                          : _IdleSearchBar(
+                              key: const ValueKey('idle_search_bar'),
+                              onTap: () {
+                                _searchController.text = uiState.searchQuery;
+                                ref
+                                    .read(exploreUiProvider.notifier)
+                                    .openSearch();
+                              },
                             ),
-                          );
-                        },
-                      ),
                     ),
-                  ],
+                  ),
+                  const SizedBox(height: 6),
+                  Flexible(
+                    child: AnimatedSwitcher(
+                      duration: kThemeAnimationDuration,
+                      switchInCurve: Curves.easeOutCubic,
+                      switchOutCurve: Curves.easeInCubic,
+                      transitionBuilder: (child, animation) {
+                        if (reduceMotion) {
+                          return FadeTransition(
+                            opacity: animation,
+                            child: child,
+                          );
+                        }
+                        return FadeTransition(
+                          opacity: animation,
+                          child: ScaleTransition(
+                            alignment: Alignment.topCenter,
+                            scale:
+                                Tween<double>(begin: 0.95, end: 1.0).animate(
+                              animation,
+                            ),
+                            child: child,
+                          ),
+                        );
+                      },
+                      child: uiState.sheetMode == ExploreSheetMode.search
+                          ? _SearchDropdownMenu(
+                              key: const ValueKey('search_dropdown_menu'),
+                              query: uiState.searchQuery,
+                              places: places,
+                              recentSearches: uiState.recentSearches,
+                              routes: routes,
+                              onSelectPlace: (place) {
+                                _searchController.clear();
+                                ref
+                                    .read(exploreUiProvider.notifier)
+                                    .selectPlace(place);
+                              },
+                              onSelectRoute: (route) {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) =>
+                                        RouteDetailScreen(routeId: route.id),
+                                  ),
+                                );
+                              },
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  ),
                 ],
               ),
             ),
 
-            // Floating GPS & Ask AI buttons (reposition smoothly above bottom sheets)
-            if (uiState.sheetMode != ExploreSheetMode.aiAssistant)
-              Positioned(
-                right: 15,
-                bottom: isBottomSheetOpen ? 346 : 60,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _FloatingCircleButton(
-                      tooltip: 'Recenter map',
-                      backgroundColor: AppColors.background,
-                      borderColor: AppColors.stroke,
-                      onTap: () => _showLocationControlsSheet(context),
-                      child: Icon(
-                        uiState.locationPermissionGranted
-                            ? Icons.gps_fixed
-                            : Icons.location_disabled,
-                        size: 28,
-                        color: uiState.locationPermissionGranted
-                            ? AppColors.textPrimary
-                            : AppColors.dimmerText,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    _FloatingCircleButton(
-                      tooltip: 'Ask SakaySaan AI',
-                      backgroundColor: AppColors.primary,
-                      onTap: () => ref
-                          .read(exploreUiProvider.notifier)
-                          .openAiAssistant(),
-                      child: const AiSparkleIcon(size: 27, color: Colors.white),
-                    ),
-                  ],
-                ),
-              ),
-
-            // Bottom Sheet: Destination Selected (21:949)
-            if (uiState.sheetMode == ExploreSheetMode.destinationSelected &&
-                uiState.selectedPlace != null)
-              Align(
-                alignment: Alignment.bottomCenter,
-                child: _DestinationSelectedSheet(
-                  place: uiState.selectedPlace!,
-                  optionMode: uiState.optionMode,
-                  onSelectMode: (m) =>
-                      ref.read(exploreUiProvider.notifier).setOptionMode(m),
-                  onClose: () =>
-                      ref.read(exploreUiProvider.notifier).closeOverlay(),
-                  onCreateStop: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => Scaffold(
-                          appBar: AppBar(title: const Text('Fare Estimator')),
-                          body: const FareEstimatorScreen(),
+            // Floating GPS & Ask AI buttons (transform-animated slide & opacity,
+            // never unmounted abruptly or animating layout properties).
+            Positioned(
+              right: 15,
+              bottom: 60,
+              child: IgnorePointer(
+                ignoring: isAiOpen,
+                child: AnimatedOpacity(
+                  duration: kThemeAnimationDuration,
+                  curve: Curves.easeOutCubic,
+                  opacity: isAiOpen ? 0.0 : 1.0,
+                  child: AnimatedSlide(
+                    duration:
+                        reduceMotion ? Duration.zero : kTabScrollDuration,
+                    curve: Curves.easeOutCubic,
+                    offset: Offset(0, isBottomSheetOpen ? -2.1 : 0.0),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _FloatingCircleButton(
+                          tooltip: 'Recenter map',
+                          backgroundColor: AppColors.background,
+                          borderColor: AppColors.stroke,
+                          onTap: () => _showLocationControlsSheet(context),
+                          child: Icon(
+                            uiState.locationPermissionGranted
+                                ? Icons.gps_fixed
+                                : Icons.location_disabled,
+                            size: 28,
+                            color: uiState.locationPermissionGranted
+                                ? AppColors.textPrimary
+                                : AppColors.dimmerText,
+                          ),
                         ),
-                      ),
-                    );
-                  },
-                  onNavigate: () => ref
-                      .read(exploreUiProvider.notifier)
-                      .openNavigationPreview(),
-                ),
-              ),
-
-            // Bottom Sheet: Navigation Preview (45:17)
-            if (uiState.sheetMode == ExploreSheetMode.navigationPreview &&
-                uiState.selectedPlace != null)
-              Align(
-                alignment: Alignment.bottomCenter,
-                child: _NavigationPreviewSheet(
-                  places: places,
-                  onClose: () =>
-                      ref.read(exploreUiProvider.notifier).closeOverlay(),
-                  onPickOrigin: (place) =>
-                      ref.read(exploreUiProvider.notifier).setOriginPlace(place),
-                  onStartNavigation: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => Scaffold(
-                          appBar:
-                              AppBar(title: const Text('Fare & Trip Details')),
-                          body: const FareEstimatorScreen(),
+                        const SizedBox(height: 16),
+                        _FloatingCircleButton(
+                          tooltip: 'Ask SakaySaan AI',
+                          backgroundColor: AppColors.primary,
+                          onTap: () => ref
+                              .read(exploreUiProvider.notifier)
+                              .openAiAssistant(),
+                          child: const AiSparkleIcon(
+                            size: 27,
+                            color: Colors.white,
+                          ),
                         ),
-                      ),
-                    );
-                  },
+                      ],
+                    ),
+                  ),
                 ),
               ),
+            ),
 
-            // Bottom Sheet: SakaySaan AI Assistant Open (21:344)
-            if (uiState.sheetMode == ExploreSheetMode.aiAssistant)
-              Align(
-                alignment: Alignment.bottomCenter,
-                child: _AiAssistantSheet(
-                  controller: _aiInputController,
-                  onClose: () =>
-                      ref.read(exploreUiProvider.notifier).closeOverlay(),
-                ),
-              ),
+            // Animated Bottom Sheet Host (slides up on open, slides down on
+            // close, follows vertical drag gesture, fades background dim, and
+            // delays unmounting until exit animation completes).
+            _AnimatedExploreBottomSheetHost(
+              activeChild: activeSheet,
+              onDismiss: () =>
+                  ref.read(exploreUiProvider.notifier).closeOverlay(),
+            ),
           ],
         );
       },
@@ -401,6 +568,147 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
           );
         },
       ),
+    );
+  }
+}
+
+/// Manages entrance, exit, drag-to-dismiss, background dim fade, and delayed
+/// unmounting for all Explore bottom sheets using GPU-friendly transforms
+/// ([SlideTransition] & [FadeTransition]) and platform duration [kTabScrollDuration].
+class _AnimatedExploreBottomSheetHost extends StatefulWidget {
+  const _AnimatedExploreBottomSheetHost({
+    required this.activeChild,
+    required this.onDismiss,
+  });
+
+  final Widget? activeChild;
+  final VoidCallback onDismiss;
+
+  @override
+  State<_AnimatedExploreBottomSheetHost> createState() =>
+      _AnimatedExploreBottomSheetHostState();
+}
+
+class _AnimatedExploreBottomSheetHostState
+    extends State<_AnimatedExploreBottomSheetHost>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  final GlobalKey _sheetBoxKey = GlobalKey();
+  Widget? _retainedChild;
+
+  @override
+  void initState() {
+    super.initState();
+    _retainedChild = widget.activeChild;
+    _controller = AnimationController(
+      vsync: this,
+      duration: kTabScrollDuration,
+      value: widget.activeChild != null ? 1.0 : 0.0,
+    )..addStatusListener((status) {
+        if (status == AnimationStatus.dismissed &&
+            widget.activeChild == null &&
+            _retainedChild != null) {
+          setState(() {
+            _retainedChild = null;
+          });
+        }
+      });
+  }
+
+  @override
+  void didUpdateWidget(covariant _AnimatedExploreBottomSheetHost oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.activeChild != null) {
+      _retainedChild = widget.activeChild;
+      _controller.forward();
+    } else if (oldWidget.activeChild != null && widget.activeChild == null) {
+      _controller.reverse();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _handleDragUpdate(DragUpdateDetails details) {
+    final box = _sheetBoxKey.currentContext?.findRenderObject() as RenderBox?;
+    final height = (box?.size.height ?? 320.0).clamp(120.0, 900.0);
+    final delta = (details.primaryDelta ?? 0.0) / height;
+    _controller.value = (_controller.value - delta).clamp(0.0, 1.0);
+  }
+
+  void _handleDragEnd(DragEndDetails details) {
+    final velocity = details.primaryVelocity ?? 0.0;
+    if (velocity > 550.0 || _controller.value < 0.62) {
+      widget.onDismiss();
+    } else {
+      _controller.forward();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_retainedChild == null) return const SizedBox.shrink();
+
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final curved = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+
+    final sheetContent = GestureDetector(
+      key: _sheetBoxKey,
+      onVerticalDragUpdate: _handleDragUpdate,
+      onVerticalDragEnd: _handleDragEnd,
+      child: AnimatedSwitcher(
+        duration: kThemeAnimationDuration,
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        child: _retainedChild,
+      ),
+    );
+
+    return Stack(
+      children: [
+        // Background dim fade scrim
+        if (widget.activeChild != null || _controller.isAnimating)
+          Positioned.fill(
+            child: IgnorePointer(
+              ignoring: widget.activeChild == null,
+              child: GestureDetector(
+                behavior: HitTestBehavior. translucent,
+                onTap: widget.onDismiss,
+                child: FadeTransition(
+                  opacity: curved,
+                  child: const ColoredBox(
+                    color: Color(0x26000000),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: reduceMotion
+              ? FadeTransition(
+                  opacity: curved,
+                  child: sheetContent,
+                )
+              : FadeTransition(
+                  opacity: curved,
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0, 1),
+                      end: Offset.zero,
+                    ).animate(curved),
+                    child: sheetContent,
+                  ),
+                ),
+        ),
+      ],
     );
   }
 }
@@ -524,6 +832,7 @@ class _ShortestRouteMapPainter extends CustomPainter {
 
 class _RouteStatusBanner extends StatelessWidget {
   const _RouteStatusBanner({
+    super.key,
     required this.message,
     required this.showGrantAction,
     required this.onGrantPermission,
@@ -620,7 +929,7 @@ class _MapPlaceMarker extends StatelessWidget {
 }
 
 class _IdleSearchBar extends StatelessWidget {
-  const _IdleSearchBar({required this.onTap});
+  const _IdleSearchBar({super.key, required this.onTap});
 
   final VoidCallback onTap;
 
@@ -671,6 +980,7 @@ class _IdleSearchBar extends StatelessWidget {
 
 class _ActiveSearchBar extends StatelessWidget {
   const _ActiveSearchBar({
+    super.key,
     required this.controller,
     required this.onBack,
     required this.onChanged,
@@ -741,6 +1051,7 @@ class _ActiveSearchBar extends StatelessWidget {
 
 class _SearchDropdownMenu extends StatelessWidget {
   const _SearchDropdownMenu({
+    super.key,
     required this.query,
     required this.places,
     required this.recentSearches,
@@ -959,6 +1270,7 @@ class _FloatingCircleButton extends StatelessWidget {
 
 class _DestinationSelectedSheet extends ConsumerWidget {
   const _DestinationSelectedSheet({
+    super.key,
     required this.place,
     required this.optionMode,
     required this.onSelectMode,
@@ -1192,6 +1504,7 @@ class _ModeOptionChip extends StatelessWidget {
 
 class _NavigationPreviewSheet extends ConsumerWidget {
   const _NavigationPreviewSheet({
+    super.key,
     required this.places,
     required this.onClose,
     required this.onPickOrigin,
@@ -1542,6 +1855,7 @@ class _AnimatedFlowingAiGradientState extends State<_AnimatedFlowingAiGradient>
 
 class _AiAssistantSheet extends ConsumerWidget {
   const _AiAssistantSheet({
+    super.key,
     required this.controller,
     required this.onClose,
   });

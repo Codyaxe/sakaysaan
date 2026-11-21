@@ -11,32 +11,108 @@ import 'features/settings/settings_screen.dart';
 class SakaySaanApp extends ConsumerWidget {
   const SakaySaanApp({super.key});
 
+  static const PageTransitionsTheme _pageTransitions = PageTransitionsTheme(
+    builders: {
+      TargetPlatform.android: _SakaySaanPageTransitionsBuilder(),
+      TargetPlatform.iOS: _SakaySaanPageTransitionsBuilder(),
+      TargetPlatform.windows: _SakaySaanPageTransitionsBuilder(),
+      TargetPlatform.macOS: _SakaySaanPageTransitionsBuilder(),
+      TargetPlatform.linux: _SakaySaanPageTransitionsBuilder(),
+    },
+  );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeProvider);
     return MaterialApp(
       title: AppStrings.appTitle,
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
+      theme: AppTheme.light.copyWith(pageTransitionsTheme: _pageTransitions),
+      darkTheme: AppTheme.dark.copyWith(pageTransitionsTheme: _pageTransitions),
       themeMode: themeMode,
       home: const HomeShell(),
     );
   }
 }
 
-class HomeShell extends ConsumerWidget {
+class _SakaySaanPageTransitionsBuilder extends PageTransitionsBuilder {
+  const _SakaySaanPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+
+    if (reduceMotion) {
+      return FadeTransition(opacity: curved, child: child);
+    }
+
+    return FadeTransition(
+      opacity: curved,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0.06, 0),
+          end: Offset.zero,
+        ).animate(curved),
+        child: child,
+      ),
+    );
+  }
+}
+
+class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
 
+  @override
+  ConsumerState<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends ConsumerState<HomeShell>
+    with SingleTickerProviderStateMixin {
   static const _screens = <Widget>[
     ExploreScreen(),
     BookmarksScreen(),
     SettingsScreen(),
   ];
 
+  late final AnimationController _tabFadeController;
+  int _lastIndex = 0;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final selectedIndex = ref.watch(selectedTabProvider);
+  void initState() {
+    super.initState();
+    _tabFadeController = AnimationController(
+      vsync: this,
+      duration: kThemeAnimationDuration,
+      value: 1.0,
+    );
+  }
+
+  @override
+  void dispose() {
+    _tabFadeController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final selectedIndex =
+        ref.watch(selectedTabProvider).clamp(0, _screens.length - 1);
+    if (selectedIndex != _lastIndex) {
+      _lastIndex = selectedIndex;
+      _tabFadeController.forward(from: 0.0);
+    }
+
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final footerBg = isDark ? AppColors.darkBackground : AppColors.background;
     final borderColor = isDark ? AppColors.darkStroke : AppColors.stroke;
@@ -44,9 +120,16 @@ class HomeShell extends ConsumerWidget {
         isDark ? AppColors.darkDimmerText : AppColors.textSecondary65;
 
     return Scaffold(
-      body: IndexedStack(
-        index: selectedIndex.clamp(0, _screens.length - 1),
-        children: _screens,
+      backgroundColor: footerBg,
+      body: FadeTransition(
+        opacity: CurvedAnimation(
+          parent: _tabFadeController,
+          curve: Curves.easeOutCubic,
+        ),
+        child: IndexedStack(
+          index: selectedIndex,
+          children: _screens,
+        ),
       ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(

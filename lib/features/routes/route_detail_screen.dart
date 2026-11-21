@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/app_strings.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/widgets/metadata_footer.dart';
 import '../../core/widgets/sample_data_banner.dart';
 import 'routes_providers.dart';
@@ -17,114 +18,248 @@ class RouteDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final detailAsync = ref.watch(routeDetailProvider(routeId));
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? AppColors.darkBackground : AppColors.background;
+    final cardBg = isDark ? AppColors.darkSurface : AppColors.surface;
+    final textColor =
+        isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final dimmerColor =
+        isDark ? AppColors.darkDimmerText : AppColors.dimmerText;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Jeepney Route Details')),
-      body: detailAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error loading route: $err')),
-        data: (detail) {
-          if (detail == null) {
-            return const Center(child: Text(AppStrings.noDataYet));
-          }
+      backgroundColor: bgColor,
+      body: SafeArea(
+        bottom: false,
+        child: detailAsync.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (err, _) => Center(child: Text('Error loading route: $err')),
+          data: (detail) {
+            if (detail == null) {
+              return const Center(child: Text(AppStrings.noDataYet));
+            }
 
-          final route = detail.route;
-          final stops = detail.stops;
-          final theme = Theme.of(context);
+            final route = detail.route;
+            final stops = detail.stops;
 
-          return Column(
-            children: [
-              SampleDataBanner(visible: detail.hasSampleData),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    Card(
-                      color: theme.colorScheme.surfaceContainerLow,
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SampleDataBanner(visible: detail.hasSampleData),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 12, 30, 8),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'Back',
+                        onPressed: () => Navigator.of(context).maybePop(),
+                        icon: Icon(
+                          Icons.arrow_back_rounded,
+                          color: textColor,
+                          size: 26,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Chip(
-                              label: Text(route.code),
-                              visualDensity: VisualDensity.compact,
-                            ),
-                            const SizedBox(height: 8),
                             Text(
-                              route.name,
-                              style: theme.textTheme.headlineSmall?.copyWith(
-                                fontWeight: FontWeight.w600,
+                              'Jeepney Route Details',
+                              style: TextStyle(
+                                fontSize: 28,
+                                height: 36 / 28,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.28,
+                                color: textColor,
                               ),
                             ),
-                            const SizedBox(height: 12),
-                            _InfoRow(
-                              icon: Icons.trip_origin,
-                              label: 'Origin',
-                              value: AppStrings.textOrNoData(route.origin),
-                            ),
-                            const SizedBox(height: 8),
-                            _InfoRow(
-                              icon: Icons.flag_outlined,
-                              label: 'Destination',
-                              value: AppStrings.textOrNoData(route.destination),
-                            ),
-                            const SizedBox(height: 8),
-                            _InfoRow(
-                              icon: Icons.notes_outlined,
-                              label: 'Notes',
-                              value: AppStrings.textOrNoData(route.notes),
+                            Text(
+                              'Origin, destination, and verified stop order.',
+                              style: TextStyle(
+                                fontSize: 14,
+                                height: 20 / 14,
+                                fontWeight: FontWeight.w500,
+                                color: dimmerColor,
+                              ),
                             ),
                           ],
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    MetadataCard(
-                      source: route.source,
-                      lastVerified: route.lastVerified,
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      'Ordered Stops (${stops.length})',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    if (stops.isEmpty)
-                      Card(
-                        color: theme.colorScheme.surfaceContainerLow,
-                        child: const Padding(
-                          padding: EdgeInsets.all(16),
-                          child: Text(AppStrings.noDataYet),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(30, 10, 30, 28),
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(18),
+                        decoration: BoxDecoration(
+                          color: cardBg,
+                          borderRadius: BorderRadius.circular(16),
                         ),
-                      )
-                    else
-                      ...stops.map(
-                        (stop) => Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Card(
-                            color: theme.colorScheme.surfaceContainerLow,
-                            child: ListTile(
-                              leading: CircleAvatar(
-                                radius: 16,
-                                child: Text('${stop.stopOrder}'),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 4,
                               ),
-                              title: Text(stop.stopName),
-                              subtitle: Text(
-                                'Coordinates: ${AppStrings.formatCoordinates(stop.latitude, stop.longitude)}',
+                              decoration: BoxDecoration(
+                                color: AppColors.primary,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                route.code,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              route.name,
+                              style: TextStyle(
+                                fontSize: 22,
+                                height: 28 / 22,
+                                fontWeight: FontWeight.w700,
+                                color: textColor,
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            _InfoRow(
+                              icon: Icons.trip_origin,
+                              iconColor: AppColors.accent,
+                              label: 'Origin',
+                              value: AppStrings.textOrNoData(route.origin),
+                              textColor: textColor,
+                            ),
+                            const SizedBox(height: 10),
+                            _InfoRow(
+                              icon: Icons.flag_outlined,
+                              iconColor: AppColors.primary,
+                              label: 'Destination',
+                              value: AppStrings.textOrNoData(route.destination),
+                              textColor: textColor,
+                            ),
+                            const SizedBox(height: 10),
+                            _InfoRow(
+                              icon: Icons.notes_outlined,
+                              iconColor: dimmerColor,
+                              label: 'Notes',
+                              value: AppStrings.textOrNoData(route.notes),
+                              textColor: textColor,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      MetadataCard(
+                        source: route.source,
+                        lastVerified: route.lastVerified,
+                      ),
+                      const SizedBox(height: 22),
+                      Text(
+                        'Ordered Stops (${stops.length})',
+                        style: TextStyle(
+                          fontSize: 20,
+                          height: 28 / 20,
+                          fontWeight: FontWeight.w600,
+                          color: textColor,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      if (stops.isEmpty)
+                        Container(
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            color: cardBg,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Text(
+                            AppStrings.noDataYet,
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
+                              color: dimmerColor,
+                            ),
+                          ),
+                        )
+                      else
+                        ...stops.map(
+                          (stop) => Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 14,
+                              ),
+                              decoration: BoxDecoration(
+                                color: cardBg,
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 32,
+                                    height: 32,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primary,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(
+                                      '${stop.stopOrder}',
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w700,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          stop.stopName,
+                                          style: TextStyle(
+                                            fontSize: 18,
+                                            height: 24 / 18,
+                                            fontWeight: FontWeight.w600,
+                                            color: textColor,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          'Coordinates: ${AppStrings.formatCoordinates(stop.latitude, stop.longitude)}',
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            height: 18 / 14,
+                                            fontWeight: FontWeight.w500,
+                                            color: dimmerColor,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -133,32 +268,42 @@ class RouteDetailScreen extends ConsumerWidget {
 class _InfoRow extends StatelessWidget {
   const _InfoRow({
     required this.icon,
+    required this.iconColor,
     required this.label,
     required this.value,
+    required this.textColor,
   });
 
   final IconData icon;
+  final Color iconColor;
   final String label;
   final String value;
+  final Color textColor;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 18, color: theme.colorScheme.primary),
-        const SizedBox(width: 8),
+        Icon(icon, size: 18, color: iconColor),
+        const SizedBox(width: 10),
         Expanded(
           child: RichText(
             text: TextSpan(
-              style: theme.textTheme.bodyMedium,
+              style: TextStyle(
+                fontSize: 15,
+                height: 20 / 15,
+                color: textColor,
+              ),
               children: [
                 TextSpan(
                   text: '$label: ',
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
-                TextSpan(text: value),
+                TextSpan(
+                  text: value,
+                  style: const TextStyle(fontWeight: FontWeight.w500),
+                ),
               ],
             ),
           ),

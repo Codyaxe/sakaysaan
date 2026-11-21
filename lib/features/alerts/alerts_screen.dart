@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/app_strings.dart';
 import '../../core/providers/app_providers.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/widgets/sample_data_banner.dart';
 import 'alerts_providers.dart';
 
@@ -14,96 +15,185 @@ class AlertsScreen extends ConsumerWidget {
     final historyAsync = ref.watch(fareHistoryProvider);
     final subscriptionAsync = ref.watch(fareUpdatesSubscriptionProvider);
     final notificationService = ref.watch(notificationServiceProvider);
-    final theme = Theme.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardBg = isDark ? AppColors.darkSurface : AppColors.surface;
+    final textColor =
+        isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final dimmerColor =
+        isDark ? AppColors.darkDimmerText : AppColors.dimmerText;
 
     return historyAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (err, _) => Center(child: Text('Failed to load alerts: $err')),
       data: (items) {
         final hasSample = items.any((item) => item.isSample);
+        final isSubscribed = subscriptionAsync.value ?? false;
+
         return Column(
           children: [
             SampleDataBanner(visible: hasSample),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.fromLTRB(30, 14, 30, 28),
                 children: [
-                  Card(
-                    color: theme.colorScheme.surfaceContainerLow,
-                    child: SwitchListTile(
-                      secondary: const Icon(Icons.notifications_active_outlined),
-                      title: const Text('Fare update notifications'),
-                      subtitle: Text(notificationService.statusLabel),
-                      value: subscriptionAsync.value ?? false,
-                      onChanged: (value) => ref
-                          .read(fareUpdatesSubscriptionProvider.notifier)
-                          .toggle(value),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                    decoration: BoxDecoration(
+                      color: cardBg,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.notifications_active_outlined,
+                          size: 30,
+                          color: AppColors.primary,
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Fare update notifications',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  height: 24 / 18,
+                                  fontWeight: FontWeight.w600,
+                                  color: textColor,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                notificationService.statusLabel,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  height: 18 / 13,
+                                  fontWeight: FontWeight.w500,
+                                  color: dimmerColor,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Switch(
+                          activeThumbColor: Colors.white,
+                          activeTrackColor: AppColors.primary,
+                          value: isSubscribed,
+                          onChanged: (value) => ref
+                              .read(fareUpdatesSubscriptionProvider.notifier)
+                              .toggle(value),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 22),
                   Text(
                     'Fare History (Newest First)',
-                    style: theme.textTheme.titleMedium?.copyWith(
+                    style: TextStyle(
+                      fontSize: 20,
+                      height: 28 / 20,
                       fontWeight: FontWeight.w600,
+                      color: textColor,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   if (items.isEmpty)
-                    Card(
-                      color: theme.colorScheme.surfaceContainerLow,
-                      child: const Padding(
-                        padding: EdgeInsets.all(20),
-                        child: Text(AppStrings.noDataYet),
+                    Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: cardBg,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Text(
+                        AppStrings.noDataYet,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                          color: dimmerColor,
+                        ),
                       ),
                     )
                   else
                     ...items.map(
                       (item) => Padding(
                         padding: const EdgeInsets.only(bottom: 10),
-                        child: Card(
-                          color: theme.colorScheme.surfaceContainerLow,
-                          child: Padding(
-                            padding: const EdgeInsets.all(14),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Chip(
-                                      label: Text(item.mode.label),
-                                      visualDensity: VisualDensity.compact,
+                        child: Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: cardBg,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 4,
                                     ),
-                                    const Spacer(),
-                                    Text(
-                                      'Effective: ${item.effectiveDate}',
-                                      style:
-                                          theme.textTheme.labelMedium?.copyWith(
-                                        color:
-                                            theme.colorScheme.onSurfaceVariant,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.accentSurface,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(
+                                      item.mode.label,
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.accent,
                                       ),
                                     ),
-                                  ],
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  '${AppStrings.formatFare(item.oldFare)} → '
-                                  '${AppStrings.formatFare(item.newFare)}',
-                                  style: theme.textTheme.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.w700,
                                   ),
-                                ),
-                                const SizedBox(height: 6),
-                                Text(item.announcementText),
-                                const SizedBox(height: 8),
-                                Text(
-                                  'Source: ${AppStrings.textOrNoData(item.source)} • '
-                                  'Verified: ${AppStrings.textOrNoData(item.lastVerified)}',
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant,
+                                  const Spacer(),
+                                  Text(
+                                    'Effective: ${item.effectiveDate}',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: dimmerColor,
+                                    ),
                                   ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                '${AppStrings.formatFare(item.oldFare)} → '
+                                '${AppStrings.formatFare(item.newFare)}',
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  height: 26 / 20,
+                                  fontWeight: FontWeight.w700,
+                                  color: textColor,
                                 ),
-                              ],
-                            ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                item.announcementText,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  height: 20 / 15,
+                                  fontWeight: FontWeight.w500,
+                                  color: textColor,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Source: ${AppStrings.textOrNoData(item.source)} • '
+                                'Verified: ${AppStrings.textOrNoData(item.lastVerified)}',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  height: 18 / 13,
+                                  fontWeight: FontWeight.w500,
+                                  color: dimmerColor,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),

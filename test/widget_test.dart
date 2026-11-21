@@ -259,16 +259,18 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Places & Recent Searches'), findsOneWidget);
 
-      // Open AI Assistant sheet from FAB (uses continuous flowing gradient)
+      // Open AI Assistant sheet from FAB (slides up & runs flowing gradient)
       await tester.tap(find.byTooltip('Ask SakaySaan AI'));
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
       expect(find.text('SakaySaan AI'), findsOneWidget);
       await tester.enterText(
         find.widgetWithText(TextField, 'Ask the AI where do you want to go?'),
         'How much is the fare?',
       );
       await tester.tap(find.byIcon(Icons.send_outlined));
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
       expect(find.text('Coming soon'), findsOneWidget);
 
       // Close AI sheet so repeating gradient controller is disposed
