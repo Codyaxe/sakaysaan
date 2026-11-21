@@ -227,6 +227,7 @@ void main() {
           [start.longitude, start.latitude],
           [end.longitude, end.latitude],
         ]);
+        expect(body['radiuses'], [-1, -1]);
         return http.Response(
           jsonEncode({
             'type': 'FeatureCollection',
@@ -369,5 +370,60 @@ void main() {
       expect(result.points, [start, end]);
       expect(result.statusMessage, contains('ORS_API_KEY'));
     });
+
+    test(
+      'routes to nearest routable road point and connects off-road origin/destination pins',
+      () async {
+        final cache = _InMemoryDistanceCacheStore();
+        const offRoadOrigin = LatLng(13.9400, 121.1600);
+        const nearestOriginRoad = LatLng(13.9411, 121.1631);
+        const nearestDestRoad = LatLng(13.9511, 121.1731);
+        const offRoadDest = LatLng(13.9550, 121.1780);
+
+        final client = MockClient((request) async {
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          expect(body['radiuses'], [-1, -1]);
+          return http.Response(
+            jsonEncode({
+              'features': [
+                {
+                  'properties': {
+                    'summary': {'distance': 1500.0, 'duration': 240.0},
+                  },
+                  'geometry': {
+                    'coordinates': [
+                      [nearestOriginRoad.longitude, nearestOriginRoad.latitude],
+                      [121.1680, 13.9460],
+                      [nearestDestRoad.longitude, nearestDestRoad.latitude],
+                    ],
+                  },
+                },
+              ],
+            }),
+            200,
+          );
+        });
+
+        final service = OrsDistanceService(
+          cacheStore: cache,
+          httpClient: client,
+          apiKey: 'test-key',
+        );
+
+        final result = await service.getRoadRoute(
+          origin: offRoadOrigin,
+          destination: offRoadDest,
+        );
+
+        expect(result.isRoadRouted, isTrue);
+        // Starts at off-road origin -> nearest road -> road vertices -> nearest road -> off-road destination pin
+        expect(result.points.first, offRoadOrigin);
+        expect(result.points[1], nearestOriginRoad);
+        expect(result.points[result.points.length - 2], nearestDestRoad);
+        expect(result.points.last, offRoadDest);
+        expect(result.points, hasLength(5));
+        expect(result.distanceKm, greaterThan(1.5));
+      },
+    );
   });
 }

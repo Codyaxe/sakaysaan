@@ -75,6 +75,7 @@ class OrsDistanceService implements DistanceService, RoadRouteService {
                 [origin.longitude!, origin.latitude!],
                 [destination.longitude!, destination.latitude!],
               ],
+              'radiuses': [-1, -1],
             }),
           )
           .timeout(requestTimeout);
@@ -170,31 +171,35 @@ class OrsDistanceService implements DistanceService, RoadRouteService {
     }
 
     try {
-      final url = Uri.parse('$_baseDirectionsUrl/$profile/geojson');
-      final response = await _httpClient
-          .post(
-            url,
-            headers: {
-              'Authorization': trimmedKey,
-              'Content-Type': 'application/json',
-              'Accept': 'application/geo+json, application/json',
-            },
-            body: jsonEncode({
-              'coordinates': [
-                [origin.longitude, origin.latitude],
-                [destination.longitude, destination.latitude],
-              ],
-            }),
-          )
-          .timeout(requestTimeout);
+      var response = await _postDirectionsGeoJson(
+        profile: profile,
+        apiKey: trimmedKey,
+        origin: origin,
+        destination: destination,
+      );
 
       if (response.statusCode == 429) {
         return RoadRouteResult(
           points: [origin, destination],
           isRoadRouted: false,
           failureKind: RoadRouteFailureKind.rateLimited,
-          statusMessage: 'Routing rate-limited (HTTP 429) — showing straight-line fallback.',
+          statusMessage:
+              'Routing rate-limited (HTTP 429) — showing straight-line fallback.',
         );
+      }
+
+      // If driving-car cannot find a road near an alley/trail/field, retry with
+      // foot-walking so we still route to the nearest reachable path.
+      if (response.statusCode != 200 && profile != 'foot-walking') {
+        final fallbackResponse = await _postDirectionsGeoJson(
+          profile: 'foot-walking',
+          apiKey: trimmedKey,
+          origin: origin,
+          destination: destination,
+        );
+        if (fallbackResponse.statusCode == 200) {
+          response = fallbackResponse;
+        }
       }
 
       if (response.statusCode != 200) {
@@ -202,24 +207,45 @@ class OrsDistanceService implements DistanceService, RoadRouteService {
           points: [origin, destination],
           isRoadRouted: false,
           failureKind: RoadRouteFailureKind.noRouteFound,
-          statusMessage: 'No road route found for this location — showing straight-line fallback.',
+          statusMessage:
+              'No road route found for this location — showing straight-line fallback.',
         );
       }
 
       final parsed = _extractGeoJsonFeature(response.body);
-      if (parsed == null || parsed.points.length < 2) {
+      if (parsed == null || parsed.points.isEmpty) {
         return RoadRouteResult(
           points: [origin, destination],
           isRoadRouted: false,
           failureKind: RoadRouteFailureKind.noRouteFound,
-          statusMessage: 'No road route found for this location — showing straight-line fallback.',
+          statusMessage:
+              'No road route found for this location — showing straight-line fallback.',
         );
       }
 
+      final connected = _connectOffRoadEndpoints(
+        origin: origin,
+        roadPoints: parsed.points,
+        destination: destination,
+      );
+      if (connected.points.length < 2) {
+        return RoadRouteResult(
+          points: [origin, destination],
+          isRoadRouted: false,
+          failureKind: RoadRouteFailureKind.noRouteFound,
+          statusMessage:
+              'No road route found for this location — showing straight-line fallback.',
+        );
+      }
+
+      final totalDistanceKm = parsed.distanceKm != null
+          ? parsed.distanceKm! + connected.extraDistanceKm
+          : null;
+
       return RoadRouteResult(
-        points: parsed.points,
+        points: connected.points,
         isRoadRouted: true,
-        distanceKm: parsed.distanceKm,
+        distanceKm: totalDistanceKm,
         durationMinutes: parsed.durationMinutes,
       );
     } on SocketException {
@@ -253,6 +279,76 @@ class OrsDistanceService implements DistanceService, RoadRouteService {
         statusMessage: 'No road route found — showing straight-line fallback.',
       );
     }
+  }
+
+  Future<http.Response> _postDirectionsGeoJson({
+    required String profile,
+    required String apiKey,
+    required LatLng origin,
+    required LatLng destination,
+  }) {
+    final url = Uri.parse('$_baseDirectionsUrl/$profile/geojson');
+    return _httpClient
+        .post(
+          url,
+          headers: {
+            'Authorization': apiKey,
+            'Content-Type': 'application/json',
+            'Accept': 'application/geo+json, application/json',
+          },
+          body: jsonEncode({
+            'coordinates': [
+              [origin.longitude, origin.latitude],
+              [destination.longitude, destination.latitude],
+            ],
+            'radiuses': [-1, -1],
+          }),
+        )
+        .timeout(requestTimeout);
+  }
+
+  /// Connects off-road [origin] and/or [destination] pins to the nearest
+  /// snapped road endpoints returned by OpenRouteService (`roadPoints.first`
+  /// and `roadPoints.last`), matching Google Maps behavior.
+  static ({List<LatLng> points, double extraDistanceKm})
+      _connectOffRoadEndpoints({
+    required LatLng origin,
+    required List<LatLng> roadPoints,
+    required LatLng destination,
+  }) {
+    const offRoadThresholdKm = 0.001; // ~1 meter
+    final points = <LatLng>[];
+    var extraKm = 0.0;
+
+    final startGapKm = HaversineDistanceService.computeHaversineKm(
+      origin.latitude,
+      origin.longitude,
+      roadPoints.first.latitude,
+      roadPoints.first.longitude,
+    );
+    if (startGapKm > offRoadThresholdKm) {
+      points.add(origin);
+      extraKm += startGapKm;
+    }
+
+    points.addAll(roadPoints);
+
+    final endGapKm = HaversineDistanceService.computeHaversineKm(
+      roadPoints.last.latitude,
+      roadPoints.last.longitude,
+      destination.latitude,
+      destination.longitude,
+    );
+    if (endGapKm > offRoadThresholdKm) {
+      points.add(destination);
+      extraKm += endGapKm;
+    }
+
+    if (points.length == 1) {
+      points.add(destination);
+    }
+
+    return (points: points, extraDistanceKm: extraKm);
   }
 
   static ({List<LatLng> points, double? distanceKm, double? durationMinutes})?
