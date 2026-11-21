@@ -859,13 +859,18 @@ void main() {
       // Base minimum fare for Jeepney (first 4 km) = ₱14.00
       expect(find.text('₱14.00'), findsOneWidget);
 
-      // Toggle PWD/Senior/Student Fare in Settings tab while navigating
+      // Open Settings -> Personal -> toggle PWD/Senior/Student Fare while navigating
       await tester.tap(find.text('Settings').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Personal'), findsOneWidget);
+      await tester.tap(find.text('Personal'));
       await tester.pumpAndSettle();
       expect(find.text('PWD/Senior/Student Fare'), findsOneWidget);
       await tester.tap(find.text('PWD/Senior/Student Fare'));
       await tester.pumpAndSettle();
       expect(container.read(passengerTypeProvider), PassengerType.discounted);
+      await tester.tapAt(const Offset(10, 10)); // close Personal modal sheet
+      await tester.pumpAndSettle();
 
       // Return to Explore -> navigation state survived tab switch and fare updated to discounted ₱11.20
       await tester.tap(find.text('Explore').last);
