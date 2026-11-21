@@ -4632,7 +4632,7 @@ class _NavigationPreviewSheet extends ConsumerWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         const Text(
-                          'Estimated fare',
+                          'Estimated Fare',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w500,
