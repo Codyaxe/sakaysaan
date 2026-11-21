@@ -1,0 +1,38 @@
+{
+  "fontFamily": {
+    "primary": { "$type": "string", "$value": "Grift", "$description": "Fallback: Plus Jakarta Sans or DM Sans" }
+  },
+  "fontWeight": {
+    "regular": { "$type": "string", "$value": "Regular" },
+    "medium": { "$type": "string", "$value": "Medium" },
+    "semibold": { "$type": "string", "$value": "SemiBold" },
+    "bold": { "$type": "string", "$value": "Bold" }
+  },
+  "fontSize": {
+    "h1": { "$type": "number", "$value": 32 },
+    "h2": { "$type": "number", "$value": 24 },
+    "h3": { "$type": "number", "$value": 20 },
+    "h4": { "$type": "number", "$value": 18 },
+    "h5": { "$type": "number", "$value": 16 },
+    "h6": { "$type": "number", "$value": 14 },
+    "body": { "$type": "number", "$value": 16 },
+    "small": { "$type": "number", "$value": 14 },
+    "xsmall": { "$type": "number", "$value": 12 }
+  },
+  "lineHeight": {
+    "h1": { "$type": "number", "$value": 40 },
+    "h2": { "$type": "number", "$value": 32 },
+    "h3": { "$type": "number", "$value": 28 },
+    "h4": { "$type": "number", "$value": 24 },
+    "h5": { "$type": "number", "$value": 24 },
+    "h6": { "$type": "number", "$value": 20 },
+    "body": { "$type": "number", "$value": 24 },
+    "small": { "$type": "number", "$value": 20 },
+    "xsmall": { "$type": "number", "$value": 16 }
+  },
+  "letterSpacing": {
+    "tight": { "$type": "number", "$value": -1, "$description": "Percent" },
+    "normal": { "$type": "number", "$value": 0, "$description": "Percent" },
+    "wide": { "$type": "number", "$value": 1, "$description": "Percent" }
+  }
+}

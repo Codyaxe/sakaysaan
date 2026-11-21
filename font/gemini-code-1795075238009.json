@@ -1,0 +1,155 @@
+{
+  "fontFamily": {
+    "primary": {
+      "$value": "Grift",
+      "$type": "fontFamilies",
+      "$description": "Fallback: clean geometric sans-serif (e.g., Plus Jakarta Sans, DM Sans)"
+    }
+  },
+  "fontWeight": {
+    "regular": {
+      "$value": "Regular",
+      "$type": "fontWeights"
+    },
+    "medium": {
+      "$value": "Medium",
+      "$type": "fontWeights"
+    },
+    "semibold": {
+      "$value": "SemiBold",
+      "$type": "fontWeights"
+    },
+    "bold": {
+      "$value": "Bold",
+      "$type": "fontWeights"
+    }
+  },
+  "fontSize": {
+    "h1": { "$value": "32", "$type": "fontSizes" },
+    "h2": { "$value": "24", "$type": "fontSizes" },
+    "h3": { "$value": "20", "$type": "fontSizes" },
+    "h4": { "$value": "18", "$type": "fontSizes" },
+    "h5": { "$value": "16", "$type": "fontSizes" },
+    "h6": { "$value": "14", "$type": "fontSizes" },
+    "body": { "$value": "16", "$type": "fontSizes" },
+    "small": { "$value": "14", "$type": "fontSizes" },
+    "xsmall": { "$value": "12", "$type": "fontSizes" }
+  },
+  "lineHeight": {
+    "h1": { "$value": "40", "$type": "lineHeights" },
+    "h2": { "$value": "32", "$type": "lineHeights" },
+    "h3": { "$value": "28", "$type": "lineHeights" },
+    "h4": { "$value": "24", "$type": "lineHeights" },
+    "h5": { "$value": "24", "$type": "lineHeights" },
+    "h6": { "$value": "20", "$type": "lineHeights" },
+    "body": { "$value": "24", "$type": "lineHeights" },
+    "small": { "$value": "20", "$type": "lineHeights" },
+    "xsmall": { "$value": "16", "$type": "lineHeights" }
+  },
+  "letterSpacing": {
+    "tight": { "$value": "-1%", "$type": "letterSpacing" },
+    "normal": { "$value": "0%", "$type": "letterSpacing" },
+    "wide": { "$value": "1%", "$type": "letterSpacing" }
+  },
+  "textStyle": {
+    "H1": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{fontFamily.primary}",
+        "fontWeight": "{fontWeight.bold}",
+        "fontSize": "{fontSize.h1}",
+        "lineHeight": "{lineHeight.h1}",
+        "letterSpacing": "{letterSpacing.tight}"
+      },
+      "$description": "32/40 Bold — Hero fare figures (₱00.00) and primary display callouts"
+    },
+    "H2": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{fontFamily.primary}",
+        "fontWeight": "{fontWeight.bold}",
+        "fontSize": "{fontSize.h2}",
+        "lineHeight": "{lineHeight.h2}",
+        "letterSpacing": "{letterSpacing.tight}"
+      },
+      "$description": "24/32 Bold — Screen titles (Plan your trip, Routes, Alerts)"
+    },
+    "H3": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{fontFamily.primary}",
+        "fontWeight": "{fontWeight.semibold}",
+        "fontSize": "{fontSize.h3}",
+        "lineHeight": "{lineHeight.h3}",
+        "letterSpacing": "{letterSpacing.normal}"
+      },
+      "$description": "20/28 SemiBold — Major section headers and sheet titles"
+    },
+    "H4": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{fontFamily.primary}",
+        "fontWeight": "{fontWeight.semibold}",
+        "fontSize": "{fontSize.h4}",
+        "lineHeight": "{lineHeight.h4}",
+        "letterSpacing": "{letterSpacing.normal}"
+      },
+      "$description": "18/24 SemiBold — Card titles, Route names, and Zone names"
+    },
+    "H5": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{fontFamily.primary}",
+        "fontWeight": "{fontWeight.semibold}",
+        "fontSize": "{fontSize.h5}",
+        "lineHeight": "{lineHeight.h5}",
+        "letterSpacing": "{letterSpacing.normal}"
+      },
+      "$description": "16/24 SemiBold — Step headings (Ride 1), alert titles, emphasized list rows"
+    },
+    "H6": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{fontFamily.primary}",
+        "fontWeight": "{fontWeight.semibold}",
+        "fontSize": "{fontSize.h6}",
+        "lineHeight": "{lineHeight.h6}",
+        "letterSpacing": "{letterSpacing.normal}"
+      },
+      "$description": "14/20 SemiBold — Compact subheaders, field group labels, overlines"
+    },
+    "Body": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{fontFamily.primary}",
+        "fontWeight": "{fontWeight.regular}",
+        "fontSize": "{fontSize.body}",
+        "lineHeight": "{lineHeight.body}",
+        "letterSpacing": "{letterSpacing.normal}"
+      },
+      "$description": "16/24 Regular — Default reading copy, chat bubbles, stop lists"
+    },
+    "Small": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{fontFamily.primary}",
+        "fontWeight": "{fontWeight.medium}",
+        "fontSize": "{fontSize.small}",
+        "lineHeight": "{lineHeight.small}",
+        "letterSpacing": "{letterSpacing.normal}"
+      },
+      "$description": "14/20 Medium — Buttons, chips, input labels, route codes, secondary copy"
+    },
+    "XSmall": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{fontFamily.primary}",
+        "fontWeight": "{fontWeight.medium}",
+        "fontSize": "{fontSize.xsmall}",
+        "lineHeight": "{lineHeight.xsmall}",
+        "letterSpacing": "{letterSpacing.wide}"
+      },
+      "$description": "12/16 Medium — Disclaimers, verification dates, bottom nav labels, badges"
+    }
+  }
+}

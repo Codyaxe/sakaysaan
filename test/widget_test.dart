@@ -148,7 +148,7 @@ class _FakeTransitRepository implements TransitRepository {
 }
 
 void main() {
-  testWidgets('renders 5 bottom navigation tabs and shows sample banner', (
+  testWidgets('renders Figma 3-tab shell and sample data banner', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -163,12 +163,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Routes'), findsOneWidget);
-    expect(find.text('Tricycles'), findsOneWidget);
-    expect(find.text('Fares'), findsOneWidget);
-    expect(find.text('Assistant'), findsOneWidget);
-    expect(find.text('Alerts'), findsOneWidget);
-
+    expect(find.text('Explore'), findsOneWidget);
+    expect(find.text('Bookmarks'), findsWidgets);
+    expect(find.text('Settings'), findsWidgets);
+    expect(find.text('Where do you want to go?'), findsOneWidget);
     expect(find.text(AppStrings.sampleDataBanner), findsWidgets);
   });
 
@@ -190,38 +188,99 @@ void main() {
     expect(find.text(AppStrings.sampleDataBanner), findsNothing);
   });
 
-  testWidgets('assistant stub returns coming soon and data status opens', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          transitRepositoryProvider.overrideWithValue(
-            _FakeTransitRepository(isSample: true),
-          ),
-        ],
-        child: const SakaySaanApp(),
-      ),
-    );
-    await tester.pumpAndSettle();
+  testWidgets(
+    'explore search -> destination selected -> bookmark & navigation preview',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            transitRepositoryProvider.overrideWithValue(
+              _FakeTransitRepository(isSample: true),
+            ),
+          ],
+          child: const SakaySaanApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    // Open Assistant tab and send a message
-    await tester.tap(find.text('Assistant'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'How much is the fare?');
-    await tester.tap(find.byIcon(Icons.send));
-    await tester.pumpAndSettle();
-    expect(find.text('Coming soon'), findsOneWidget);
+      // Open Search dropdown
+      await tester.tap(find.text('Where do you want to go?'));
+      await tester.pumpAndSettle();
+      expect(find.text('Places & Recent Searches'), findsOneWidget);
+      expect(find.text('Search by route'), findsOneWidget);
 
-    // Open Settings -> Data Status
-    await tester.tap(find.byIcon(Icons.settings_outlined));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Data Status'));
-    await tester.pumpAndSettle();
+      // Select place from search dropdown
+      await tester.tap(find.text('Test Place A').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Navigate'), findsOneWidget);
+      expect(find.text('Jeepney'), findsOneWidget);
 
-    expect(find.text('Routes with zero stops'), findsOneWidget);
-    expect(find.text('Places lacking coordinates'), findsOneWidget);
-    expect(find.text('Oldest last_verified date'), findsOneWidget);
-    expect(find.text('2026-01-01'), findsOneWidget);
-  });
+      // Bookmark it, then inspect Bookmarks tab
+      await tester.tap(find.byTooltip('Bookmark place'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Bookmarks').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Saved Destination'), findsOneWidget);
+
+      // Return to Explore and open Navigation Preview
+      await tester.tap(find.text('Explore').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Navigate'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ride 1'), findsOneWidget);
+      expect(find.text('Start Navigation'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'empty bookmarks -> Find a Place, AI Assistant sheet, and Settings -> Data Status',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            transitRepositoryProvider.overrideWithValue(
+              _FakeTransitRepository(isSample: true),
+            ),
+          ],
+          child: const SakaySaanApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Empty Bookmarks screen
+      await tester.tap(find.text('Bookmarks').last);
+      await tester.pumpAndSettle();
+      expect(find.text('No Data Yet'), findsOneWidget);
+      expect(find.text('Find a Place'), findsOneWidget);
+
+      // Tap Find a Place -> returns to Explore search
+      await tester.tap(find.text('Find a Place'));
+      await tester.pumpAndSettle();
+      expect(find.text('Places & Recent Searches'), findsOneWidget);
+
+      // Open AI Assistant sheet from FAB
+      await tester.tap(find.byTooltip('Ask SakaySaan AI'));
+      await tester.pumpAndSettle();
+      expect(find.text('SakaySaan AI'), findsOneWidget);
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Ask the AI where do you want to go?'),
+        'How much is the fare?',
+      );
+      await tester.tap(find.byIcon(Icons.send_outlined));
+      await tester.pumpAndSettle();
+      expect(find.text('Coming soon'), findsOneWidget);
+
+      // Open Settings -> About SakaySaan -> Data Status
+      await tester.tap(find.text('Settings').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Locations'), findsOneWidget);
+      expect(find.text('About SakaySaan'), findsOneWidget);
+      await tester.tap(find.text('About SakaySaan'));
+      await tester.pumpAndSettle();
+      expect(find.text('Routes with zero stops'), findsOneWidget);
+      expect(find.text('Places lacking coordinates'), findsOneWidget);
+      expect(find.text('Oldest last_verified date'), findsOneWidget);
+    },
+  );
 }

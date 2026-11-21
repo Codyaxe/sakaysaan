@@ -37,9 +37,15 @@ Android-first Flutter (Dart) app that helps commuters in Lipa City, Batangas fin
    ```bash
    flutter test
    ```
-5. **Run the app on an Android device or emulator:**
-   ```bash
-   flutter run
+5. **Run the app on the `Medium_Phone_API_37.0` Android emulator (or any connected device):**
+   Launch the emulator (if not already running), then run the app:
+   ```powershell
+   flutter emulators --launch Medium_Phone_API_37.0
+   flutter run -d emulator-5554
+   ```
+   *(If `flutter emulators --launch` fails with exit code 1 due to a saved snapshot, start it without the snapshot first, then run `flutter run -d emulator-5554`:)*
+   ```powershell
+   & "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -avd Medium_Phone_API_37.0 -no-snapshot-load
    ```
 
 ## Data Integrity Policy

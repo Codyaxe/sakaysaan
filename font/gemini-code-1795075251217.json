@@ -1,0 +1,84 @@
+{
+  "palette": {
+    "background": {
+      "$value": "#FFFFFF",
+      "$type": "color",
+      "$description": "Base screen background"
+    },
+    "surface": {
+      "$value": "#F4F5F7",
+      "$type": "color",
+      "$description": "Cards, input fields, assistant bubbles, sections"
+    },
+    "primary": {
+      "$value": "#0052CC",
+      "$type": "color",
+      "$description": "Primary buttons, active tab, links, route lines, user chat bubbles"
+    },
+    "accent": {
+      "$value": "#36B37E",
+      "$type": "color",
+      "$description": "Success, Verified/Discounted badges, boarding stop, unread dot"
+    },
+    "text": {
+      "$value": "#172B4D",
+      "$type": "color",
+      "$description": "Default text and icons"
+    }
+  },
+  "semantic": {
+    "bg": {
+      "default": {
+        "$value": "{palette.background}",
+        "$type": "color",
+        "$description": "Default screen canvas"
+      },
+      "surface": {
+        "$value": "{palette.surface}",
+        "$type": "color",
+        "$description": "Elevated cards, inputs, and secondary containers"
+      }
+    },
+    "text": {
+      "primary": {
+        "$value": "{palette.text}",
+        "$type": "color",
+        "$description": "Primary body copy, headings, and default icons"
+      },
+      "secondary": {
+        "$value": "#172B4DA6",
+        "$type": "color",
+        "$description": "#172B4D at 65% opacity — captions, metadata, inactive nav icons"
+      },
+      "on-primary": {
+        "$value": "{palette.background}",
+        "$type": "color",
+        "$description": "White text — use only on Primary (#0052CC) fills"
+      },
+      "on-accent": {
+        "$value": "{palette.text}",
+        "$type": "color",
+        "$description": "Dark text on Accent (#36B37E) fills; never use Accent for text on white"
+      }
+    },
+    "border": {
+      "divider": {
+        "$value": "#172B4D1F",
+        "$type": "color",
+        "$description": "#172B4D at 12% opacity — hairlines, card strokes, list dividers"
+      }
+    },
+    "map": {
+      "route-line": {
+        "$value": "{palette.primary}",
+        "$type": "color",
+        "$description": "5 dp route line and stop marker borders"
+      },
+      "boarding-stop": {
+        "$value": "{palette.accent}",
+        "$type": "color",
+        "$description": "Boarding stop circle fill"
+      }
+    }
+  }
+}
