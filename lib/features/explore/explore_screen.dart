@@ -973,65 +973,111 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                             !uiState.isEditingSelectedItem;
                         return Marker(
                           point: uiState.displayCoordinateForStop(i),
-                          width: 56,
-                          height: 56,
-                          child: GestureDetector(
-                            key: ValueKey('trip_stop_marker_${stop.id}'),
-                            behavior: HitTestBehavior.opaque,
-                            onTap: uiState.isNavigating
-                                ? null
-                                : () => ref
-                                      .read(exploreUiProvider.notifier)
-                                      .selectStop(stop.id),
-                            onLongPressStart: canDragSelected
-                                ? (_) => ref
-                                      .read(exploreUiProvider.notifier)
-                                      .startDraggingSelectedStop()
-                                : null,
-                            onLongPressMoveUpdate: canDragSelected
-                                ? (d) =>
-                                      _updateStopDragAtGlobal(d.globalPosition)
-                                : null,
-                            onLongPressEnd: canDragSelected
-                                ? (d) => _finishStopDragAtGlobal(
-                                    d.globalPosition,
-                                    stop.id,
-                                    uiState,
-                                    places,
-                                  )
-                                : null,
-                            onLongPressCancel: canDragSelected
-                                ? () => ref
-                                      .read(exploreUiProvider.notifier)
-                                      .cancelDraggingSelectedStop()
-                                : null,
-                            onPanStart: canDragSelected
-                                ? (_) => ref
-                                      .read(exploreUiProvider.notifier)
-                                      .startDraggingSelectedStop()
-                                : null,
-                            onPanUpdate: canDragSelected
-                                ? (d) =>
-                                      _updateStopDragAtGlobal(d.globalPosition)
-                                : null,
-                            onPanEnd: canDragSelected
-                                ? (d) => _finishStopDragAtGlobal(
-                                    d.globalPosition,
-                                    stop.id,
-                                    uiState,
-                                    places,
-                                  )
-                                : null,
-                            onPanCancel: canDragSelected
-                                ? () => ref
-                                      .read(exploreUiProvider.notifier)
-                                      .cancelDraggingSelectedStop()
-                                : null,
-                            child: Center(
-                              child: _ConfirmedStopDot(
-                                stopNumber: i + 1,
-                                selected: isStopSelected,
-                              ),
+                          width: 150,
+                          height: 84,
+                          child: SizedBox(
+                            width: 150,
+                            height: 84,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                Positioned(
+                                  top: 0,
+                                  child: IgnorePointer(
+                                    child: Container(
+                                      constraints: const BoxConstraints(
+                                        maxWidth: 144,
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: isStopSelected
+                                            ? AppColors.primary
+                                            : AppColors.textPrimary,
+                                        borderRadius: BorderRadius.circular(10),
+                                        boxShadow: AppColors.searchShadow,
+                                      ),
+                                      child: Text(
+                                        stop.place.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                GestureDetector(
+                                  key: ValueKey('trip_stop_marker_${stop.id}'),
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: uiState.isNavigating
+                                      ? null
+                                      : () => ref
+                                            .read(exploreUiProvider.notifier)
+                                            .selectStop(stop.id),
+                                  onLongPressStart: canDragSelected
+                                      ? (_) => ref
+                                            .read(exploreUiProvider.notifier)
+                                            .startDraggingSelectedStop()
+                                      : null,
+                                  onLongPressMoveUpdate: canDragSelected
+                                      ? (d) => _updateStopDragAtGlobal(
+                                          d.globalPosition,
+                                        )
+                                      : null,
+                                  onLongPressEnd: canDragSelected
+                                      ? (d) => _finishStopDragAtGlobal(
+                                          d.globalPosition,
+                                          stop.id,
+                                          uiState,
+                                          places,
+                                        )
+                                      : null,
+                                  onLongPressCancel: canDragSelected
+                                      ? () => ref
+                                            .read(exploreUiProvider.notifier)
+                                            .cancelDraggingSelectedStop()
+                                      : null,
+                                  onPanStart: canDragSelected
+                                      ? (_) => ref
+                                            .read(exploreUiProvider.notifier)
+                                            .startDraggingSelectedStop()
+                                      : null,
+                                  onPanUpdate: canDragSelected
+                                      ? (d) => _updateStopDragAtGlobal(
+                                          d.globalPosition,
+                                        )
+                                      : null,
+                                  onPanEnd: canDragSelected
+                                      ? (d) => _finishStopDragAtGlobal(
+                                          d.globalPosition,
+                                          stop.id,
+                                          uiState,
+                                          places,
+                                        )
+                                      : null,
+                                  onPanCancel: canDragSelected
+                                      ? () => ref
+                                            .read(exploreUiProvider.notifier)
+                                            .cancelDraggingSelectedStop()
+                                      : null,
+                                  child: SizedBox(
+                                    width: 56,
+                                    height: 56,
+                                    child: Center(
+                                      child: _ConfirmedStopDot(
+                                        stopNumber: i + 1,
+                                        selected: isStopSelected,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         );

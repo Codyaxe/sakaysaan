@@ -831,7 +831,7 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
     );
   }
 
-  void openCreateStopForSelectedPlace(BoundingBox? boundingBox) {
+  Future<void> openCreateStopForSelectedPlace(BoundingBox? boundingBox) async {
     if (state.isNavigating) return;
     final place = state.selectedPlace;
     if (place == null) return;
@@ -846,10 +846,13 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
       clearSelectedStopId: true,
       clearSelectedLegIndex: true,
     );
-    final origin = state.currentLegStartCoordinate;
-    if (origin != null &&
-        (state.locationPermissionGranted || state.createdStops.isNotEmpty)) {
-      _fetchRoadRoute(
+    if (state.createdStops.isEmpty && state.userCoordinate == null) {
+      await refreshUserLocation();
+      if (state.sheetMode != ExploreSheetMode.createStop) return;
+    }
+    final origin = state.currentLegStartCoordinate ?? _defaultCenter(boundingBox);
+    if (state.locationPermissionGranted || state.createdStops.isNotEmpty) {
+      await _fetchRoadRoute(
         origin: origin,
         destination: coord,
         mode: state.optionMode,
@@ -1007,6 +1010,7 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
 
     state = state.copyWith(
       sheetMode: ExploreSheetMode.none,
+      clearSelectedPlace: true,
       tripOriginCoordinate: isFirstStop
           ? originCoord
           : state.tripOriginCoordinate,
