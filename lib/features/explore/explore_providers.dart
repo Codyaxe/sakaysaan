@@ -170,6 +170,10 @@ class ActiveTripNavigationState {
     this.completedLegsDistanceKm = 0.0,
     this.currentLegTraveledKm = 0.0,
     this.distanceToTargetMeters,
+    this.unconfirmedPinPlace,
+    this.unconfirmedPinCoordinate,
+    this.unconfirmedPinMode,
+    this.unconfirmedJeepneyRouteId,
   });
 
   final int currentLegIndex;
@@ -191,6 +195,10 @@ class ActiveTripNavigationState {
   final double completedLegsDistanceKm;
   final double currentLegTraveledKm;
   final double? distanceToTargetMeters;
+  final Place? unconfirmedPinPlace;
+  final LatLng? unconfirmedPinCoordinate;
+  final ExploreOptionMode? unconfirmedPinMode;
+  final String? unconfirmedJeepneyRouteId;
 
   bool get isWalkOnly =>
       legs.isNotEmpty &&
@@ -273,6 +281,10 @@ class ActiveTripNavigationState {
     double? completedLegsDistanceKm,
     double? currentLegTraveledKm,
     double? distanceToTargetMeters,
+    Place? unconfirmedPinPlace,
+    LatLng? unconfirmedPinCoordinate,
+    ExploreOptionMode? unconfirmedPinMode,
+    String? unconfirmedJeepneyRouteId,
   }) {
     return ActiveTripNavigationState(
       currentLegIndex: currentLegIndex ?? this.currentLegIndex,
@@ -296,6 +308,12 @@ class ActiveTripNavigationState {
       currentLegTraveledKm: currentLegTraveledKm ?? this.currentLegTraveledKm,
       distanceToTargetMeters:
           distanceToTargetMeters ?? this.distanceToTargetMeters,
+      unconfirmedPinPlace: unconfirmedPinPlace ?? this.unconfirmedPinPlace,
+      unconfirmedPinCoordinate:
+          unconfirmedPinCoordinate ?? this.unconfirmedPinCoordinate,
+      unconfirmedPinMode: unconfirmedPinMode ?? this.unconfirmedPinMode,
+      unconfirmedJeepneyRouteId:
+          unconfirmedJeepneyRouteId ?? this.unconfirmedJeepneyRouteId,
     );
   }
 }
@@ -337,6 +355,7 @@ class ExploreUiState {
     this.isRecalculatingRoute = false,
     this.undoSnapshot,
     this.tripCameraFitTrigger = 0,
+    this.isWholeTripPreview = false,
     this.activeNavigation,
   });
 
@@ -396,6 +415,7 @@ class ExploreUiState {
   final bool isRecalculatingRoute;
   final TripUndoSnapshot? undoSnapshot;
   final int tripCameraFitTrigger;
+  final bool isWholeTripPreview;
   final ActiveTripNavigationState? activeNavigation;
 
   bool get isNavigating => activeNavigation != null;
@@ -516,6 +536,7 @@ class ExploreUiState {
     TripUndoSnapshot? undoSnapshot,
     bool clearUndoSnapshot = false,
     int? tripCameraFitTrigger,
+    bool? isWholeTripPreview,
     ActiveTripNavigationState? activeNavigation,
     bool clearActiveNavigation = false,
   }) {
@@ -595,6 +616,7 @@ class ExploreUiState {
           ? null
           : (undoSnapshot ?? this.undoSnapshot),
       tripCameraFitTrigger: tripCameraFitTrigger ?? this.tripCameraFitTrigger,
+      isWholeTripPreview: isWholeTripPreview ?? this.isWholeTripPreview,
       activeNavigation: clearActiveNavigation
           ? null
           : (activeNavigation ?? this.activeNavigation),
@@ -644,6 +666,7 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
     if (state.isNavigating) return;
     state = state.copyWith(
       sheetMode: ExploreSheetMode.none,
+      isWholeTripPreview: false,
       searchQuery: '',
       remoteSearchResults: const [],
       isSearchingRemote: false,
@@ -654,6 +677,7 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
       isEditingSelectedItem: false,
       clearDragState: true,
       clearDroppedPin: true,
+      clearOriginPlace: true,
       routeCoordinates: const [],
       clearPendingMetrics: true,
     );
@@ -756,6 +780,7 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
 
     state = state.copyWith(
       sheetMode: ExploreSheetMode.destinationSelected,
+      isWholeTripPreview: false,
       selectedPlace: place,
       clearOriginPlace: true,
       recentSearches: updatedRecent,
@@ -777,11 +802,12 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
   void setOriginPlace(Place? place, {BoundingBox? boundingBox}) {
     state = state.copyWith(originPlace: place, clearOriginPlace: place == null);
     if (state.sheetMode == ExploreSheetMode.navigationPreview &&
+        !state.isWholeTripPreview &&
         state.selectedPlace?.hasCoordinates == true) {
       final dest = state.selectedPlace!;
       final originCoord = (place?.hasCoordinates == true)
           ? LatLng(place!.latitude!, place.longitude!)
-          : (state.currentLegStartCoordinate ?? _defaultCenter(boundingBox));
+          : (state.userCoordinate ?? _defaultCenter(boundingBox));
       _fetchRoadRoute(
         origin: originCoord,
         destination: LatLng(dest.latitude!, dest.longitude!),
@@ -811,11 +837,12 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
         );
       }
     } else if (state.sheetMode == ExploreSheetMode.navigationPreview &&
+        !state.isWholeTripPreview &&
         state.selectedPlace?.hasCoordinates == true) {
       final dest = state.selectedPlace!;
       final originCoord = (state.originPlace?.hasCoordinates == true)
           ? LatLng(state.originPlace!.latitude!, state.originPlace!.longitude!)
-          : (state.currentLegStartCoordinate ?? _defaultCenter(boundingBox));
+          : (state.userCoordinate ?? _defaultCenter(boundingBox));
       _fetchRoadRoute(
         origin: originCoord,
         destination: LatLng(dest.latitude!, dest.longitude!),
@@ -858,34 +885,111 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
     confirmCurrentStop(availableRoutes: availableRoutes);
   }
 
+  /// Opens the navigation preview for a one-off destination pin.
+  /// Always routes from the user's current GPS location and never changes
+  /// [createdStops]; any active stop/leg selection is cleared.
   Future<void> openNavigationPreview({BoundingBox? boundingBox}) async {
     if (state.isNavigating) return;
-    final dest = state.selectedPlace;
+    final dest = state.droppedPinPlace ?? state.selectedPlace;
     if (dest == null) return;
+
+    final destCoord =
+        state.droppedPinCoordinate ??
+        (dest.hasCoordinates ? LatLng(dest.latitude!, dest.longitude!) : null);
+    final hasValidPendingRoute =
+        state.createdStops.isEmpty &&
+        state.routeCoordinates.length >= 2 &&
+        state.pendingRouteDistanceKm != null &&
+        state.originPlace == null;
 
     state = state.copyWith(
       sheetMode: ExploreSheetMode.navigationPreview,
-      routeCoordinates: const [],
-      clearPendingMetrics: true,
+      isWholeTripPreview: false,
+      selectedPlace: dest,
+      droppedPinPlace: dest,
+      droppedPinCoordinate: destCoord,
+      clearOriginPlace: true,
+      selectionKind: TripSelectionKind.none,
+      clearSelectedStopId: true,
+      clearSelectedLegIndex: true,
+      isEditingSelectedItem: false,
+      routeCoordinates: hasValidPendingRoute
+          ? state.routeCoordinates
+          : const [],
+      clearPendingMetrics: !hasValidPendingRoute,
       clearRouteStatusMessage: true,
+      tripCameraFitTrigger: hasValidPendingRoute
+          ? state.tripCameraFitTrigger + 1
+          : state.tripCameraFitTrigger,
     );
 
-    if (state.originPlace == null && state.currentLegStartCoordinate == null) {
+    if (hasValidPendingRoute) return;
+
+    if (state.userCoordinate == null) {
       await refreshUserLocation();
       if (state.sheetMode != ExploreSheetMode.navigationPreview) return;
     }
 
-    if (!dest.hasCoordinates) return;
-    final destCoord = LatLng(dest.latitude!, dest.longitude!);
-    final originCoord = (state.originPlace?.hasCoordinates == true)
-        ? LatLng(state.originPlace!.latitude!, state.originPlace!.longitude!)
-        : (state.currentLegStartCoordinate ?? _defaultCenter(boundingBox));
+    if (destCoord == null) return;
+    final originCoord = state.userCoordinate ?? _defaultCenter(boundingBox);
 
     await _fetchRoadRoute(
       origin: originCoord,
       destination: destCoord,
       mode: state.optionMode,
     );
+  }
+
+  /// Opens the navigation preview for the entire planned multi-stop trip
+  /// before starting live navigation.
+  void openEntireTripNavigationPreview() {
+    if (state.isNavigating || state.createdStops.isEmpty) return;
+    state = state.copyWith(
+      sheetMode: ExploreSheetMode.navigationPreview,
+      isWholeTripPreview: true,
+      selectedPlace: state.createdStops.last.place,
+      selectionKind: TripSelectionKind.entireRoute,
+      clearSelectedStopId: true,
+      clearSelectedLegIndex: true,
+      clearDroppedPin: true,
+      clearOriginPlace: true,
+      routeCoordinates: const [],
+      clearPendingMetrics: true,
+      clearRouteStatusMessage: true,
+      tripCameraFitTrigger: state.tripCameraFitTrigger + 1,
+    );
+  }
+
+  /// Reopens the "Create stop" / "Navigate" sheet when tapping an unconfirmed pin.
+  void reopenCreateStopForPendingPin() {
+    if (state.isNavigating) return;
+    if (state.droppedPinCoordinate == null || state.droppedPinPlace == null) {
+      return;
+    }
+    state = state.copyWith(
+      sheetMode: ExploreSheetMode.createStop,
+      isWholeTripPreview: false,
+      selectedPlace: state.droppedPinPlace,
+      selectionKind: TripSelectionKind.none,
+      clearSelectedStopId: true,
+      clearSelectedLegIndex: true,
+      isEditingSelectedItem: false,
+    );
+    if (state.createdStops.isNotEmpty && state.routeCoordinates.length < 2) {
+      _fetchRoadRoute(
+        origin: state.createdStops.last.coordinate,
+        destination: state.droppedPinCoordinate!,
+        mode: state.optionMode,
+      );
+    } else if (state.createdStops.isEmpty &&
+        state.userCoordinate != null &&
+        state.routeCoordinates.length < 2) {
+      _fetchRoadRoute(
+        origin: state.userCoordinate!,
+        destination: state.droppedPinCoordinate!,
+        mode: state.optionMode,
+      );
+    }
   }
 
   void openAiAssistant() {
@@ -1735,10 +1839,9 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
     );
   }
 
-  /// Entry point 1: Starts live navigation directly to the active dropped pin
-  /// (from the existing "Navigate" button in the long-press sheet), creating
-  /// the road route + off-road connector automatically if needed without
-  /// adding the pin to [createdStops] as a stop.
+  /// Entry point 1: Starts one-off live navigation from the user's current
+  /// GPS location to the pending pin without changing [createdStops].
+  /// Any selected stop or leg is cleared and ignored.
   Future<bool> startNavigationToPendingPin({
     required List<JeepneyRoute> availableRoutes,
     BoundingBox? boundingBox,
@@ -1751,7 +1854,7 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
       return false;
     }
 
-    if (state.createdStops.isEmpty && state.userCoordinate == null) {
+    if (state.userCoordinate == null) {
       await refreshUserLocation();
       if (!state.locationPermissionGranted) {
         return false;
@@ -1771,15 +1874,15 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
       return false;
     }
 
-    final originCoord =
-        (state.createdStops.isEmpty &&
-            state.originPlace?.hasCoordinates == true)
+    final hasCustomOrigin =
+        state.sheetMode == ExploreSheetMode.navigationPreview &&
+        state.originPlace?.hasCoordinates == true;
+    final originCoord = hasCustomOrigin
         ? LatLng(state.originPlace!.latitude!, state.originPlace!.longitude!)
-        : (state.currentLegStartCoordinate ?? _defaultCenter(boundingBox));
-    final originLabel =
-        (state.createdStops.isEmpty && state.originPlace != null)
+        : (state.userCoordinate ?? _defaultCenter(boundingBox));
+    final originLabel = hasCustomOrigin
         ? state.originPlace!.name
-        : state.currentLegStartLabel;
+        : 'Current Location';
 
     List<LatLng> routePts = state.routeCoordinates;
     double? distKm = state.pendingRouteDistanceKm;
@@ -1787,12 +1890,26 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
     var isFallback = state.pendingRouteIsFallback;
     String? offlineNotice;
 
-    final needsFreshRoute = _isPendingRouteInFlight || routePts.length < 2;
+    final routeMatchesGpsOrigin =
+        routePts.length >= 2 &&
+        HaversineDistanceService.computeHaversineKm(
+              routePts.first.latitude,
+              routePts.first.longitude,
+              originCoord.latitude,
+              originCoord.longitude,
+            ) <
+            0.05;
+    final needsFreshRoute =
+        _isPendingRouteInFlight ||
+        routePts.length < 2 ||
+        !routeMatchesGpsOrigin;
+
     if (needsFreshRoute) {
       if (state.isOffline) {
-        if (routePts.length < 2) {
+        if (!routeMatchesGpsOrigin) {
           state = state.copyWith(
-            routeStatusMessage: 'No internet connection — route data is required before starting navigation.',
+            routeStatusMessage:
+                'No internet connection — route data is required before starting navigation.',
           );
           return false;
         }
@@ -1844,45 +1961,40 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
       isFallbackEstimate: isFallback,
     );
 
-    final hasExistingStops = state.createdStops.isNotEmpty;
-    final navLegs = hasExistingStops
-        ? [...state.createdStops, singleLeg]
-        : [singleLeg];
-    final navOriginCoord = hasExistingStops
-        ? state.legOriginCoordinate(0)
-        : originCoord;
-    final navOriginLabel = hasExistingStops
-        ? state.legOriginLabel(0)
-        : originLabel;
-
     _routeRequestCounter++;
     _isPendingRouteInFlight = false;
 
     final initialHeading = _bearingBetweenDegrees(
-      navOriginCoord,
-      navLegs.first.routeCoordinates.length >= 2
-          ? navLegs.first.routeCoordinates[1]
-          : navLegs.first.coordinate,
+      originCoord,
+      singleLeg.routeCoordinates.length >= 2
+          ? singleLeg.routeCoordinates[1]
+          : singleLeg.coordinate,
     );
 
     final navState = ActiveTripNavigationState(
       currentLegIndex: 0,
-      legs: navLegs,
-      originCoordinate: navOriginCoord,
-      originLabel: navOriginLabel,
-      isSingleDestination: !hasExistingStops,
+      legs: [singleLeg],
+      originCoordinate: originCoord,
+      originLabel: originLabel,
+      isSingleDestination: true,
       headingDegrees: initialHeading,
       hasHeadingSample: true,
+      unconfirmedPinPlace: pinPlace,
+      unconfirmedPinCoordinate: pinCoord,
+      unconfirmedPinMode: state.optionMode,
+      unconfirmedJeepneyRouteId: state.selectedJeepneyRouteId,
     );
 
     state = state.copyWith(
       sheetMode: ExploreSheetMode.activeNavigation,
+      isWholeTripPreview: false,
       selectionKind: TripSelectionKind.none,
       clearSelectedStopId: true,
       clearSelectedLegIndex: true,
       isEditingSelectedItem: false,
       clearDragState: true,
       clearDroppedPin: true,
+      clearOriginPlace: true,
       routeCoordinates: const [],
       clearPendingMetrics: true,
       activeNavigation: navState,
@@ -2421,14 +2533,61 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
   }
 
   /// Dismisses the navigation summary and returns the map to normal Explore state.
-  void dismissNavigationSummary() {
-    ref.read(locationServiceProvider).stopNavigationUpdates();
+  /// After one-off pin navigation, removes the GPS route line while keeping the
+  /// pin as an unconfirmed pin (with normal preview route from the last stop
+  /// when stops exist, or no route if there are no stops).
+  Future<void> dismissNavigationSummary() async {
+    await ref.read(locationServiceProvider).stopNavigationUpdates();
+    final nav = state.activeNavigation;
     final hasTripStops = state.createdStops.isNotEmpty;
+
+    if (nav != null &&
+        nav.unconfirmedPinPlace != null &&
+        nav.unconfirmedPinCoordinate != null) {
+      final pinPlace = nav.unconfirmedPinPlace!;
+      final pinCoord = nav.unconfirmedPinCoordinate!;
+      final pinMode = nav.unconfirmedPinMode ?? state.optionMode;
+      final legOriginPlace = hasTripStops
+          ? state.createdStops.last.place
+          : null;
+
+      state = state.copyWith(
+        clearActiveNavigation: true,
+        sheetMode: ExploreSheetMode.none,
+        isWholeTripPreview: false,
+        selectionKind: TripSelectionKind.none,
+        clearSelectedStopId: true,
+        clearSelectedLegIndex: true,
+        droppedPinPlace: pinPlace,
+        droppedPinCoordinate: pinCoord,
+        selectedPlace: pinPlace,
+        originPlace: legOriginPlace,
+        clearOriginPlace: legOriginPlace == null,
+        optionMode: pinMode,
+        selectedJeepneyRouteId: nav.unconfirmedJeepneyRouteId,
+        clearSelectedJeepneyRouteId: nav.unconfirmedJeepneyRouteId == null,
+        routeCoordinates: const [],
+        clearPendingMetrics: true,
+        clearRouteStatusMessage: true,
+        tripCameraFitTrigger: state.tripCameraFitTrigger + 1,
+      );
+
+      if (hasTripStops) {
+        await _fetchRoadRoute(
+          origin: state.createdStops.last.coordinate,
+          destination: pinCoord,
+          mode: pinMode,
+        );
+      }
+      return;
+    }
+
     state = state.copyWith(
       clearActiveNavigation: true,
       sheetMode: hasTripStops
           ? ExploreSheetMode.entireRoute
           : ExploreSheetMode.none,
+      isWholeTripPreview: false,
       selectionKind: hasTripStops
           ? TripSelectionKind.entireRoute
           : TripSelectionKind.none,
@@ -2802,27 +2961,139 @@ final exploreNavigationPreviewProvider =
       final places = await ref.watch(placesProvider.future);
       final routes = await repo.getJeepneyRoutes();
       final passengerType = ref.watch(passengerTypeProvider);
+      final calculator = ref.watch(fareCalculatorProvider);
 
+      if (uiState.isWholeTripPreview && uiState.createdStops.isNotEmpty) {
+        final stops = uiState.createdStops;
+        final origin =
+            uiState.tripOriginPlace ??
+            Place(
+              id: 'trip_origin',
+              name: uiState.legOriginLabel(0),
+              category: 'Trip Origin',
+              latitude: uiState.legOriginCoordinate(0).latitude,
+              longitude: uiState.legOriginCoordinate(0).longitude,
+              source: 'Device location',
+              lastVerified: stops.first.place.lastVerified,
+              isSample: stops.any((s) => s.place.isSample),
+            );
+
+        final jeepneyRule =
+            await repo.getActiveFareRule(TransportMode.jeepney) ??
+            FareCalculator.defaultJeepneyRule;
+        final tricycleRule =
+            await repo.getActiveFareRule(TransportMode.tricycle) ??
+            FareCalculator.defaultTricycleRule;
+
+        var totalKm = 0.0;
+        var totalMins = 0.0;
+        var totalFare = 0.0;
+        var hasMotorizedLeg = false;
+        JeepneyRoute? firstRoute;
+
+        for (var i = 0; i < stops.length; i++) {
+          final leg = stops[i];
+          final legOriginCoord = uiState.legOriginCoordinate(i);
+          final km = leg.computedDistanceKm(legOriginCoord);
+          final mins = leg.estimatedDurationMinutes(legOriginCoord);
+          totalKm += km;
+          totalMins += mins;
+          firstRoute ??= leg.jeepneyRoute;
+
+          if (leg.mode == ExploreOptionMode.walk) continue;
+          hasMotorizedLeg = true;
+          final mode = leg.mode == ExploreOptionMode.tricycle
+              ? TransportMode.tricycle
+              : TransportMode.jeepney;
+          final originPlace = i == 0 ? origin : stops[i - 1].place;
+          final fixedFare = await repo.getFixedFare(
+            mode: mode,
+            originPlaceId: originPlace.id,
+            destinationPlaceId: leg.place.id,
+          );
+          final rule = mode == TransportMode.tricycle
+              ? tricycleRule
+              : jeepneyRule;
+          final legEst = calculator.estimate(
+            origin: originPlace,
+            destination: leg.place,
+            mode: mode,
+            passengerType: passengerType,
+            distanceResult: DistanceResult(
+              distanceKm: km,
+              label: leg.isFallbackEstimate
+                  ? 'straight-line estimate'
+                  : 'road route',
+              isStraightLineEstimate: leg.isFallbackEstimate,
+            ),
+            matchingFixedFare: fixedFare,
+            activeFareRule: rule,
+            travelTimeRule: null,
+          );
+          if (legEst.fare != null) {
+            totalFare += legEst.fare!;
+          }
+        }
+
+        final distResult = DistanceResult(
+          distanceKm: totalKm,
+          label: 'road route',
+          isStraightLineEstimate: stops.any((s) => s.isFallbackEstimate),
+        );
+        final fareEstimate = FareEstimateResult(
+          pricingSource: hasMotorizedLeg
+              ? FarePricingSource.fareRule
+              : FarePricingSource.none,
+          fare: hasMotorizedLeg ? totalFare : null,
+          baseFareBeforeDiscount: hasMotorizedLeg ? totalFare : null,
+          appliedDiscountPct: passengerType == PassengerType.discounted
+              ? 20.0
+              : null,
+          fareMessage: null,
+          fareSource: hasMotorizedLeg ? 'Trip fare summary' : null,
+          fareLastVerified: stops.last.place.lastVerified,
+          distanceResult: distResult,
+          travelTimeMinutes: totalMins,
+          travelTimeMessage: null,
+          travelTimeSource: 'Trip route estimates',
+          travelTimeLastVerified: stops.last.place.lastVerified,
+          usedSampleData: stops.any((s) => s.place.isSample),
+        );
+
+        return ExploreNavigationPreviewData(
+          origin: origin,
+          destination: stops.last.place,
+          matchingRoute: firstRoute,
+          fareEstimate: fareEstimate,
+          distanceResult: distResult,
+        );
+      }
+
+      // One-off pin navigation preview ALWAYS starts from the user's current
+      // GPS location (unless the user picks a custom origin in the preview).
       final origin =
           uiState.originPlace ??
-          (uiState.createdStops.isNotEmpty
-              ? uiState.createdStops.last.place
-              : (uiState.userCoordinate != null
-                    ? Place(
-                        id: 'user_current_location',
-                        name: 'Current Location',
-                        category: 'GPS Location',
-                        latitude: uiState.userCoordinate!.latitude,
-                        longitude: uiState.userCoordinate!.longitude,
-                        source: 'Device location',
-                        lastVerified: destination.lastVerified,
-                        isSample: false,
-                      )
-                    : places
-                          .where((p) => p.id != destination.id && p.hasCoordinates)
-                          .firstOrNull));
+          (uiState.userCoordinate != null
+              ? Place(
+                  id: 'user_current_location',
+                  name: 'Current Location',
+                  category: 'GPS Location',
+                  latitude: uiState.userCoordinate!.latitude,
+                  longitude: uiState.userCoordinate!.longitude,
+                  source: 'Device location',
+                  lastVerified: destination.lastVerified,
+                  isSample: false,
+                )
+              : places
+                    .where((p) => p.id != destination.id && p.hasCoordinates)
+                    .firstOrNull);
 
       final matchingRoute =
+          (uiState.selectedJeepneyRouteId != null
+              ? routes
+                    .where((r) => r.id == uiState.selectedJeepneyRouteId)
+                    .firstOrNull
+              : null) ??
           routes.where((r) {
             final destLower = destination.name.toLowerCase();
             return r.destination.toLowerCase().contains(destLower) ||
@@ -2879,7 +3150,6 @@ final exploreNavigationPreviewProvider =
               ? FareCalculator.defaultTricycleRule
               : FareCalculator.defaultJeepneyRule);
       final travelTimeRule = await repo.getTravelTimeRule(transportMode);
-      final calculator = ref.watch(fareCalculatorProvider);
 
       final estimate = calculator.estimate(
         origin: origin,

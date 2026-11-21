@@ -223,6 +223,13 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
           stop.coordinate,
           ...stop.routeCoordinates,
         ],
+        if (uiState.droppedPinCoordinate != null) uiState.droppedPinCoordinate!,
+        ...uiState.routeCoordinates,
+      ];
+    } else if (uiState.droppedPinCoordinate != null) {
+      points = <LatLng>[
+        if (uiState.userCoordinate != null) uiState.userCoordinate!,
+        uiState.droppedPinCoordinate!,
       ];
     } else {
       return;
@@ -234,10 +241,12 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
       _mapController.move(points.first, 15.0);
       return;
     }
+    final topPad = uiState.sheetMode == ExploreSheetMode.none ? 235.0 : 195.0;
+    final bottomPad = uiState.sheetMode == ExploreSheetMode.none ? 120.0 : 295.0;
     _mapController.fitCamera(
       CameraFit.bounds(
         bounds: bounds,
-        padding: const EdgeInsets.fromLTRB(48, 120, 48, 280),
+        padding: EdgeInsets.fromLTRB(48, topPad, 48, bottomPad),
         maxZoom: 16.5,
       ),
     );
@@ -481,8 +490,12 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             ref.read(exploreUiProvider.notifier).selectStop(stopId),
         onClearTrip: _confirmClearTrip,
         onSaveTrip: _showSaveTripDialog,
-        onStartNavigation: () =>
-            ref.read(exploreUiProvider.notifier).startTripNavigation(),
+        onStartNavigation: () {
+          ScaffoldMessenger.of(context).hideCurrentSnackBar();
+          ref
+              .read(exploreUiProvider.notifier)
+              .openEntireTripNavigationPreview();
+        },
       );
     }
 
@@ -509,10 +522,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         },
         onNavigate: () => ref
             .read(exploreUiProvider.notifier)
-            .startNavigationToPendingPin(
-              availableRoutes: routes,
-              boundingBox: boundingBox,
-            ),
+            .openNavigationPreview(boundingBox: boundingBox),
       );
     }
 
@@ -540,18 +550,26 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     if (uiState.sheetMode == ExploreSheetMode.navigationPreview &&
         uiState.selectedPlace != null) {
       return _NavigationPreviewSheet(
-        key: ValueKey('nav_${uiState.selectedPlace!.id}'),
+        key: ValueKey(
+          'nav_${uiState.isWholeTripPreview ? 'whole_trip' : uiState.selectedPlace!.id}',
+        ),
         places: places,
+        isWholeTripPreview: uiState.isWholeTripPreview,
         onClose: () => ref.read(exploreUiProvider.notifier).closeOverlay(),
         onPickOrigin: (place) => ref
             .read(exploreUiProvider.notifier)
             .setOriginPlace(place, boundingBox: boundingBox),
-        onStartNavigation: () => ref
-            .read(exploreUiProvider.notifier)
-            .startNavigationToPendingPin(
-              availableRoutes: routes,
-              boundingBox: boundingBox,
-            ),
+        onStartNavigation: () {
+          ScaffoldMessenger.of(context).hideCurrentSnackBar();
+          if (uiState.isWholeTripPreview) {
+            ref.read(exploreUiProvider.notifier).startTripNavigation();
+          } else {
+            ref.read(exploreUiProvider.notifier).startNavigationToPendingPin(
+                  availableRoutes: routes,
+                  boundingBox: boundingBox,
+                );
+          }
+        },
       );
     }
 
@@ -700,77 +718,106 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final normalLegPolylines = <Polyline>[];
     final highlightedLegPolylines = <Polyline>[];
     final navState = uiState.activeNavigation;
-    final activeLegs = uiState.isNavigating && navState != null
-        ? navState.legs
-        : uiState.createdStops;
-    for (var i = 0; i < activeLegs.length; i++) {
-      final pts = uiState.isNavigating
-          ? activeLegs[i].routeCoordinates
-          : uiState.displayPolylineForLeg(i);
-      if (pts.length < 2) continue;
-      final isNavLegActive =
-          uiState.isNavigating &&
-          navState != null &&
-          !navState.isShowingSummary &&
-          !navState.isCompleted;
-      final isUpcomingNavLeg =
-          isNavLegActive && i > navState.currentLegIndex;
-      final isCompletedNavLeg =
-          isNavLegActive && i < navState.currentLegIndex;
+    final isOneOffPinNavigation =
+        uiState.isNavigating &&
+        navState != null &&
+        navState.unconfirmedPinPlace != null;
 
-      final isHighlighted =
-          uiState.selectionKind == TripSelectionKind.entireRoute ||
-          (uiState.selectionKind == TripSelectionKind.leg &&
-              uiState.selectedLegIndex == i) ||
-          (uiState.selectionKind == TripSelectionKind.stop &&
-              uiState.selectedStopId == activeLegs[i].id) ||
-          (uiState.isNavigating &&
-              navState != null &&
-              (navState.isShowingSummary || navState.currentLegIndex == i));
-      final isDimmed =
-          (uiState.selectionKind == TripSelectionKind.leg &&
-              uiState.selectedLegIndex != i) ||
-          isUpcomingNavLeg ||
-          isCompletedNavLeg;
+    // 1. Existing planned trip legs: secondary grey during one-off pin nav,
+    // highlighted/normal/dimmed during whole-trip nav or normal Explore view.
+    if (!uiState.isNavigating || isOneOffPinNavigation) {
+      for (var i = 0; i < uiState.createdStops.length; i++) {
+        final pts = uiState.displayPolylineForLeg(i);
+        if (pts.length < 2) continue;
+        final isWalk = uiState.createdStops[i].mode == ExploreOptionMode.walk;
+        final isHighlighted =
+            !isOneOffPinNavigation &&
+            (uiState.selectionKind == TripSelectionKind.entireRoute ||
+                (uiState.selectionKind == TripSelectionKind.leg &&
+                    uiState.selectedLegIndex == i) ||
+                (uiState.selectionKind == TripSelectionKind.stop &&
+                    uiState.selectedStopId == uiState.createdStops[i].id));
+        final isDimmed =
+            isOneOffPinNavigation ||
+            (uiState.selectionKind == TripSelectionKind.leg &&
+                uiState.selectedLegIndex != i);
 
-      final isWalk = activeLegs[i].mode == ExploreOptionMode.walk;
-      final Color lineColor;
-      if (isUpcomingNavLeg) {
-        lineColor = const Color(0xFF757575);
-      } else if (isCompletedNavLeg) {
-        lineColor = const Color(0xFFA5ADBA);
-      } else if (isHighlighted) {
-        lineColor = AppColors.primary;
-      } else if (isDimmed) {
-        lineColor = AppColors.accent.withAlpha(90);
-      } else {
-        lineColor = AppColors.accent;
+        final Color lineColor;
+        if (isOneOffPinNavigation) {
+          lineColor = const Color(0xFF9AA3B2);
+        } else if (isHighlighted) {
+          lineColor = AppColors.primary;
+        } else if (isDimmed) {
+          lineColor = AppColors.accent.withAlpha(90);
+        } else {
+          lineColor = AppColors.accent;
+        }
+
+        final polyline = Polyline(
+          points: pts,
+          strokeWidth: isHighlighted
+              ? 6.5
+              : (isOneOffPinNavigation
+                    ? 4.0
+                    : (isDimmed ? 3.5 : (isWalk ? 5.5 : 4.5))),
+          pattern: isWalk
+              ? const StrokePattern.dotted(spacingFactor: 2.0)
+              : const StrokePattern.solid(),
+          color: lineColor,
+          borderStrokeWidth: isOneOffPinNavigation
+              ? 1.0
+              : (isDimmed ? 1.0 : (isWalk ? 1.5 : 2.0)),
+          borderColor: (isDimmed && !isOneOffPinNavigation)
+              ? Colors.white.withAlpha(140)
+              : Colors.white,
+        );
+        if (isHighlighted) {
+          highlightedLegPolylines.add(polyline);
+        } else if (isDimmed) {
+          dimmedLegPolylines.add(polyline);
+        } else {
+          normalLegPolylines.add(polyline);
+        }
       }
+    }
 
-      final polyline = Polyline(
-        points: pts,
-        strokeWidth: isHighlighted
-            ? 6.5
-            : ((isUpcomingNavLeg || isCompletedNavLeg)
-                  ? 5.0
-                  : (isDimmed ? 3.5 : (isWalk ? 5.5 : 4.5))),
-        pattern: isWalk
-            ? const StrokePattern.dotted(spacingFactor: 2.0)
-            : const StrokePattern.solid(),
-        color: lineColor,
-        borderStrokeWidth: isUpcomingNavLeg
-            ? 1.5
-            : (isDimmed ? 1.0 : (isWalk ? 1.5 : 2.0)),
-        borderColor: (isDimmed && !isUpcomingNavLeg)
-            ? Colors.white.withAlpha(140)
-            : Colors.white,
-      );
-      if (isHighlighted) {
-        highlightedLegPolylines.add(polyline);
-      } else if (isDimmed) {
-        dimmedLegPolylines.add(polyline);
-      } else {
-        normalLegPolylines.add(polyline);
+    // 2. Active navigation legs (either whole-trip or one-off GPS -> pin route)
+    if (uiState.isNavigating && navState != null) {
+      for (var i = 0; i < navState.legs.length; i++) {
+        final pts = navState.legs[i].routeCoordinates;
+        if (pts.length < 2) continue;
+        final isNavLegActive =
+            !navState.isShowingSummary && !navState.isCompleted;
+        final isUpcomingNavLeg = isNavLegActive && i > navState.currentLegIndex;
+        final isCompletedNavLeg = isNavLegActive && i < navState.currentLegIndex;
+        final isHighlighted =
+            navState.isShowingSummary || navState.currentLegIndex == i;
+        final isWalk = navState.legs[i].mode == ExploreOptionMode.walk;
+
+        final Color lineColor;
+        if (isUpcomingNavLeg) {
+          lineColor = const Color(0xFF757575);
+        } else if (isCompletedNavLeg) {
+          lineColor = const Color(0xFFA5ADBA);
+        } else {
+          lineColor = AppColors.primary;
+        }
+
+        final polyline = Polyline(
+          points: pts,
+          strokeWidth: isHighlighted ? 6.5 : 5.0,
+          pattern: isWalk
+              ? const StrokePattern.dotted(spacingFactor: 2.0)
+              : const StrokePattern.solid(),
+          color: lineColor,
+          borderStrokeWidth: isUpcomingNavLeg ? 1.5 : (isWalk ? 1.5 : 2.0),
+          borderColor: Colors.white,
+        );
+        if (isHighlighted) {
+          highlightedLegPolylines.add(polyline);
+        } else {
+          dimmedLegPolylines.add(polyline);
+        }
       }
     }
 
@@ -842,7 +889,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   } else if (uiState.sheetMode == ExploreSheetMode.createStop ||
                       uiState.sheetMode ==
                           ExploreSheetMode.destinationSelected ||
-                      uiState.sheetMode == ExploreSheetMode.navigationPreview) {
+                      uiState.sheetMode == ExploreSheetMode.navigationPreview ||
+                      uiState.droppedPinCoordinate != null) {
                     ref.read(exploreUiProvider.notifier).closeOverlay();
                   }
                 },
@@ -937,6 +985,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                       ),
                     if (uiState.selectedPlace != null &&
                         uiState.selectedPlace!.hasCoordinates &&
+                        uiState.droppedPinCoordinate == null &&
+                        !uiState.isWholeTripPreview &&
                         !places.any((p) => p.id == uiState.selectedPlace!.id))
                       Marker(
                         point: LatLng(
@@ -1069,13 +1119,16 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                                             .read(exploreUiProvider.notifier)
                                             .cancelDraggingSelectedStop()
                                       : null,
-                                  child: SizedBox(
-                                    width: 56,
-                                    height: 56,
-                                    child: Center(
-                                      child: _ConfirmedStopDot(
-                                        stopNumber: i + 1,
-                                        selected: isStopSelected,
+                                  child: Opacity(
+                                    opacity: isOneOffPinNavigation ? 0.55 : 1.0,
+                                    child: SizedBox(
+                                      width: 56,
+                                      height: 56,
+                                      child: Center(
+                                        child: _ConfirmedStopDot(
+                                          stopNumber: i + 1,
+                                          selected: isStopSelected,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -1085,30 +1138,42 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                           ),
                         );
                       }(),
-                    if (uiState.isNavigating && uiState.activeNavigation != null)
-                      for (
-                        var i = uiState.createdStops.length;
-                        i < uiState.activeNavigation!.legs.length;
-                        i++
-                      )
-                        Marker(
-                          point: uiState.activeNavigation!.legs[i].coordinate,
-                          width: 150,
-                          height: 66,
-                          alignment: Alignment.topCenter,
-                          child: _DroppedMapPinMarker(
-                            label:
-                                uiState.activeNavigation!.legs[i].place.name,
-                          ),
+                    if (uiState.isNavigating &&
+                        uiState.activeNavigation?.unconfirmedPinCoordinate !=
+                            null)
+                      Marker(
+                        point: uiState
+                            .activeNavigation!
+                            .unconfirmedPinCoordinate!,
+                        width: 150,
+                        height: 66,
+                        alignment: Alignment.topCenter,
+                        child: _DroppedMapPinMarker(
+                          label:
+                              uiState
+                                  .activeNavigation!
+                                  .unconfirmedPinPlace
+                                  ?.name ??
+                              'Destination',
                         ),
-                    if (uiState.droppedPinCoordinate != null)
+                      ),
+                    if (uiState.droppedPinCoordinate != null &&
+                        !uiState.isNavigating)
                       Marker(
                         point: uiState.droppedPinCoordinate!,
                         width: 150,
                         height: 66,
                         alignment: Alignment.topCenter,
-                        child: _DroppedMapPinMarker(
-                          label: uiState.droppedPinPlace?.name ?? 'Dropped Pin',
+                        child: GestureDetector(
+                          key: const ValueKey('unconfirmed_dropped_pin_marker'),
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => ref
+                              .read(exploreUiProvider.notifier)
+                              .reopenCreateStopForPendingPin(),
+                          child: _DroppedMapPinMarker(
+                            label:
+                                uiState.droppedPinPlace?.name ?? 'Dropped Pin',
+                          ),
                         ),
                       ),
                   ],
@@ -3666,7 +3731,7 @@ class _EntireRouteSummarySheet extends StatelessWidget {
                     ),
                     icon: const Icon(Icons.near_me_outlined, size: 18),
                     label: const Text(
-                      'Start navigation',
+                      'Navigate',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -4540,12 +4605,14 @@ class _NavigationPreviewSheet extends ConsumerWidget {
   const _NavigationPreviewSheet({
     super.key,
     required this.places,
+    this.isWholeTripPreview = false,
     required this.onClose,
     required this.onPickOrigin,
     required this.onStartNavigation,
   });
 
   final List<Place> places;
+  final bool isWholeTripPreview;
   final VoidCallback onClose;
   final ValueChanged<Place?> onPickOrigin;
   final VoidCallback onStartNavigation;
@@ -4597,9 +4664,10 @@ class _NavigationPreviewSheet extends ConsumerWidget {
               preview.matchingRoute?.code ??
               (ref.watch(exploreUiProvider).optionMode.label);
 
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
+          return SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
               GestureDetector(
                 onTap: onClose,
                 child: Container(
@@ -4614,9 +4682,9 @@ class _NavigationPreviewSheet extends ConsumerWidget {
               const SizedBox(height: 14),
               Row(
                 children: [
-                  const Text(
-                    'Ride 1',
-                    style: TextStyle(
+                  Text(
+                    isWholeTripPreview ? 'Trip Preview' : 'Ride 1',
+                    style: const TextStyle(
                       fontSize: 24,
                       height: 32 / 24,
                       fontWeight: FontWeight.w800,
@@ -4656,7 +4724,7 @@ class _NavigationPreviewSheet extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         InkWell(
-                          onTap: places.length > 1
+                          onTap: (!isWholeTripPreview && places.length > 1)
                               ? () async {
                                   final chosen =
                                       await showModalBottomSheet<Place>(
@@ -4810,6 +4878,7 @@ class _NavigationPreviewSheet extends ConsumerWidget {
                 ),
               ),
             ],
+            ),
           );
         },
       ),

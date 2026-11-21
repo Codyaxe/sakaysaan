@@ -488,6 +488,10 @@ void main() {
 
       await tester.tap(find.text('Navigate'));
       await tester.pumpAndSettle();
+      expect(find.text('Ride 1'), findsOneWidget);
+      expect(find.text('Start Navigation'), findsOneWidget);
+      await tester.tap(find.text('Start Navigation'));
+      await tester.pumpAndSettle();
       expect(find.text('Stop navigation'), findsOneWidget);
     },
   );

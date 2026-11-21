@@ -624,7 +624,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Trip Summary'), findsOneWidget);
       expect(find.text('Save'), findsOneWidget);
-      expect(find.text('Start navigation'), findsOneWidget);
+      expect(find.text('Navigate'), findsOneWidget);
 
       // Save trip -> asks trip name
       await tester.tap(find.text('Save'));
@@ -644,12 +644,21 @@ void main() {
       await tester.pumpAndSettle();
 
       expect((await tripStore.getAll()), hasLength(2));
+      // Allow the trip-saved SnackBar timer to expire before tapping bottom sheet CTA
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
 
-      // Permission denied blocks Start navigation with clear explanation
+      // Tap Navigate on Trip Summary -> opens Trip Preview -> Start Navigation
+      await tester.tap(find.text('Navigate'));
+      await tester.pumpAndSettle();
+      expect(find.text('Trip Preview'), findsOneWidget);
+      expect(find.text('Start Navigation'), findsOneWidget);
+
+      // Permission denied blocks Start Navigation with clear explanation
       final container = _mapContainer(tester);
       container.read(exploreUiProvider.notifier).setLocationPermissionGranted(false);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Start navigation'));
+      await tester.tap(find.text('Start Navigation'));
       await tester.pumpAndSettle();
       expect(container.read(exploreUiProvider).isNavigating, isFalse);
       expect(
@@ -657,10 +666,10 @@ void main() {
         findsOneWidget,
       );
 
-      // Re-grant permission and Start navigation
+      // Re-grant permission and Start Navigation
       container.read(exploreUiProvider.notifier).setLocationPermissionGranted(true);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Start navigation'));
+      await tester.tap(find.text('Start Navigation'));
       await tester.pumpAndSettle();
       expect(container.read(exploreUiProvider).isNavigating, isTrue);
       expect(find.byKey(const ValueKey('stop_navigation_top_button')), findsOneWidget);
@@ -786,10 +795,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Navigate'), findsOneWidget);
       expect(find.text('Create stop'), findsOneWidget);
-      // Switch mode to Walk before tapping Navigate
+      // Switch mode to Walk before tapping Navigate -> shows preview first, then Start Navigation enters live mode
       await tester.tap(find.text('Walk'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Navigate'));
+      await tester.pumpAndSettle();
+      expect(container.read(exploreUiProvider).isNavigating, isFalse);
+      expect(find.text('Start Navigation'), findsOneWidget);
+      await tester.tap(find.text('Start Navigation'));
       await tester.pumpAndSettle();
 
       expect(container.read(exploreUiProvider).isNavigating, isTrue);
@@ -860,6 +873,25 @@ void main() {
       await tester.pumpAndSettle();
       expect(container.read(exploreUiProvider).isNavigating, isFalse);
       expect(find.text('Where do you want to go?'), findsOneWidget);
+      // With no stops, GPS navigation line is removed and pin stays on map as unconfirmed pin
+      expect(container.read(exploreUiProvider).routeCoordinates, isEmpty);
+      expect(
+        find.byKey(const ValueKey('unconfirmed_dropped_pin_marker')),
+        findsOneWidget,
+      );
+      // Tapping the unconfirmed pin opens Create stop & Navigate sheet again
+      await tester.tap(find.byKey(const ValueKey('unconfirmed_dropped_pin_marker')));
+      await tester.pumpAndSettle();
+      expect(find.text('Create stop'), findsOneWidget);
+      expect(find.text('Navigate'), findsOneWidget);
+      // Tapping empty map discards the unconfirmed pin
+      await tester.tapAt(const Offset(50, 220));
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('unconfirmed_dropped_pin_marker')),
+        findsNothing,
+      );
 
       // 2. Verify Jeepney fare calculation matrix (₱14.00 first 4 km + ₱2.00/km regular;
       //    ₱11.20 first 4 km + ₱1.60/km discounted via Settings -> PWD/Senior/Student Fare button)
@@ -868,6 +900,9 @@ void main() {
       await tester.tap(find.text('Jeepney'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Navigate'));
+      await tester.pumpAndSettle();
+      expect(find.text('Start Navigation'), findsOneWidget);
+      await tester.tap(find.text('Start Navigation'));
       await tester.pumpAndSettle();
 
       expect(find.byKey(const ValueKey('nav_fare_badge')), findsOneWidget);
@@ -898,11 +933,70 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('₱11.20'), findsOneWidget);
 
-      // Clean up navigation
+      // Clean up navigation & discard restored pin
       container.read(exploreUiProvider.notifier).stopNavigationEarly();
-      container.read(exploreUiProvider.notifier).dismissNavigationSummary();
+      await container.read(exploreUiProvider.notifier).dismissNavigationSummary();
+      container.read(exploreUiProvider.notifier).closeOverlay();
       await tester.pumpAndSettle();
       expect(find.text('Where do you want to go?'), findsOneWidget);
+
+      // 3. One-off pin navigation alongside existing trip stops:
+      // Stop 1 exists, navigating to Pin 2 starts from GPS (not Stop 1), clears stop selection,
+      // keeps Stop 1 secondary & unchanged, and after ending shows preview route from Stop 1 -> Pin 2.
+      await _addStopAtOffset(tester, const Offset(150, 220), modeLabel: 'Walk');
+      final stop1 = container.read(exploreUiProvider).createdStops.first;
+      container.read(exploreUiProvider.notifier).selectStop(stop1.id);
+      await tester.pumpAndSettle();
+      expect(
+        container.read(exploreUiProvider).selectionKind,
+        TripSelectionKind.stop,
+      );
+
+      await tester.longPressAt(const Offset(260, 260));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Jeepney'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Navigate'));
+      await tester.pumpAndSettle();
+      // Clears stop selection and previews from Current Location (GPS), not Stop 1
+      expect(
+        container.read(exploreUiProvider).selectionKind,
+        TripSelectionKind.none,
+      );
+      expect(find.text('Board at Current Location'), findsOneWidget);
+
+      await tester.tap(find.text('Start Navigation'));
+      await tester.pumpAndSettle();
+      final navState = container.read(exploreUiProvider).activeNavigation!;
+      expect(navState.originCoordinate, equals(const LatLng(0.5, 0.5)));
+      expect(navState.isSingleDestination, isTrue);
+      // Existing trip stops remain untouched and visible on map during pin nav
+      expect(container.read(exploreUiProvider).createdStops, hasLength(1));
+      expect(
+        find.byKey(ValueKey('trip_stop_marker_${stop1.id}')),
+        findsOneWidget,
+      );
+
+      // Stop and dismiss -> pin stays on map with preview route from Stop 1 -> Pin,
+      // tapping pin allows Create stop to make it Stop 2.
+      container.read(exploreUiProvider.notifier).stopNavigationEarly();
+      await container.read(exploreUiProvider.notifier).dismissNavigationSummary();
+      await tester.pumpAndSettle();
+      expect(container.read(exploreUiProvider).createdStops, hasLength(1));
+      expect(
+        find.byKey(const ValueKey('unconfirmed_dropped_pin_marker')),
+        findsOneWidget,
+      );
+      expect(
+        container.read(exploreUiProvider).routeCoordinates.length,
+        greaterThanOrEqualTo(2),
+      );
+      await tester.tap(find.byKey(const ValueKey('unconfirmed_dropped_pin_marker')));
+      await tester.pumpAndSettle();
+      expect(find.text('Create stop'), findsOneWidget);
+      await tester.tap(find.text('Create stop'));
+      await tester.pumpAndSettle();
+      expect(container.read(exploreUiProvider).createdStops, hasLength(2));
     },
   );
 }
