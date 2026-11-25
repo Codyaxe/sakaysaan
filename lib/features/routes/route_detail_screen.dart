@@ -65,7 +65,7 @@ class RouteDetailScreen extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Jeepney Route Details',
+                              'Route Details',
                               style: TextStyle(
                                 fontSize: 28,
                                 height: 36 / 28,

@@ -35,12 +35,15 @@ class ExploreScreen extends ConsumerStatefulWidget {
 }
 
 class _ExploreScreenState extends ConsumerState<ExploreScreen> {
+  static const double _minPlaceBubbleZoom = 13.5;
+
   final _mapKey = GlobalKey();
   final _mapController = MapController();
   final _searchController = TextEditingController();
   final _aiInputController = TextEditingController();
   late final AppLifecycleListener _lifecycleListener;
   bool _hasCenteredInitialBounds = false;
+  double _currentMapZoom = 12.0;
 
   @override
   void initState() {
@@ -60,6 +63,11 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   void _syncVisibleMapBounds() {
     if (!mounted) return;
     try {
+      final zoom = _mapController.camera.zoom;
+      final thresholdChanged =
+          (zoom >= _minPlaceBubbleZoom) !=
+          (_currentMapZoom >= _minPlaceBubbleZoom);
+      _currentMapZoom = zoom;
       final bounds = _mapController.camera.visibleBounds;
       ref.read(exploreUiProvider.notifier).setVisibleMapBounds(
             BoundingBox(
@@ -69,6 +77,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               maxLng: bounds.east,
             ),
           );
+      if (thresholdChanged) {
+        setState(() {});
+      }
     } catch (_) {
       // Camera not laid out yet; onMapReady/MapEventMoveEnd will populate it.
     }
@@ -748,6 +759,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final effectiveViewport =
         uiState.visibleMapBounds ??
         (places.length > 60 ? defaultExploreViewportBounds : null);
+    final showViewportPlaceBubbles =
+        places.length <= 20 || _currentMapZoom >= _minPlaceBubbleZoom;
     final visiblePlaces = <Place>[];
     final seenPlaceIds = <String>{};
     for (final p in places) {
@@ -756,14 +769,16 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         if (seenPlaceIds.add(p.id)) visiblePlaces.add(p);
       }
     }
-    var viewportPlaceCount = 0;
-    for (final p in places) {
-      if (!p.hasCoordinates || seenPlaceIds.contains(p.id)) continue;
-      if (effectiveViewport == null ||
-          effectiveViewport.contains(p.latitude!, p.longitude!)) {
-        if (seenPlaceIds.add(p.id)) visiblePlaces.add(p);
-        viewportPlaceCount++;
-        if (viewportPlaceCount >= 45) break;
+    if (showViewportPlaceBubbles) {
+      var viewportPlaceCount = 0;
+      for (final p in places) {
+        if (!p.hasCoordinates || seenPlaceIds.contains(p.id)) continue;
+        if (effectiveViewport == null ||
+            effectiveViewport.contains(p.latitude!, p.longitude!)) {
+          if (seenPlaceIds.add(p.id)) visiblePlaces.add(p);
+          viewportPlaceCount++;
+          if (viewportPlaceCount >= 25) break;
+        }
       }
     }
     final userCoord = uiState.userCoordinate ?? initialCenter;
@@ -918,7 +933,15 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                     _syncVisibleMapBounds();
                   }
                 },
-                onPositionChanged: (_, hasGesture) {
+                onPositionChanged: (camera, hasGesture) {
+                  final zoom = camera.zoom;
+                  final thresholdChanged =
+                      (zoom >= _minPlaceBubbleZoom) !=
+                      (_currentMapZoom >= _minPlaceBubbleZoom);
+                  _currentMapZoom = zoom;
+                  if (thresholdChanged) {
+                    setState(() {});
+                  }
                   if (hasGesture &&
                       uiState.isNavigating &&
                       (uiState.activeNavigation?.isCameraFollowing ?? false)) {
@@ -1406,9 +1429,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   _MapLayerControlsRow(
                     routes: visibleRoutes,
                     selectedRoute: selectedMapRoute,
-                    zones: zones,
                     selectedRouteId: uiState.selectedMapRouteId,
-                    selectedZoneId: uiState.selectedMapZoneId,
                     tripStopCount: uiState.createdStops.length,
                     onSelectEntireTrip: () => ref
                         .read(exploreUiProvider.notifier)
@@ -1417,11 +1438,6 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                       ref
                           .read(exploreUiProvider.notifier)
                           .selectMapRoute(routeId);
-                    },
-                    onPickZone: (zoneId) {
-                      ref
-                          .read(exploreUiProvider.notifier)
-                          .selectMapZone(zoneId);
                     },
                   ),
                 ],
@@ -1730,24 +1746,18 @@ class _MapLayerControlsRow extends StatelessWidget {
   const _MapLayerControlsRow({
     required this.routes,
     required this.selectedRoute,
-    required this.zones,
     required this.selectedRouteId,
-    required this.selectedZoneId,
     required this.tripStopCount,
     required this.onSelectEntireTrip,
     required this.onPickRoute,
-    required this.onPickZone,
   });
 
   final List<JeepneyRoute> routes;
   final JeepneyRoute? selectedRoute;
-  final List<TricycleZone> zones;
   final String? selectedRouteId;
-  final String? selectedZoneId;
   final int tripStopCount;
   final VoidCallback onSelectEntireTrip;
   final ValueChanged<String?> onPickRoute;
-  final ValueChanged<String?> onPickZone;
 
   @override
   Widget build(BuildContext context) {
@@ -1756,7 +1766,6 @@ class _MapLayerControlsRow extends StatelessWidget {
     final activeRouteStyle = activeRoute != null
         ? styleForTransportMode(activeRoute.mode)
         : null;
-    final selectedZone = zones.where((z) => z.id == selectedZoneId).firstOrNull;
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -1764,10 +1773,10 @@ class _MapLayerControlsRow extends StatelessWidget {
       child: Row(
         children: [
           _LayerFilterPill(
-            icon: activeRouteStyle?.icon ?? Icons.directions_bus_outlined,
+            icon: activeRouteStyle?.icon ?? Icons.directions_transit_outlined,
             label: activeRoute != null
                 ? 'Route: ${activeRoute.code}'
-                : 'Jeepney Route',
+                : 'All Routes',
             active: activeRoute != null,
             activeColor: activeRouteStyle?.color ?? AppColors.primary,
             onTap: () async {
@@ -1783,49 +1792,6 @@ class _MapLayerControlsRow extends StatelessWidget {
                 onPickRoute(null);
               } else if (chosen != null) {
                 onPickRoute(chosen);
-              }
-            },
-          ),
-          const SizedBox(width: 8),
-          _LayerFilterPill(
-            icon: Icons.electric_rickshaw_outlined,
-            label: selectedZone != null
-                ? 'Zone: ${selectedZone.name}'
-                : 'Tricycle Zone',
-            active: selectedZone != null,
-            activeColor: AppColors.accent,
-            onTap: () async {
-              final chosen = await showModalBottomSheet<String?>(
-                context: context,
-                builder: (ctx) => SafeArea(
-                  child: ListView(
-                    shrinkWrap: true,
-                    children: [
-                      ListTile(
-                        leading: const Icon(Icons.layers_clear_outlined),
-                        title: const Text('Hide tricycle zone markers'),
-                        onTap: () => Navigator.pop(ctx, '__none__'),
-                      ),
-                      for (final z in zones)
-                        ListTile(
-                          leading: const Icon(Icons.electric_rickshaw_outlined),
-                          title: Text(z.name),
-                          subtitle: Text(
-                            AppStrings.textOrNoData(z.description),
-                          ),
-                          trailing: z.id == selectedZoneId
-                              ? const Icon(Icons.check, color: AppColors.accent)
-                              : null,
-                          onTap: () => Navigator.pop(ctx, z.id),
-                        ),
-                    ],
-                  ),
-                ),
-              );
-              if (chosen == '__none__') {
-                onPickZone(null);
-              } else if (chosen != null) {
-                onPickZone(chosen);
               }
             },
           ),
@@ -1964,7 +1930,7 @@ class _ViewportRoutePickerSheetState extends State<_ViewportRoutePickerSheet> {
                 children: [
                   ListTile(
                     leading: const Icon(Icons.layers_clear_outlined),
-                    title: const Text('Hide jeepney route line'),
+                    title: const Text('Hide route line'),
                     onTap: () => Navigator.pop(context, '__none__'),
                   ),
                   if (capped.isEmpty)

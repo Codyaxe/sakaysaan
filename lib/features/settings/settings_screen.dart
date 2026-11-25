@@ -10,7 +10,6 @@ import '../alerts/alerts_screen.dart';
 import '../fare_estimator/fare_estimator_screen.dart';
 import '../routes/routes_providers.dart';
 import '../routes/routes_screen.dart';
-import '../tricycle_areas/tricycle_areas_screen.dart';
 import 'data_status_screen.dart';
 
 /// Implements Figma node 21:675 (Settings) with consistent app styling across
@@ -365,24 +364,6 @@ class SettingsScreen extends ConsumerWidget {
                             ),
                             const SizedBox(height: 10),
                           ],
-                          _SettingsMenuItem(
-                            icon: Icons.electric_rickshaw_outlined,
-                            label: 'Tricycle Areas',
-                            onTap: () {
-                              Navigator.pop(ctx);
-                              Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => const _SettingsChildShell(
-                                    title: 'Tricycle Areas',
-                                    subtitle:
-                                        'Service zones, boundaries, and covered landmarks.',
-                                    child: TricycleAreasScreen(),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                          const SizedBox(height: 10),
                           _SettingsMenuItem(
                             icon: Icons.calculate_outlined,
                             label: 'Fare Estimator',

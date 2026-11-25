@@ -387,7 +387,26 @@ class DefaultTripPlannerService implements TripPlannerService {
 
   @override
   Future<TripPlanResult> planTrip(TripPlanRequest request) async {
-    final jeepneyRoutes = await repository.getJeepneyRoutes();
+    // Spatial pre-filter: query only transit routes whose bounding boxes
+    // overlap both the origin corridor and the destination corridor instead of
+    // brute-forcing all routes across the country.
+    final paddingDeg = ((request.maxWalkingKm + 1.5) / 100.0).clamp(0.035, 0.25);
+    final originBox = BoundingBox(
+      minLat: request.origin.latitude - paddingDeg,
+      maxLat: request.origin.latitude + paddingDeg,
+      minLng: request.origin.longitude - paddingDeg,
+      maxLng: request.origin.longitude + paddingDeg,
+    );
+    final destBox = BoundingBox(
+      minLat: request.destination.latitude - paddingDeg,
+      maxLat: request.destination.latitude + paddingDeg,
+      minLng: request.destination.longitude - paddingDeg,
+      maxLng: request.destination.longitude + paddingDeg,
+    );
+    final originRoutes = await repository.queryRoutes(bounds: originBox);
+    final jeepneyRoutes = originRoutes
+        .where((r) => !r.hasBounds || r.intersectsBounds(destBox))
+        .toList(growable: false);
     final tricycleZones = await repository.getTricycleZones();
     final jeepneyFareRule = await repository.getActiveFareRule(
       TransportMode.jeepney,

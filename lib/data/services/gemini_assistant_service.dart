@@ -346,9 +346,10 @@ class GeminiAssistantService implements AssistantService {
     final allRoutes = await repository.getJeepneyRoutes();
     final matchedRoutes = <JeepneyRoute>[];
     final matchedStopsByRouteId = <String, List<RouteStop>>{};
+    final inspectAllStopsForText = allRoutes.length <= 50;
 
     for (final route in allRoutes) {
-      final stops = await repository.getRouteStops(route.id);
+      final modeToken = route.mode.label.toLowerCase();
       final routeMatched =
           matchesFields([
             route.code,
@@ -357,16 +358,30 @@ class GeminiAssistantService implements AssistantService {
             route.destination,
             route.notes,
           ]) ||
-          (entityTokens.isEmpty && wantsJeepney);
+          (entityTokens.isEmpty &&
+              (wantsJeepney || tokens.any((t) => modeToken.contains(t))));
 
-      final stopMatches = <RouteStop>[
-        for (final stop in stops)
-          if (matchesFields([stop.stopName])) stop,
-      ];
-
-      if (routeMatched || stopMatches.isNotEmpty) {
+      if (routeMatched) {
         matchedRoutes.add(route);
-        matchedStopsByRouteId[route.id] = routeMatched ? stops : stopMatches;
+      } else if (inspectAllStopsForText) {
+        final stops = await repository.getRouteStops(route.id);
+        final stopMatches = <RouteStop>[
+          for (final stop in stops)
+            if (matchesFields([stop.stopName])) stop,
+        ];
+        if (stopMatches.isNotEmpty) {
+          matchedRoutes.add(route);
+          matchedStopsByRouteId[route.id] = stopMatches;
+        }
+      }
+    }
+
+    // Fetch stops only for the top matched routes instead of scanning 1,600+ routes sequentially.
+    for (final route in matchedRoutes.take(8)) {
+      if (!matchedStopsByRouteId.containsKey(route.id)) {
+        matchedStopsByRouteId[route.id] = await repository.getRouteStops(
+          route.id,
+        );
       }
     }
 
@@ -427,25 +442,32 @@ class GeminiAssistantService implements AssistantService {
 
     final matchedFareRules = <FareRule>[];
     final matchedTravelTimeRules = <TravelTimeRule>[];
-    final includeJeepneyRule =
-        wantsJeepney ||
-        matchedRoutes.isNotEmpty ||
-        (entityTokens.isEmpty && wantsFareOrTime && !wantsTricycle);
-    final includeTricycleRule =
-        wantsTricycle ||
-        matchedZones.isNotEmpty ||
-        (entityTokens.isEmpty && wantsFareOrTime && !wantsJeepney);
-
-    if (includeJeepneyRule) {
-      final r = await repository.getActiveFareRule(TransportMode.jeepney);
-      if (r != null) matchedFareRules.add(r);
-      final tt = await repository.getTravelTimeRule(TransportMode.jeepney);
-      if (tt != null) matchedTravelTimeRules.add(tt);
+    final modesToInclude = <TransportMode>{};
+    for (final route in matchedRoutes.take(8)) {
+      modesToInclude.add(route.mode);
     }
-    if (includeTricycleRule) {
-      final r = await repository.getActiveFareRule(TransportMode.tricycle);
+    for (final mode in TransportMode.values) {
+      final labelTokens = mode.label.toLowerCase().split(' ');
+      if (tokens.any(
+        (t) => t == mode.value || labelTokens.contains(t),
+      )) {
+        modesToInclude.add(mode);
+      }
+    }
+    if (wantsJeepney ||
+        (entityTokens.isEmpty && wantsFareOrTime && !wantsTricycle)) {
+      modesToInclude.add(TransportMode.jeepney);
+    }
+    if (wantsTricycle ||
+        matchedZones.isNotEmpty ||
+        (entityTokens.isEmpty && wantsFareOrTime && !wantsJeepney)) {
+      modesToInclude.add(TransportMode.tricycle);
+    }
+
+    for (final mode in modesToInclude) {
+      final r = await repository.getActiveFareRule(mode);
       if (r != null) matchedFareRules.add(r);
-      final tt = await repository.getTravelTimeRule(TransportMode.tricycle);
+      final tt = await repository.getTravelTimeRule(mode);
       if (tt != null) matchedTravelTimeRules.add(tt);
     }
 

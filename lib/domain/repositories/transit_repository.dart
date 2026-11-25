@@ -50,14 +50,14 @@ extension TransitRepositoryRouteQueryX on TransitRepository {
       );
     }
     final all = await getJeepneyRoutes(query: query);
-    final allowUnboundedFallback = all.length <= 50;
+    final anyHasBounds = all.any((r) => r.hasBounds);
     final filtered = <JeepneyRoute>[];
     for (final route in all) {
       if (mode != null && route.mode != mode) continue;
       if (bounds != null) {
         if (route.hasBounds) {
           if (!route.intersectsBounds(bounds)) continue;
-        } else if (!allowUnboundedFallback) {
+        } else if (anyHasBounds) {
           continue;
         }
       }
@@ -78,7 +78,7 @@ extension TransitRepositoryRouteQueryX on TransitRepository {
       );
     }
     final all = await getJeepneyRoutes();
-    final allowUnboundedFallback = all.length <= 50;
+    final anyHasBounds = all.any((r) => r.hasBounds);
     final counts = <TransportMode, int>{
       for (final mode in TransportMode.values) mode: 0,
     };
@@ -86,7 +86,7 @@ extension TransitRepositoryRouteQueryX on TransitRepository {
       if (bounds != null) {
         if (route.hasBounds) {
           if (!route.intersectsBounds(bounds)) continue;
-        } else if (!allowUnboundedFallback) {
+        } else if (anyHasBounds) {
           continue;
         }
       }
