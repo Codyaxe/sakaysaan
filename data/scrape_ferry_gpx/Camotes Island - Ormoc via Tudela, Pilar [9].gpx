@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Camotes Island - Ormoc via Tudela, Pilar</name>
+    <desc>type=ferry, distance_km=47.01, osm_relation_id=977281, biyahelink_id=9</desc>
+  </metadata>
+  <trk>
+    <name>Camotes Island - Ormoc via Tudela, Pilar</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="10.805698" lon="124.571343"/>
+      <trkpt lat="10.654429" lon="124.523356"/>
+      <trkpt lat="10.628927" lon="124.488131"/>
+      <trkpt lat="10.628316" lon="124.486541"/>
+      <trkpt lat="10.628527" lon="124.484847"/>
+      <trkpt lat="10.634745" lon="124.470419"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="11.003006" lon="124.606260"/>
+      <trkpt lat="10.998042" lon="124.604573"/>
+      <trkpt lat="10.988891" lon="124.598935"/>
+      <trkpt lat="10.809133" lon="124.574356"/>
+      <trkpt lat="10.807084" lon="124.573916"/>
+      <trkpt lat="10.806162" lon="124.573312"/>
+      <trkpt lat="10.805803" lon="124.572257"/>
+      <trkpt lat="10.805698" lon="124.571343"/>
+    </trkseg>
+  </trk>
+</gpx>

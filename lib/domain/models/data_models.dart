@@ -1,6 +1,15 @@
 enum TransportMode {
   jeepney('jeepney', 'Jeepney'),
-  tricycle('tricycle', 'Tricycle');
+  bus('bus', 'Bus'),
+  ferry('ferry', 'Ferry'),
+  lightRail('light_rail', 'Light Rail'),
+  motorboat('motorboat', 'Motorboat'),
+  railway('railway', 'Railway'),
+  shareTaxi('share_taxi', 'Share Taxi'),
+  subway('subway', 'Subway'),
+  train('train', 'Train'),
+  tricycle('tricycle', 'Tricycle'),
+  van('van', 'Van');
 
   const TransportMode(this.value, this.label);
 
@@ -9,8 +18,9 @@ enum TransportMode {
 
   static TransportMode? tryParse(String? raw) {
     if (raw == null) return null;
+    final normalized = raw.trim().toLowerCase().replaceAll(' ', '_');
     for (final mode in TransportMode.values) {
-      if (mode.value == raw) return mode;
+      if (mode.value == normalized) return mode;
     }
     return null;
   }
@@ -112,6 +122,11 @@ class JeepneyRoute {
     required this.source,
     required this.lastVerified,
     required this.isSample,
+    this.mode = TransportMode.jeepney,
+    this.minLat,
+    this.maxLat,
+    this.minLng,
+    this.maxLng,
   });
 
   final String id;
@@ -123,6 +138,22 @@ class JeepneyRoute {
   final String source;
   final String lastVerified;
   final bool isSample;
+  final TransportMode mode;
+  final double? minLat;
+  final double? maxLat;
+  final double? minLng;
+  final double? maxLng;
+
+  bool get hasBounds =>
+      minLat != null && maxLat != null && minLng != null && maxLng != null;
+
+  bool intersectsBounds(BoundingBox bounds) {
+    if (!hasBounds) return true;
+    return maxLat! >= bounds.minLat &&
+        minLat! <= bounds.maxLat &&
+        maxLng! >= bounds.minLng &&
+        minLng! <= bounds.maxLng;
+  }
 }
 
 class RouteStop {

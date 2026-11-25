@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>San Fernando – San Miguel</name>
+    <desc>type=ferry, from=San Fernando, to=San Miguel, distance_km=51.31, osm_relation_id=13990888, biyahelink_id=1001</desc>
+  </metadata>
+  <wpt lat="11.322094" lon="119.538079"><name>San Fernando</name></wpt>
+  <wpt lat="11.536098" lon="119.776968"><name>San Miguel</name></wpt>
+  <trk>
+    <name>San Fernando – San Miguel</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="11.322094" lon="119.538079"/>
+      <trkpt lat="11.324817" lon="119.538103"/>
+      <trkpt lat="11.327576" lon="119.539701"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="11.453031" lon="119.604218"/>
+      <trkpt lat="11.346527" lon="119.538197"/>
+      <trkpt lat="11.327576" lon="119.539701"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="11.536098" lon="119.776968"/>
+      <trkpt lat="11.478594" lon="119.680360"/>
+      <trkpt lat="11.469066" lon="119.660388"/>
+      <trkpt lat="11.465099" lon="119.640151"/>
+      <trkpt lat="11.453031" lon="119.604218"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="11.490009" lon="119.871387"/>
+      <trkpt lat="11.490041" lon="119.873991"/>
+      <trkpt lat="11.492473" lon="119.877392"/>
+      <trkpt lat="11.510967" lon="119.871347"/>
+      <trkpt lat="11.536098" lon="119.776968"/>
+    </trkseg>
+  </trk>
+</gpx>

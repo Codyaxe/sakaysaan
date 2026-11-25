@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Estancia - Sicogon Island (via SIDECO port)</name>
+    <desc>type=ferry, from=Estancia, to=SIDECO Port, Sicogon Island, distance_km=8.75, osm_relation_id=15912362, biyahelink_id=1299</desc>
+  </metadata>
+  <wpt lat="11.451376" lon="123.154763"><name>Estancia</name></wpt>
+  <wpt lat="11.462316" lon="123.245675"><name>SIDECO Port, Sicogon Island</name></wpt>
+  <trk>
+    <name>Estancia - Sicogon Island (via SIDECO port)</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="11.451376" lon="123.154763"/>
+      <trkpt lat="11.450845" lon="123.157080"/>
+      <trkpt lat="11.451597" lon="123.164666"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="11.451597" lon="123.164666"/>
+      <trkpt lat="11.452130" lon="123.171948"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="11.452130" lon="123.171948"/>
+      <trkpt lat="11.456021" lon="123.225097"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="11.460201" lon="123.236263"/>
+      <trkpt lat="11.460432" lon="123.237398"/>
+      <trkpt lat="11.460664" lon="123.238533"/>
+      <trkpt lat="11.460895" lon="123.239668"/>
+      <trkpt lat="11.461127" lon="123.240803"/>
+      <trkpt lat="11.461358" lon="123.241939"/>
+      <trkpt lat="11.461590" lon="123.243074"/>
+      <trkpt lat="11.461821" lon="123.244209"/>
+      <trkpt lat="11.461970" lon="123.244811"/>
+      <trkpt lat="11.462212" lon="123.245482"/>
+      <trkpt lat="11.462316" lon="123.245675"/>
+    </trkseg>
+  </trk>
+</gpx>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Danao - Consuelo</name>
+    <desc>type=ferry, distance_km=31.96, osm_relation_id=975242, biyahelink_id=8</desc>
+  </metadata>
+  <trk>
+    <name>Danao - Consuelo</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="10.637348" lon="124.297079"/>
+      <trkpt lat="10.637934" lon="124.295820"/>
+      <trkpt lat="10.637895" lon="124.295004"/>
+      <trkpt lat="10.520196" lon="124.030646"/>
+    </trkseg>
+  </trk>
+</gpx>

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Route 1296</name>
+    <desc>type=ferry, distance_km=3.47, osm_relation_id=15908107, biyahelink_id=1296</desc>
+  </metadata>
+  <trk>
+    <name>Route 1296</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="11.586646" lon="122.494260"/>
+      <trkpt lat="11.586551" lon="122.494214"/>
+      <trkpt lat="11.586448" lon="122.494111"/>
+      <trkpt lat="11.586355" lon="122.493996"/>
+      <trkpt lat="11.586267" lon="122.493844"/>
+      <trkpt lat="11.586199" lon="122.493647"/>
+      <trkpt lat="11.586195" lon="122.493437"/>
+      <trkpt lat="11.586249" lon="122.493157"/>
+      <trkpt lat="11.586392" lon="122.492837"/>
+      <trkpt lat="11.586585" lon="122.492540"/>
+      <trkpt lat="11.589188" lon="122.488943"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="11.589188" lon="122.488943"/>
+      <trkpt lat="11.581872" lon="122.479608"/>
+      <trkpt lat="11.578929" lon="122.476264"/>
+      <trkpt lat="11.578376" lon="122.475959"/>
+      <trkpt lat="11.577698" lon="122.475307"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="11.577698" lon="122.475307"/>
+      <trkpt lat="11.577253" lon="122.475559"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="11.577698" lon="122.475307"/>
+      <trkpt lat="11.577253" lon="122.475559"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="11.579577" lon="122.469883"/>
+      <trkpt lat="11.579465" lon="122.470255"/>
+      <trkpt lat="11.579316" lon="122.470480"/>
+      <trkpt lat="11.579267" lon="122.471010"/>
+      <trkpt lat="11.578743" lon="122.471582"/>
+      <trkpt lat="11.577553" lon="122.472422"/>
+      <trkpt lat="11.577698" lon="122.475307"/>
+    </trkseg>
+  </trk>
+</gpx>

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Ouano – Tubigon</name>
+    <desc>type=ferry, distance_km=44.94, osm_relation_id=13973148, biyahelink_id=995</desc>
+  </metadata>
+  <trk>
+    <name>Ouano – Tubigon</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="10.291887" lon="123.910126"/>
+      <trkpt lat="10.295258" lon="123.913318"/>
+      <trkpt lat="10.297913" lon="123.916699"/>
+      <trkpt lat="10.301732" lon="123.922404"/>
+      <trkpt lat="10.308172" lon="123.931447"/>
+      <trkpt lat="10.314433" lon="123.940711"/>
+      <trkpt lat="10.317029" lon="123.947846"/>
+      <trkpt lat="10.319092" lon="123.948044"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="10.291887" lon="123.910126"/>
+      <trkpt lat="10.289866" lon="123.908258"/>
+      <trkpt lat="10.285611" lon="123.897957"/>
+      <trkpt lat="10.275328" lon="123.890421"/>
+      <trkpt lat="10.265132" lon="123.887890"/>
+      <trkpt lat="10.246077" lon="123.890164"/>
+      <trkpt lat="10.080994" lon="123.913202"/>
+      <trkpt lat="10.072611" lon="123.911283"/>
+      <trkpt lat="10.062797" lon="123.914637"/>
+      <trkpt lat="10.054488" lon="123.918871"/>
+      <trkpt lat="10.046860" lon="123.922413"/>
+      <trkpt lat="10.043250" lon="123.924032"/>
+      <trkpt lat="10.028224" lon="123.937536"/>
+      <trkpt lat="10.026558" lon="123.938456"/>
+      <trkpt lat="10.019130" lon="123.941327"/>
+      <trkpt lat="10.007179" lon="123.944785"/>
+      <trkpt lat="9.995943" lon="123.947025"/>
+      <trkpt lat="9.980830" lon="123.950038"/>
+      <trkpt lat="9.957856" lon="123.956340"/>
+      <trkpt lat="9.957361" lon="123.956712"/>
+    </trkseg>
+  </trk>
+</gpx>

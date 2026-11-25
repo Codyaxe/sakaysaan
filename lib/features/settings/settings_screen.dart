@@ -4,9 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/sample_data_banner.dart';
+import '../../core/widgets/vehicle_logo.dart';
 import '../../domain/models/data_models.dart';
 import '../alerts/alerts_screen.dart';
 import '../fare_estimator/fare_estimator_screen.dart';
+import '../routes/routes_providers.dart';
 import '../routes/routes_screen.dart';
 import '../tricycle_areas/tricycle_areas_screen.dart';
 import 'data_status_screen.dart';
@@ -281,108 +283,132 @@ class SettingsScreen extends ConsumerWidget {
 
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.fromLTRB(30, 11, 30, 28),
-        decoration: BoxDecoration(
-          color: sheetBg,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
-          boxShadow: AppColors.floatingShadow,
-        ),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 57,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: textColor,
-                    borderRadius: BorderRadius.circular(2),
+      builder: (ctx) => Consumer(
+        builder: (ctx, ref, _) {
+          final countsAsync = ref.watch(visibleRouteCountsByModeProvider);
+          final counts = countsAsync.value;
+          final maxHeight = MediaQuery.sizeOf(ctx).height * 0.78;
+
+          return Container(
+            constraints: BoxConstraints(maxHeight: maxHeight),
+            padding: const EdgeInsets.fromLTRB(30, 11, 30, 20),
+            decoration: BoxDecoration(
+              color: sheetBg,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(30),
+              ),
+              boxShadow: AppColors.floatingShadow,
+            ),
+            child: SafeArea(
+              top: false,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 57,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: textColor,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
                   ),
-                ),
-              ),
-              const SizedBox(height: 18),
-              Text(
-                'Locations',
-                style: TextStyle(
-                  fontSize: 24,
-                  height: 32 / 24,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.24,
-                  color: textColor,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                'Browse verified routes, tricycle zones, and fare tools.',
-                style: TextStyle(
-                  fontSize: 14,
-                  height: 20 / 14,
-                  fontWeight: FontWeight.w500,
-                  color: dimmerColor,
-                ),
-              ),
-              const SizedBox(height: 16),
-              _SettingsMenuItem(
-                icon: Icons.directions_bus_outlined,
-                label: 'Jeepney Routes',
-                onTap: () {
-                  Navigator.pop(ctx);
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const _SettingsChildShell(
-                        title: 'Jeepney Routes',
-                        subtitle:
-                            'Searchable list of verified Lipa City routes and stops.',
-                        child: RoutesScreen(),
+                  const SizedBox(height: 18),
+                  Text(
+                    'Locations',
+                    style: TextStyle(
+                      fontSize: 24,
+                      height: 32 / 24,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.24,
+                      color: textColor,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Routes shown match where you are currently looking on the map.',
+                    style: TextStyle(
+                      fontSize: 14,
+                      height: 20 / 14,
+                      fontWeight: FontWeight.w500,
+                      color: dimmerColor,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final mode in TransportMode.values) ...[
+                            _VehicleDirectoryTile(
+                              mode: mode,
+                              visibleCount: counts?[mode],
+                              onTap: () {
+                                final style = styleForTransportMode(mode);
+                                Navigator.pop(ctx);
+                                Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => _SettingsChildShell(
+                                      title: style.routeDirectoryTitle,
+                                      subtitle:
+                                          'Routes intersecting your current map view.',
+                                      child: RoutesScreen(modeFilter: mode),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                            const SizedBox(height: 10),
+                          ],
+                          _SettingsMenuItem(
+                            icon: Icons.electric_rickshaw_outlined,
+                            label: 'Tricycle Areas',
+                            onTap: () {
+                              Navigator.pop(ctx);
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const _SettingsChildShell(
+                                    title: 'Tricycle Areas',
+                                    subtitle:
+                                        'Service zones, boundaries, and covered landmarks.',
+                                    child: TricycleAreasScreen(),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 10),
+                          _SettingsMenuItem(
+                            icon: Icons.calculate_outlined,
+                            label: 'Fare Estimator',
+                            onTap: () {
+                              Navigator.pop(ctx);
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const _SettingsChildShell(
+                                    title: 'Fare Estimator',
+                                    subtitle:
+                                        'Calculate fares and travel times across all modes.',
+                                    child: FareEstimatorScreen(),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ],
                       ),
                     ),
-                  );
-                },
+                  ),
+                ],
               ),
-              const SizedBox(height: 10),
-              _SettingsMenuItem(
-                icon: Icons.electric_rickshaw_outlined,
-                label: 'Tricycle Areas',
-                onTap: () {
-                  Navigator.pop(ctx);
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const _SettingsChildShell(
-                        title: 'Tricycle Areas',
-                        subtitle:
-                            'Service zones, boundaries, and covered landmarks.',
-                        child: TricycleAreasScreen(),
-                      ),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 10),
-              _SettingsMenuItem(
-                icon: Icons.calculate_outlined,
-                label: 'Fare Estimator',
-                onTap: () {
-                  Navigator.pop(ctx);
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const _SettingsChildShell(
-                        title: 'Fare Estimator',
-                        subtitle:
-                            'Calculate fares and travel times between places.',
-                        child: FareEstimatorScreen(),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -547,6 +573,102 @@ class SettingsScreen extends ConsumerWidget {
                 label: 'English (default)',
                 selected: true,
                 onTap: () => Navigator.pop(ctx),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _VehicleDirectoryTile extends StatelessWidget {
+  const _VehicleDirectoryTile({
+    required this.mode,
+    required this.visibleCount,
+    required this.onTap,
+  });
+
+  final TransportMode mode;
+  final int? visibleCount;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final tileColor = isDark ? AppColors.darkSurface : AppColors.surface;
+    final textColor =
+        isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final dimmerColor =
+        isDark ? AppColors.darkDimmerText : AppColors.dimmerText;
+    final style = styleForTransportMode(mode);
+    final subtitleText = visibleCount == null
+        ? 'Browse in map view'
+        : (visibleCount == 0
+              ? 'None in current map view'
+              : '$visibleCount ${visibleCount == 1 ? 'route' : 'routes'} in map view');
+
+    return Material(
+      color: tileColor,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 59,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 5),
+                    child: VehicleTypeLogo(mode: mode, size: 38),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 7),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        style.routeDirectoryTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 18,
+                          height: 24 / 18,
+                          fontWeight: FontWeight.w600,
+                          color: textColor,
+                        ),
+                      ),
+                      Text(
+                        subtitleText,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          height: 16 / 12,
+                          fontWeight: FontWeight.w500,
+                          color: visibleCount == 0
+                              ? dimmerColor.withValues(alpha: 0.7)
+                              : dimmerColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                child: Icon(
+                  Icons.chevron_right_rounded,
+                  size: 28,
+                  color: textColor,
+                ),
               ),
             ],
           ),

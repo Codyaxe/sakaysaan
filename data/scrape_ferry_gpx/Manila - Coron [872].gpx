@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Manila - Coron</name>
+    <desc>type=ferry, distance_km=338.48, osm_relation_id=12432989, biyahelink_id=872</desc>
+  </metadata>
+  <trk>
+    <name>Manila - Coron</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="14.602291" lon="120.957752"/>
+      <trkpt lat="14.602327" lon="120.957038"/>
+      <trkpt lat="14.603013" lon="120.956101"/>
+      <trkpt lat="14.604355" lon="120.955096"/>
+      <trkpt lat="14.610784" lon="120.950832"/>
+      <trkpt lat="14.618485" lon="120.945726"/>
+      <trkpt lat="14.619727" lon="120.943968"/>
+      <trkpt lat="14.620043" lon="120.941786"/>
+      <trkpt lat="14.619751" lon="120.938655"/>
+      <trkpt lat="14.618530" lon="120.936088"/>
+      <trkpt lat="14.600594" lon="120.914369"/>
+      <trkpt lat="14.581838" lon="120.893307"/>
+      <trkpt lat="14.537598" lon="120.843439"/>
+      <trkpt lat="14.442440" lon="120.737464"/>
+      <trkpt lat="14.429333" lon="120.722097"/>
+      <trkpt lat="14.304432" lon="120.594036"/>
+      <trkpt lat="14.282713" lon="120.575586"/>
+      <trkpt lat="14.260265" lon="120.562718"/>
+      <trkpt lat="14.215228" lon="120.550555"/>
+      <trkpt lat="13.773141" lon="120.513515"/>
+      <trkpt lat="13.760888" lon="120.508417"/>
+      <trkpt lat="13.748764" lon="120.504094"/>
+      <trkpt lat="13.645556" lon="120.461301"/>
+      <trkpt lat="13.618405" lon="120.445992"/>
+      <trkpt lat="13.598045" lon="120.427516"/>
+      <trkpt lat="13.494316" lon="120.308707"/>
+      <trkpt lat="13.481423" lon="120.295706"/>
+      <trkpt lat="13.470312" lon="120.289667"/>
+      <trkpt lat="13.455343" lon="120.285382"/>
+      <trkpt lat="13.438968" lon="120.283738"/>
+      <trkpt lat="13.281056" lon="120.289137"/>
+      <trkpt lat="13.265851" lon="120.290295"/>
+      <trkpt lat="13.252616" lon="120.292526"/>
+      <trkpt lat="12.169110" lon="120.336634"/>
+      <trkpt lat="12.013250" lon="120.349342"/>
+      <trkpt lat="11.989586" lon="120.346829"/>
+      <trkpt lat="11.988876" lon="120.346303"/>
+      <trkpt lat="11.972065" lon="120.300623"/>
+      <trkpt lat="11.989572" lon="120.245010"/>
+      <trkpt lat="11.984493" lon="120.237481"/>
+      <trkpt lat="11.978144" lon="120.231989"/>
+      <trkpt lat="11.978679" lon="120.221761"/>
+      <trkpt lat="11.989648" lon="120.211713"/>
+      <trkpt lat="11.989881" lon="120.211649"/>
+      <trkpt lat="11.990535" lon="120.211865"/>
+    </trkseg>
+  </trk>
+</gpx>

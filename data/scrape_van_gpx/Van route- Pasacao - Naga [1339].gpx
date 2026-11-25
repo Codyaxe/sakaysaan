@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Van route: Pasacao - Naga</name>
+    <desc>type=van, distance_km=1.36, osm_relation_id=17584261, biyahelink_id=1339</desc>
+  </metadata>
+  <trk>
+    <name>Van route: Pasacao - Naga</name>
+    <type>van</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>1A4FD6</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="13.519918" lon="123.044479"/>
+      <trkpt lat="13.519367" lon="123.044958"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="13.519918" lon="123.044479"/>
+      <trkpt lat="13.519982" lon="123.044514"/>
+      <trkpt lat="13.520075" lon="123.044552"/>
+      <trkpt lat="13.520489" lon="123.044708"/>
+      <trkpt lat="13.521152" lon="123.044913"/>
+      <trkpt lat="13.521370" lon="123.044983"/>
+      <trkpt lat="13.521506" lon="123.045018"/>
+      <trkpt lat="13.521593" lon="123.045040"/>
+      <trkpt lat="13.521665" lon="123.045050"/>
+      <trkpt lat="13.521823" lon="123.045054"/>
+      <trkpt lat="13.521918" lon="123.045052"/>
+      <trkpt lat="13.522081" lon="123.045043"/>
+      <trkpt lat="13.522223" lon="123.045032"/>
+      <trkpt lat="13.522505" lon="123.044974"/>
+      <trkpt lat="13.522934" lon="123.044807"/>
+      <trkpt lat="13.523114" lon="123.044739"/>
+      <trkpt lat="13.523194" lon="123.044725"/>
+      <trkpt lat="13.523268" lon="123.044725"/>
+      <trkpt lat="13.523358" lon="123.044732"/>
+      <trkpt lat="13.523437" lon="123.044757"/>
+      <trkpt lat="13.523502" lon="123.044799"/>
+      <trkpt lat="13.524472" lon="123.045455"/>
+      <trkpt lat="13.525134" lon="123.045860"/>
+      <trkpt lat="13.525857" lon="123.046186"/>
+      <trkpt lat="13.525885" lon="123.046198"/>
+      <trkpt lat="13.526177" lon="123.046322"/>
+      <trkpt lat="13.526283" lon="123.046389"/>
+      <trkpt lat="13.526374" lon="123.046460"/>
+      <trkpt lat="13.526450" lon="123.046539"/>
+      <trkpt lat="13.526512" lon="123.046615"/>
+      <trkpt lat="13.526591" lon="123.046738"/>
+      <trkpt lat="13.526690" lon="123.046950"/>
+      <trkpt lat="13.526810" lon="123.047193"/>
+      <trkpt lat="13.527019" lon="123.047493"/>
+      <trkpt lat="13.527263" lon="123.047735"/>
+      <trkpt lat="13.527538" lon="123.047842"/>
+      <trkpt lat="13.527791" lon="123.047908"/>
+      <trkpt lat="13.528996" lon="123.048127"/>
+      <trkpt lat="13.529290" lon="123.048215"/>
+      <trkpt lat="13.529506" lon="123.048368"/>
+      <trkpt lat="13.529621" lon="123.048488"/>
+      <trkpt lat="13.529675" lon="123.048549"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="13.529675" lon="123.048549"/>
+      <trkpt lat="13.529838" lon="123.048826"/>
+    </trkseg>
+  </trk>
+</gpx>

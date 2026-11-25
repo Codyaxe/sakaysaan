@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Hilongos - Ubay</name>
+    <desc>type=ferry, distance_km=45.17, osm_relation_id=15902575, biyahelink_id=1286</desc>
+  </metadata>
+  <trk>
+    <name>Hilongos - Ubay</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="10.368498" lon="124.740775"/>
+      <trkpt lat="10.366869" lon="124.739947"/>
+      <trkpt lat="10.247695" lon="124.668693"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="10.247695" lon="124.668693"/>
+      <trkpt lat="10.205685" lon="124.613822"/>
+      <trkpt lat="10.179524" lon="124.583963"/>
+      <trkpt lat="10.139942" lon="124.536017"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="10.139942" lon="124.536017"/>
+      <trkpt lat="10.091453" lon="124.496427"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="10.091453" lon="124.496427"/>
+      <trkpt lat="10.065729" lon="124.475427"/>
+      <trkpt lat="10.064343" lon="124.474714"/>
+    </trkseg>
+  </trk>
+</gpx>

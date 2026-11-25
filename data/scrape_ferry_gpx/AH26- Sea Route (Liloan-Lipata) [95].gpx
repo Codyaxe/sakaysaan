@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>AH26: Sea Route (Liloan-Lipata)</name>
+    <desc>type=ferry, distance_km=61.57, osm_relation_id=4646811, biyahelink_id=95</desc>
+  </metadata>
+  <trk>
+    <name>AH26: Sea Route (Liloan-Lipata)</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="9.815994" lon="125.454888"/>
+      <trkpt lat="9.815943" lon="125.455369"/>
+      <trkpt lat="9.816003" lon="125.455779"/>
+      <trkpt lat="9.816181" lon="125.456133"/>
+      <trkpt lat="9.816502" lon="125.456400"/>
+      <trkpt lat="9.817071" lon="125.456498"/>
+      <trkpt lat="9.818498" lon="125.456444"/>
+      <trkpt lat="9.819348" lon="125.456126"/>
+      <trkpt lat="9.826632" lon="125.450677"/>
+      <trkpt lat="9.841135" lon="125.437280"/>
+      <trkpt lat="9.896682" lon="125.260227"/>
+      <trkpt lat="9.910122" lon="125.238982"/>
+      <trkpt lat="10.065990" lon="125.118667"/>
+      <trkpt lat="10.099374" lon="125.105010"/>
+      <trkpt lat="10.153570" lon="125.106310"/>
+      <trkpt lat="10.161473" lon="125.108966"/>
+      <trkpt lat="10.164391" lon="125.115273"/>
+      <trkpt lat="10.163760" lon="125.119846"/>
+      <trkpt lat="10.158955" lon="125.123638"/>
+      <trkpt lat="10.158881" lon="125.123758"/>
+      <trkpt lat="10.158836" lon="125.123879"/>
+      <trkpt lat="10.158836" lon="125.123992"/>
+      <trkpt lat="10.158860" lon="125.124104"/>
+      <trkpt lat="10.158962" lon="125.124283"/>
+    </trkseg>
+  </trk>
+</gpx>

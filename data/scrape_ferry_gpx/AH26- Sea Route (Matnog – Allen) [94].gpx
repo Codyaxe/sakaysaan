@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>AH26: Sea Route (Matnog – Allen)</name>
+    <desc>type=ferry, from=Matnog, to=Allen, distance_km=23.31, osm_relation_id=4646810, biyahelink_id=94</desc>
+  </metadata>
+  <wpt lat="12.584171" lon="124.087799"><name>Matnog</name></wpt>
+  <wpt lat="12.504543" lon="124.283429"><name>Allen</name></wpt>
+  <trk>
+    <name>AH26: Sea Route (Matnog – Allen)</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="12.584171" lon="124.087799"/>
+      <trkpt lat="12.583888" lon="124.088408"/>
+      <trkpt lat="12.571001" lon="124.120528"/>
+      <trkpt lat="12.504924" lon="124.253371"/>
+      <trkpt lat="12.504560" lon="124.254353"/>
+      <trkpt lat="12.504349" lon="124.255408"/>
+      <trkpt lat="12.504309" lon="124.256475"/>
+      <trkpt lat="12.504948" lon="124.282333"/>
+      <trkpt lat="12.504543" lon="124.283429"/>
+    </trkseg>
+  </trk>
+</gpx>

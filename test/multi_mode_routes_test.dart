@@ -1,0 +1,344 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sakaysaan/core/providers/app_providers.dart';
+import 'package:sakaysaan/core/widgets/vehicle_logo.dart';
+import 'package:sakaysaan/domain/models/data_models.dart';
+import 'package:sakaysaan/domain/repositories/transit_repository.dart';
+import 'package:sakaysaan/domain/services/distance_service.dart';
+import 'package:sakaysaan/features/explore/explore_providers.dart';
+import 'package:sakaysaan/features/fare_estimator/fare_estimator_screen.dart';
+import 'package:sakaysaan/features/routes/routes_providers.dart';
+import 'package:sakaysaan/features/settings/settings_screen.dart';
+
+class _MultiModeFakeRepository implements TransitRepository {
+  _MultiModeFakeRepository(this.routes);
+
+  final List<JeepneyRoute> routes;
+
+  static final List<Place> _places = [
+    const Place(
+      id: 'pl_batangas',
+      name: 'Batangas Port',
+      category: 'port',
+      latitude: 13.754,
+      longitude: 121.045,
+      source: 'test',
+      lastVerified: '2026-01-01',
+      isSample: true,
+    ),
+    const Place(
+      id: 'pl_calapan',
+      name: 'Calapan Port',
+      category: 'port',
+      latitude: 13.428,
+      longitude: 121.196,
+      source: 'test',
+      lastVerified: '2026-01-01',
+      isSample: true,
+    ),
+    const Place(
+      id: 'pl_manila',
+      name: 'PITX Terminal',
+      category: 'terminal',
+      latitude: 14.510,
+      longitude: 120.991,
+      source: 'test',
+      lastVerified: '2026-01-01',
+      isSample: true,
+    ),
+  ];
+
+  @override
+  Future<DataMeta?> getMeta() async => const DataMeta(
+    dataVersion: 'test-0.3.0',
+    boundingBox: BoundingBox(minLat: 4.5, maxLat: 21.2, minLng: 116.5, maxLng: 127.0),
+    source: 'test',
+    lastVerified: '2026-01-01',
+    isSample: true,
+  );
+
+  @override
+  Future<List<Place>> getPlaces() async => _places;
+
+  @override
+  Future<List<JeepneyRoute>> getJeepneyRoutes({String? query}) async {
+    final q = query?.trim().toLowerCase() ?? '';
+    if (q.isEmpty) return routes;
+    return routes
+        .where(
+          (r) =>
+              r.code.toLowerCase().contains(q) ||
+              r.name.toLowerCase().contains(q) ||
+              r.origin.toLowerCase().contains(q) ||
+              r.destination.toLowerCase().contains(q),
+        )
+        .toList();
+  }
+
+  @override
+  Future<JeepneyRoute?> getJeepneyRouteById(String routeId) async {
+    return routes.where((r) => r.id == routeId).firstOrNull;
+  }
+
+  @override
+  Future<List<RouteStop>> getRouteStops(String routeId) async => const [];
+
+  @override
+  Future<List<TricycleZone>> getTricycleZones({String? query}) async => const [];
+
+  @override
+  Future<TricycleZone?> getTricycleZoneById(String zoneId) async => null;
+
+  @override
+  Future<List<Place>> getPlacesForTricycleZone(String zoneId) async => const [];
+
+  @override
+  Future<FixedFare?> getFixedFare({
+    required TransportMode mode,
+    required String originPlaceId,
+    required String destinationPlaceId,
+  }) async => null;
+
+  @override
+  Future<FareRule?> getActiveFareRule(TransportMode mode) async {
+    return FareRule(
+      id: 'rule_${mode.value}',
+      mode: mode,
+      fareType: FareType.distanceBased,
+      baseFare: mode == TransportMode.ferry ? 120.0 : 15.0,
+      baseDistanceKm: 4.0,
+      perAdditionalKm: mode == TransportMode.ferry ? 8.0 : 2.5,
+      discountPct: 20.0,
+      effectiveDate: '2026-01-01',
+      source: 'test_${mode.value}',
+      lastVerified: '2026-01-01',
+      isSample: true,
+    );
+  }
+
+  @override
+  Future<TravelTimeRule?> getTravelTimeRule(TransportMode mode) async {
+    return TravelTimeRule(
+      id: 'tt_${mode.value}',
+      mode: mode,
+      avgSpeedKmh: 30.0,
+      notes: null,
+      source: 'test',
+      lastVerified: '2026-01-01',
+      isSample: true,
+    );
+  }
+
+  @override
+  Future<List<FareHistoryItem>> getFareHistoryNewestFirst() async => const [];
+
+  @override
+  Future<DataStatusSummary> getDataStatusSummary() async =>
+      const DataStatusSummary(
+        dataVersion: 'test-0.3.0',
+        tableCounts: {},
+        routesWithZeroStops: 0,
+        placesLackingCoordinates: 0,
+        oldestLastVerified: '2026-01-01',
+        hasSampleData: true,
+      );
+}
+
+class _StraightLineDistanceService implements DistanceService {
+  const _StraightLineDistanceService();
+
+  @override
+  Future<DistanceResult?> getDistance(Place origin, Place destination) async {
+    return const DistanceResult(
+      distanceKm: 12.0,
+      label: 'straight-line estimate',
+      isStraightLineEstimate: true,
+    );
+  }
+}
+
+JeepneyRoute _makeRoute({
+  required String id,
+  required TransportMode mode,
+  required double lat,
+  required double lng,
+}) {
+  return JeepneyRoute(
+    id: id,
+    code: id.toUpperCase(),
+    name: '$id Route',
+    origin: 'Origin $id',
+    destination: 'Dest $id',
+    notes: null,
+    mode: mode,
+    minLat: lat - 0.02,
+    maxLat: lat + 0.02,
+    minLng: lng - 0.02,
+    maxLng: lng + 0.02,
+    source: 'test',
+    lastVerified: '2026-01-01',
+    isSample: true,
+  );
+}
+
+void main() {
+  test('all 11 vehicle modes parse and have unique branding logos', () {
+    expect(TransportMode.values, hasLength(11));
+    final tags = <String>{};
+    final titles = <String>{};
+    for (final mode in TransportMode.values) {
+      expect(TransportMode.tryParse(mode.value), mode);
+      final style = styleForTransportMode(mode);
+      tags.add(style.shortTag);
+      titles.add(style.routeDirectoryTitle);
+    }
+    expect(tags, hasLength(11));
+    expect(titles, hasLength(11));
+  });
+
+  test('viewport route filtering returns only routes where user is looking', () async {
+    final lipaBus = _makeRoute(
+      id: 'bus_lipa',
+      mode: TransportMode.bus,
+      lat: 13.94,
+      lng: 121.16,
+    );
+    final manilaLrt = _makeRoute(
+      id: 'lrt_manila',
+      mode: TransportMode.lightRail,
+      lat: 14.59,
+      lng: 120.98,
+    );
+    final cebuFerry = _makeRoute(
+      id: 'ferry_cebu',
+      mode: TransportMode.ferry,
+      lat: 10.29,
+      lng: 123.90,
+    );
+
+    final repo = _MultiModeFakeRepository([lipaBus, manilaLrt, cebuFerry]);
+    final container = ProviderContainer(
+      overrides: [transitRepositoryProvider.overrideWithValue(repo)],
+    );
+    addTearDown(container.dispose);
+
+    // Looking at Metro Manila -> only Manila LRT should appear
+    container.read(exploreUiProvider.notifier).setVisibleMapBounds(
+          const BoundingBox(
+            minLat: 14.45,
+            maxLat: 14.72,
+            minLng: 120.90,
+            maxLng: 121.10,
+          ),
+        );
+
+    final manilaVisible = await container.read(visibleMapRoutesProvider.future);
+    expect(manilaVisible.map((r) => r.id), ['lrt_manila']);
+
+    final manilaCounts =
+        await container.read(visibleRouteCountsByModeProvider.future);
+    expect(manilaCounts[TransportMode.lightRail], 1);
+    expect(manilaCounts[TransportMode.bus], 0);
+    expect(manilaCounts[TransportMode.ferry], 0);
+
+    // Panning map to Cebu -> only Cebu Ferry appears
+    container.read(exploreUiProvider.notifier).setVisibleMapBounds(
+          const BoundingBox(
+            minLat: 10.20,
+            maxLat: 10.40,
+            minLng: 123.80,
+            maxLng: 124.00,
+          ),
+        );
+
+    final cebuFerryFiltered = await container.read(
+      visibleRoutesProvider(TransportMode.ferry).future,
+    );
+    expect(cebuFerryFiltered.map((r) => r.id), ['ferry_cebu']);
+  });
+
+  testWidgets('Settings Locations shows dedicated vehicle directories for all 11 types', (
+    tester,
+  ) async {
+    final repo = _MultiModeFakeRepository([
+      _makeRoute(
+        id: 'bus_lipa',
+        mode: TransportMode.bus,
+        lat: 13.94,
+        lng: 121.16,
+      ),
+      _makeRoute(
+        id: 'ferry_batangas',
+        mode: TransportMode.ferry,
+        lat: 13.76,
+        lng: 121.05,
+      ),
+    ]);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [transitRepositoryProvider.overrideWithValue(repo)],
+        child: const MaterialApp(home: Scaffold(body: SettingsScreen())),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Locations'));
+    await tester.pumpAndSettle();
+
+    for (final mode in TransportMode.values) {
+      final title = styleForTransportMode(mode).routeDirectoryTitle;
+      await tester.scrollUntilVisible(
+        find.text(title),
+        150,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.text(title), findsOneWidget);
+    }
+    expect(find.byType(VehicleTypeLogo), findsWidgets);
+  });
+
+  testWidgets('FareEstimatorScreen supports all 11 vehicle types and estimates Ferry fare', (
+    tester,
+  ) async {
+    final repo = _MultiModeFakeRepository(const []);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          transitRepositoryProvider.overrideWithValue(repo),
+          distanceServiceProvider.overrideWithValue(
+            const _StraightLineDistanceService(),
+          ),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(body: FareEstimatorScreen()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Pick Origin place
+    await tester.tap(find.text('Select Origin place'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Batangas Port'));
+    await tester.pumpAndSettle();
+
+    // Pick Destination place
+    await tester.tap(find.text('Select Destination place'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Calapan Port'));
+    await tester.pumpAndSettle();
+
+    // Verify new vehicle modes exist and select Ferry
+    expect(find.text('Bus'), findsOneWidget);
+    expect(find.text('Light Rail'), findsOneWidget);
+    expect(find.text('Share Taxi'), findsOneWidget);
+    await tester.tap(find.text('Ferry'));
+    await tester.pumpAndSettle();
+
+    // 120 base for first 4km + (12 - 4) * 8 = 184.00
+    expect(find.textContaining('184.00'), findsOneWidget);
+  });
+}

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Tandu Owak - Salauag</name>
+    <desc>type=ferry, from=Salauag, to=Tandu Owak, distance_km=6.58, osm_relation_id=15857609, biyahelink_id=1271</desc>
+  </metadata>
+  <wpt lat="4.596231" lon="119.461888"><name>Salauag</name></wpt>
+  <wpt lat="4.596231" lon="119.461888"><name>Tandu Owak</name></wpt>
+  <trk>
+    <name>Tandu Owak - Salauag</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="4.596231" lon="119.461888"/>
+      <trkpt lat="4.592403" lon="119.463396"/>
+      <trkpt lat="4.592052" lon="119.463634"/>
+      <trkpt lat="4.591873" lon="119.464012"/>
+      <trkpt lat="4.591809" lon="119.464257"/>
+      <trkpt lat="4.591635" lon="119.464464"/>
+      <trkpt lat="4.591090" lon="119.464793"/>
+      <trkpt lat="4.590452" lon="119.465128"/>
+      <trkpt lat="4.590036" lon="119.465303"/>
+      <trkpt lat="4.589945" lon="119.465379"/>
+      <trkpt lat="4.589688" lon="119.465781"/>
+      <trkpt lat="4.589498" lon="119.465952"/>
+      <trkpt lat="4.588655" lon="119.466083"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="4.596231" lon="119.461888"/>
+      <trkpt lat="4.595116" lon="119.465351"/>
+      <trkpt lat="4.594806" lon="119.466083"/>
+      <trkpt lat="4.594619" lon="119.466982"/>
+      <trkpt lat="4.594140" lon="119.467683"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="4.639765" lon="119.456439"/>
+      <trkpt lat="4.606605" lon="119.458980"/>
+      <trkpt lat="4.598605" lon="119.461040"/>
+      <trkpt lat="4.596231" lon="119.461888"/>
+    </trkseg>
+  </trk>
+</gpx>

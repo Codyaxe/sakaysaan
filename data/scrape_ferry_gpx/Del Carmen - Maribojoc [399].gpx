@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Del Carmen - Maribojoc</name>
+    <desc>type=ferry, distance_km=12.57, osm_relation_id=9981205, biyahelink_id=399</desc>
+  </metadata>
+  <trk>
+    <name>Del Carmen - Maribojoc</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="9.868199" lon="125.967903"/>
+      <trkpt lat="9.869128" lon="125.965089"/>
+      <trkpt lat="9.873894" lon="125.961556"/>
+      <trkpt lat="9.880828" lon="125.958939"/>
+      <trkpt lat="9.884918" lon="125.959915"/>
+      <trkpt lat="9.889843" lon="125.963595"/>
+      <trkpt lat="9.911489" lon="125.967114"/>
+      <trkpt lat="9.915716" lon="125.969110"/>
+      <trkpt lat="9.916160" lon="125.972199"/>
+      <trkpt lat="9.918739" lon="125.973208"/>
+      <trkpt lat="9.922628" lon="125.972350"/>
+      <trkpt lat="9.923917" lon="125.972757"/>
+      <trkpt lat="9.925798" lon="125.975075"/>
+      <trkpt lat="9.929857" lon="125.977993"/>
+      <trkpt lat="9.930808" lon="125.979109"/>
+      <trkpt lat="9.940488" lon="125.981823"/>
+      <trkpt lat="9.941587" lon="125.981206"/>
+      <trkpt lat="9.942031" lon="125.980557"/>
+      <trkpt lat="9.942427" lon="125.979940"/>
+      <trkpt lat="9.942808" lon="125.978406"/>
+      <trkpt lat="9.942755" lon="125.977714"/>
+      <trkpt lat="9.943056" lon="125.976469"/>
+      <trkpt lat="9.942908" lon="125.975611"/>
+      <trkpt lat="9.942274" lon="125.974871"/>
+      <trkpt lat="9.941566" lon="125.973294"/>
+      <trkpt lat="9.942940" lon="125.970311"/>
+      <trkpt lat="9.938437" lon="125.960135"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="9.935128" lon="125.964367"/>
+      <trkpt lat="9.938437" lon="125.960135"/>
+    </trkseg>
+  </trk>
+</gpx>

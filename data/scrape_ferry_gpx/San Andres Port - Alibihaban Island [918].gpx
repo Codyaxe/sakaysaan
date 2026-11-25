@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>San Andres Port - Alibihaban Island</name>
+    <desc>type=ferry, distance_km=3.58, osm_relation_id=13487183, biyahelink_id=918</desc>
+  </metadata>
+  <trk>
+    <name>San Andres Port - Alibihaban Island</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="13.321461" lon="122.681065"/>
+      <trkpt lat="13.321935" lon="122.681301"/>
+      <trkpt lat="13.321687" lon="122.686715"/>
+      <trkpt lat="13.321687" lon="122.691415"/>
+      <trkpt lat="13.322034" lon="122.696114"/>
+      <trkpt lat="13.323142" lon="122.700885"/>
+      <trkpt lat="13.324112" lon="122.706866"/>
+      <trkpt lat="13.325517" lon="122.710949"/>
+      <trkpt lat="13.325909" lon="122.712157"/>
+      <trkpt lat="13.326390" lon="122.713155"/>
+    </trkseg>
+  </trk>
+</gpx>

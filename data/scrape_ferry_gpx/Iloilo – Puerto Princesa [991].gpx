@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Iloilo – Puerto Princesa</name>
+    <desc>type=ferry, from=Iloilo, to=Puerto Princesa, distance_km=286.86, osm_relation_id=13970291, biyahelink_id=991</desc>
+  </metadata>
+  <wpt lat="10.852076" lon="121.003886"><name>Iloilo</name></wpt>
+  <wpt lat="10.696142" lon="122.573869"><name>Puerto Princesa</name></wpt>
+  <trk>
+    <name>Iloilo – Puerto Princesa</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="10.852076" lon="121.003886"/>
+      <trkpt lat="10.850238" lon="120.998750"/>
+      <trkpt lat="10.848480" lon="120.993816"/>
+      <trkpt lat="10.830800" lon="120.953877"/>
+      <trkpt lat="10.745725" lon="120.851562"/>
+      <trkpt lat="10.724570" lon="120.837750"/>
+      <trkpt lat="10.695864" lon="120.808055"/>
+      <trkpt lat="9.929920" lon="119.370824"/>
+      <trkpt lat="9.843170" lon="119.179910"/>
+      <trkpt lat="9.755872" lon="119.033623"/>
+      <trkpt lat="9.735315" lon="118.969592"/>
+      <trkpt lat="9.706073" lon="118.778092"/>
+      <trkpt lat="9.723541" lon="118.731736"/>
+      <trkpt lat="9.726591" lon="118.727763"/>
+      <trkpt lat="9.737324" lon="118.720644"/>
+      <trkpt lat="9.740697" lon="118.720169"/>
+      <trkpt lat="9.743403" lon="118.722037"/>
+      <trkpt lat="9.744398" lon="118.725148"/>
+      <trkpt lat="9.743518" lon="118.727697"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="10.701078" lon="122.577740"/>
+      <trkpt lat="10.700845" lon="122.578126"/>
+      <trkpt lat="10.700453" lon="122.578579"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="10.701078" lon="122.577740"/>
+      <trkpt lat="10.701108" lon="122.577524"/>
+      <trkpt lat="10.701121" lon="122.577433"/>
+      <trkpt lat="10.701098" lon="122.576947"/>
+      <trkpt lat="10.700914" lon="122.576470"/>
+      <trkpt lat="10.700647" lon="122.576095"/>
+      <trkpt lat="10.700221" lon="122.575782"/>
+      <trkpt lat="10.699713" lon="122.575560"/>
+      <trkpt lat="10.698294" lon="122.575104"/>
+      <trkpt lat="10.697296" lon="122.574815"/>
+      <trkpt lat="10.696375" lon="122.574545"/>
+      <trkpt lat="10.696222" lon="122.574433"/>
+      <trkpt lat="10.696151" lon="122.574208"/>
+      <trkpt lat="10.696142" lon="122.573869"/>
+    </trkseg>
+  </trk>
+</gpx>

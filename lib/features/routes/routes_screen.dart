@@ -4,11 +4,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/sample_data_banner.dart';
+import '../../core/widgets/vehicle_logo.dart';
+import '../../domain/models/data_models.dart';
 import 'route_detail_screen.dart';
 import 'routes_providers.dart';
 
 class RoutesScreen extends ConsumerStatefulWidget {
-  const RoutesScreen({super.key});
+  const RoutesScreen({
+    super.key,
+    this.modeFilter,
+    this.viewportOnly = true,
+  });
+
+  final TransportMode? modeFilter;
+  final bool viewportOnly;
 
   @override
   ConsumerState<RoutesScreen> createState() => _RoutesScreenState();
@@ -25,7 +34,9 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final routesAsync = ref.watch(jeepneyRoutesProvider);
+    final routesAsync = widget.viewportOnly
+        ? ref.watch(visibleRoutesProvider(widget.modeFilter))
+        : ref.watch(jeepneyRoutesProvider);
     final query = ref.watch(routeSearchQueryProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor =
@@ -34,6 +45,9 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
         isDark ? AppColors.darkDimmerText : AppColors.dimmerText;
     final cardBg = isDark ? AppColors.darkSurface : AppColors.surface;
     final strokeColor = isDark ? AppColors.darkStroke : AppColors.stroke;
+    final modeStyle = widget.modeFilter != null
+        ? styleForTransportMode(widget.modeFilter!)
+        : null;
 
     return routesAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
@@ -46,13 +60,42 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
           ),
         ),
       ),
-      data: (routes) {
+      data: (rawRoutes) {
+        final routes = (!widget.viewportOnly && widget.modeFilter != null)
+            ? rawRoutes
+                .where((r) => r.mode == widget.modeFilter)
+                .toList(growable: false)
+            : rawRoutes;
         final hasSample = routes.any((r) => r.isSample);
         return Column(
           children: [
             SampleDataBanner(visible: hasSample),
+            if (widget.viewportOnly)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(30, 10, 30, 0),
+                child: Row(
+                  children: [
+                    if (modeStyle != null) ...[
+                      VehicleTypeLogo(mode: modeStyle.mode, size: 28),
+                      const SizedBox(width: 8),
+                    ],
+                    Expanded(
+                      child: Text(
+                        routes.length >= 60
+                            ? 'Showing first 60 routes in your current map view'
+                            : 'Showing ${routes.length} ${routes.length == 1 ? 'route' : 'routes'} in your current map view',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: dimmerColor,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(30, 14, 30, 10),
+              padding: const EdgeInsets.fromLTRB(30, 12, 30, 10),
               child: Container(
                 height: 46,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -114,14 +157,20 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
             Expanded(
               child: routes.isEmpty
                   ? Center(
-                      child: Text(
-                        query.isEmpty
-                            ? AppStrings.noDataYet
-                            : 'No matching routes found.',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
-                          color: dimmerColor,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 30),
+                        child: Text(
+                          query.isNotEmpty
+                              ? 'No matching routes found in this area.'
+                              : (widget.viewportOnly
+                                    ? 'No ${widget.modeFilter?.label.toLowerCase() ?? 'transit'} routes in your current map view.\nPan or zoom the map on Explore to inspect another area.'
+                                    : AppStrings.noDataYet),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                            color: dimmerColor,
+                          ),
                         ),
                       ),
                     )
@@ -131,6 +180,7 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
                       separatorBuilder: (_, _) => const SizedBox(height: 10),
                       itemBuilder: (context, index) {
                         final route = routes[index];
+                        final rStyle = styleForTransportMode(route.mode);
                         return Material(
                           color: cardBg,
                           borderRadius: BorderRadius.circular(16),
@@ -151,11 +201,7 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
                               ),
                               child: Row(
                                 children: [
-                                  const Icon(
-                                    Icons.directions_bus_filled_rounded,
-                                    size: 32,
-                                    color: AppColors.primary,
-                                  ),
+                                  VehicleTypeLogo(mode: route.mode, size: 40),
                                   const SizedBox(width: 14),
                                   Expanded(
                                     child: Column(
@@ -171,7 +217,7 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
                                                     vertical: 2,
                                                   ),
                                               decoration: BoxDecoration(
-                                                color: AppColors.primary,
+                                                color: rStyle.color,
                                                 borderRadius:
                                                     BorderRadius.circular(10),
                                               ),
@@ -202,7 +248,7 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
                                         ),
                                         const SizedBox(height: 4),
                                         Text(
-                                          '${route.origin} → ${route.destination}',
+                                          '${route.mode.label} • ${route.origin} → ${route.destination}',
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: const TextStyle(

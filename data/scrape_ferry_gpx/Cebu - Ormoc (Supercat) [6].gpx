@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Cebu - Ormoc (Supercat)</name>
+    <desc>type=ferry, distance_km=112.14, osm_relation_id=967489, biyahelink_id=6</desc>
+  </metadata>
+  <trk>
+    <name>Cebu - Ormoc (Supercat)</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="11.003006" lon="124.606260"/>
+      <trkpt lat="10.998705" lon="124.603594"/>
+      <trkpt lat="10.990032" lon="124.597382"/>
+      <trkpt lat="10.851286" lon="124.531259"/>
+      <trkpt lat="10.732618" lon="124.306206"/>
+      <trkpt lat="10.406822" lon="124.063287"/>
+      <trkpt lat="10.369928" lon="124.025587"/>
+      <trkpt lat="10.362746" lon="124.018263"/>
+      <trkpt lat="10.356399" lon="124.011778"/>
+      <trkpt lat="10.346538" lon="123.996573"/>
+      <trkpt lat="10.341569" lon="123.988857"/>
+      <trkpt lat="10.336766" lon="123.981425"/>
+      <trkpt lat="10.332031" lon="123.974029"/>
+      <trkpt lat="10.326796" lon="123.966060"/>
+      <trkpt lat="10.324587" lon="123.963580"/>
+      <trkpt lat="10.322536" lon="123.961257"/>
+      <trkpt lat="10.319878" lon="123.955179"/>
+      <trkpt lat="10.317619" lon="123.947525"/>
+      <trkpt lat="10.315141" lon="123.940238"/>
+      <trkpt lat="10.308856" lon="123.930958"/>
+      <trkpt lat="10.302376" lon="123.921906"/>
+      <trkpt lat="10.301572" lon="123.920046"/>
+      <trkpt lat="10.299739" lon="123.915847"/>
+      <trkpt lat="10.301388" lon="123.913916"/>
+    </trkseg>
+  </trk>
+</gpx>

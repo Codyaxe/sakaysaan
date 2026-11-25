@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Ferry: Bulan - San Jacinto</name>
+    <desc>type=ferry, distance_km=18.14, osm_relation_id=13396321, biyahelink_id=902</desc>
+  </metadata>
+  <trk>
+    <name>Ferry: Bulan - San Jacinto</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="12.571380" lon="123.732576"/>
+      <trkpt lat="12.571538" lon="123.732525"/>
+      <trkpt lat="12.571835" lon="123.732589"/>
+      <trkpt lat="12.572622" lon="123.732773"/>
+      <trkpt lat="12.573528" lon="123.734677"/>
+      <trkpt lat="12.577477" lon="123.741144"/>
+      <trkpt lat="12.663663" lon="123.867873"/>
+      <trkpt lat="12.664103" lon="123.868428"/>
+      <trkpt lat="12.664414" lon="123.868844"/>
+      <trkpt lat="12.664520" lon="123.869228"/>
+    </trkseg>
+  </trk>
+</gpx>

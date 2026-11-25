@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Route 1282</name>
+    <desc>type=ferry, distance_km=7.31, osm_relation_id=15896793, biyahelink_id=1282</desc>
+  </metadata>
+  <trk>
+    <name>Route 1282</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="10.157026" lon="124.331446"/>
+      <trkpt lat="10.161596" lon="124.333893"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="10.161596" lon="124.333893"/>
+      <trkpt lat="10.187922" lon="124.336101"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="10.187922" lon="124.336101"/>
+      <trkpt lat="10.219634" lon="124.327080"/>
+      <trkpt lat="10.220159" lon="124.325959"/>
+    </trkseg>
+  </trk>
+</gpx>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Cordova - Getafe</name>
+    <desc>type=ferry, distance_km=7.58, osm_relation_id=15896761, biyahelink_id=1280</desc>
+  </metadata>
+  <trk>
+    <name>Cordova - Getafe</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="10.241983" lon="123.956391"/>
+      <trkpt lat="10.238286" lon="123.957461"/>
+      <trkpt lat="10.227686" lon="123.959349"/>
+      <trkpt lat="10.211003" lon="123.961495"/>
+      <trkpt lat="10.192841" lon="123.965636"/>
+      <trkpt lat="10.176487" lon="123.973665"/>
+    </trkseg>
+  </trk>
+</gpx>

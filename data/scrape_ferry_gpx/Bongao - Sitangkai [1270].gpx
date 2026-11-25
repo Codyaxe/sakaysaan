@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Bongao - Sitangkai</name>
+    <desc>type=ferry, from=Bongao, to=Sitangkai, distance_km=72.28, osm_relation_id=15857552, biyahelink_id=1270</desc>
+  </metadata>
+  <wpt lat="4.936691" lon="119.431789"><name>Bongao</name></wpt>
+  <wpt lat="4.842806" lon="119.435242"><name>Sitangkai</name></wpt>
+  <trk>
+    <name>Bongao - Sitangkai</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="4.936691" lon="119.431789"/>
+      <trkpt lat="4.946171" lon="119.494671"/>
+      <trkpt lat="4.948200" lon="119.515023"/>
+      <trkpt lat="4.957281" lon="119.602243"/>
+      <trkpt lat="4.964712" lon="119.671439"/>
+      <trkpt lat="4.967156" lon="119.687448"/>
+      <trkpt lat="4.972677" lon="119.707756"/>
+      <trkpt lat="4.975915" lon="119.723806"/>
+      <trkpt lat="4.985027" lon="119.749336"/>
+      <trkpt lat="4.989153" lon="119.757265"/>
+      <trkpt lat="4.998104" lon="119.773670"/>
+      <trkpt lat="5.001401" lon="119.777068"/>
+      <trkpt lat="5.009397" lon="119.782097"/>
+      <trkpt lat="5.014881" lon="119.782798"/>
+      <trkpt lat="5.020557" lon="119.782929"/>
+      <trkpt lat="5.024170" lon="119.782551"/>
+      <trkpt lat="5.026012" lon="119.782113"/>
+      <trkpt lat="5.027866" lon="119.781328"/>
+      <trkpt lat="5.028806" lon="119.780065"/>
+      <trkpt lat="5.029134" lon="119.778731"/>
+      <trkpt lat="5.028577" lon="119.778055"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="4.847220" lon="119.434717"/>
+      <trkpt lat="4.879170" lon="119.432460"/>
+      <trkpt lat="4.919490" lon="119.427924"/>
+      <trkpt lat="4.936691" lon="119.431789"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="4.842806" lon="119.435242"/>
+      <trkpt lat="4.847220" lon="119.434717"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="4.675973" lon="119.416083"/>
+      <trkpt lat="4.675993" lon="119.416188"/>
+      <trkpt lat="4.676071" lon="119.416453"/>
+      <trkpt lat="4.676131" lon="119.416563"/>
+      <trkpt lat="4.678469" lon="119.418402"/>
+      <trkpt lat="4.680211" lon="119.419762"/>
+      <trkpt lat="4.682082" lon="119.420746"/>
+      <trkpt lat="4.683341" lon="119.421120"/>
+      <trkpt lat="4.723754" lon="119.432014"/>
+      <trkpt lat="4.784268" lon="119.436654"/>
+      <trkpt lat="4.815427" lon="119.435847"/>
+      <trkpt lat="4.842806" lon="119.435242"/>
+    </trkseg>
+  </trk>
+</gpx>

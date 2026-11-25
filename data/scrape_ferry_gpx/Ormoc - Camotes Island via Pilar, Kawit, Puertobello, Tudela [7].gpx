@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Ormoc - Camotes Island via Pilar, Kawit, Puertobello, Tudela</name>
+    <desc>type=ferry, distance_km=52.47, osm_relation_id=967492, biyahelink_id=7</desc>
+  </metadata>
+  <trk>
+    <name>Ormoc - Camotes Island via Pilar, Kawit, Puertobello, Tudela</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="11.003006" lon="124.606260"/>
+      <trkpt lat="10.998042" lon="124.604573"/>
+      <trkpt lat="10.988891" lon="124.598935"/>
+      <trkpt lat="10.809133" lon="124.574356"/>
+      <trkpt lat="10.807084" lon="124.573916"/>
+      <trkpt lat="10.806162" lon="124.573312"/>
+      <trkpt lat="10.805803" lon="124.572257"/>
+      <trkpt lat="10.805698" lon="124.571343"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="10.805698" lon="124.571343"/>
+      <trkpt lat="10.736464" lon="124.544945"/>
+      <trkpt lat="10.726333" lon="124.521665"/>
+      <trkpt lat="10.725150" lon="124.507238"/>
+      <trkpt lat="10.728243" lon="124.501474"/>
+      <trkpt lat="10.729072" lon="124.501431"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="10.729072" lon="124.501431"/>
+      <trkpt lat="10.728110" lon="124.500741"/>
+      <trkpt lat="10.687240" lon="124.499513"/>
+      <trkpt lat="10.685470" lon="124.498202"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="10.685470" lon="124.498202"/>
+      <trkpt lat="10.682984" lon="124.512432"/>
+      <trkpt lat="10.671154" lon="124.520804"/>
+      <trkpt lat="10.655083" lon="124.521918"/>
+      <trkpt lat="10.629949" lon="124.487713"/>
+      <trkpt lat="10.629457" lon="124.486385"/>
+      <trkpt lat="10.629610" lon="124.484974"/>
+      <trkpt lat="10.634745" lon="124.470419"/>
+    </trkseg>
+  </trk>
+</gpx>

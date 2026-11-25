@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../core/providers/app_providers.dart';
 import '../../domain/models/data_models.dart';
+import '../../domain/repositories/transit_repository.dart';
 import '../../domain/services/distance_service.dart';
 import '../../domain/services/fare_calculator.dart';
 import '../../domain/services/location_service.dart';
@@ -333,6 +334,7 @@ class ExploreUiState {
     this.selectedJeepneyRouteId,
     this.selectedMapRouteId,
     this.selectedMapZoneId,
+    this.visibleMapBounds,
     this.userCoordinate,
     this.droppedPinCoordinate,
     this.droppedPinPlace,
@@ -376,6 +378,9 @@ class ExploreUiState {
 
   /// Selected tricycle zone whose covered places are shown as markers on the map.
   final String? selectedMapZoneId;
+
+  /// Geographic bounds currently visible in the Explore map viewport.
+  final BoundingBox? visibleMapBounds;
 
   /// Geographic coordinate of the user's current location on the map.
   final LatLng? userCoordinate;
@@ -506,6 +511,8 @@ class ExploreUiState {
     bool clearSelectedMapRouteId = false,
     String? selectedMapZoneId,
     bool clearSelectedMapZoneId = false,
+    BoundingBox? visibleMapBounds,
+    bool clearVisibleMapBounds = false,
     LatLng? userCoordinate,
     LatLng? droppedPinCoordinate,
     bool clearDroppedPin = false,
@@ -564,6 +571,9 @@ class ExploreUiState {
       selectedMapZoneId: clearSelectedMapZoneId
           ? null
           : (selectedMapZoneId ?? this.selectedMapZoneId),
+      visibleMapBounds: clearVisibleMapBounds
+          ? null
+          : (visibleMapBounds ?? this.visibleMapBounds),
       userCoordinate: userCoordinate ?? this.userCoordinate,
       droppedPinCoordinate: clearDroppedPin
           ? null
@@ -767,6 +777,18 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
       selectedMapZoneId: zoneId,
       clearSelectedMapZoneId: zoneId == null,
     );
+  }
+
+  void setVisibleMapBounds(BoundingBox bounds) {
+    final prev = state.visibleMapBounds;
+    if (prev != null &&
+        (prev.minLat - bounds.minLat).abs() < 1e-4 &&
+        (prev.maxLat - bounds.maxLat).abs() < 1e-4 &&
+        (prev.minLng - bounds.minLng).abs() < 1e-4 &&
+        (prev.maxLng - bounds.maxLng).abs() < 1e-4) {
+      return;
+    }
+    state = state.copyWith(visibleMapBounds: bounds);
   }
 
   void selectPlace(Place place) {
@@ -2985,6 +3007,76 @@ final selectedMapRouteStopsProvider = FutureProvider<List<RouteStop>>((ref) {
   );
   if (routeId == null) return Future.value(const []);
   return ref.watch(transitRepositoryProvider).getRouteStops(routeId);
+});
+
+/// Selected route metadata for styling the map polyline with its vehicle color.
+final selectedMapRouteProvider = FutureProvider<JeepneyRoute?>((ref) async {
+  final routeId = ref.watch(
+    exploreUiProvider.select((s) => s.selectedMapRouteId),
+  );
+  if (routeId == null) return null;
+  return ref.watch(transitRepositoryProvider).getJeepneyRouteById(routeId);
+});
+
+/// Real GPX/road-following polyline for the selected map route, falling back
+/// to ordered stop coordinates when no dense geometry exists.
+final selectedMapRoutePolylineProvider = FutureProvider<List<LatLng>>((
+  ref,
+) async {
+  final routeId = ref.watch(
+    exploreUiProvider.select((s) => s.selectedMapRouteId),
+  );
+  if (routeId == null) return const [];
+  final geometryPoints = await ref
+      .watch(routeGeometryStoreProvider)
+      .getRoutePolyline(routeId);
+  if (geometryPoints.length >= 2) {
+    return geometryPoints;
+  }
+  final stops = await ref.watch(selectedMapRouteStopsProvider.future);
+  return stops
+      .where((s) => s.hasCoordinates)
+      .map((s) => LatLng(s.latitude!, s.longitude!))
+      .toList();
+});
+
+/// Default Lipa / Batangas fallback camera bounds used before the live map
+/// reports its first visible bounding box.
+const BoundingBox defaultExploreViewportBounds = BoundingBox(
+  minLat: 13.84,
+  maxLat: 14.05,
+  minLng: 121.05,
+  maxLng: 121.25,
+);
+
+/// Resolves the active viewport bounds for querying routes: uses the live map
+/// viewport when set, or [defaultExploreViewportBounds] when large datasets
+/// (>50 routes) are loaded and the map has not emitted bounds yet.
+Future<BoundingBox?> resolveEffectiveViewportBounds(
+  TransitRepository repo,
+  BoundingBox? explicitBounds,
+) async {
+  if (explicitBounds != null) return explicitBounds;
+  final counts = await repo.countRoutesByMode();
+  final total = counts.values.fold<int>(0, (sum, n) => sum + n);
+  if (total <= 50) return null;
+  return defaultExploreViewportBounds;
+}
+
+/// Routes intersecting the user's current map viewport (capped to keep map
+/// layer pickers focused and uncluttered).
+final visibleMapRoutesProvider = FutureProvider<List<JeepneyRoute>>((
+  ref,
+) async {
+  final repo = ref.watch(transitRepositoryProvider);
+  final explicitBounds = ref.watch(
+    exploreUiProvider.select((s) => s.visibleMapBounds),
+  );
+  final effectiveBounds = await resolveEffectiveViewportBounds(
+    repo,
+    explicitBounds,
+  );
+  return repo.queryRoutes(bounds: effectiveBounds, limit: 120);
 });
 
 /// Places covered by the currently selected map tricycle zone.

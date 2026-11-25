@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Estancia - Sicogon Island (via Buaya Beach)</name>
+    <desc>type=ferry, from=Estancia, to=Buaya Beach, Sicogon Island, distance_km=14.39, osm_relation_id=15912363, biyahelink_id=1300</desc>
+  </metadata>
+  <wpt lat="11.451376" lon="123.154763"><name>Estancia</name></wpt>
+  <wpt lat="11.454327" lon="123.274937"><name>Buaya Beach, Sicogon Island</name></wpt>
+  <trk>
+    <name>Estancia - Sicogon Island (via Buaya Beach)</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="11.451376" lon="123.154763"/>
+      <trkpt lat="11.450845" lon="123.157080"/>
+      <trkpt lat="11.451597" lon="123.164666"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="11.451597" lon="123.164666"/>
+      <trkpt lat="11.452130" lon="123.171948"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="11.452130" lon="123.171948"/>
+      <trkpt lat="11.456021" lon="123.225097"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="11.456021" lon="123.225097"/>
+      <trkpt lat="11.456153" lon="123.225993"/>
+      <trkpt lat="11.456494" lon="123.227093"/>
+      <trkpt lat="11.460201" lon="123.236263"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="11.460201" lon="123.236263"/>
+      <trkpt lat="11.466005" lon="123.246201"/>
+      <trkpt lat="11.466985" lon="123.248690"/>
+      <trkpt lat="11.467318" lon="123.251308"/>
+      <trkpt lat="11.466750" lon="123.254097"/>
+      <trkpt lat="11.463191" lon="123.263324"/>
+      <trkpt lat="11.459511" lon="123.273817"/>
+      <trkpt lat="11.459132" lon="123.274811"/>
+      <trkpt lat="11.458875" lon="123.275080"/>
+      <trkpt lat="11.458692" lon="123.275216"/>
+      <trkpt lat="11.458472" lon="123.275292"/>
+      <trkpt lat="11.458159" lon="123.275376"/>
+      <trkpt lat="11.457775" lon="123.275364"/>
+      <trkpt lat="11.457462" lon="123.275290"/>
+      <trkpt lat="11.456715" lon="123.275117"/>
+      <trkpt lat="11.455688" lon="123.274571"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="11.455688" lon="123.274571"/>
+      <trkpt lat="11.456139" lon="123.274961"/>
+      <trkpt lat="11.456164" lon="123.275108"/>
+      <trkpt lat="11.456133" lon="123.275267"/>
+      <trkpt lat="11.456043" lon="123.275406"/>
+      <trkpt lat="11.455843" lon="123.275549"/>
+      <trkpt lat="11.455574" lon="123.275685"/>
+      <trkpt lat="11.455326" lon="123.275791"/>
+      <trkpt lat="11.455057" lon="123.275855"/>
+      <trkpt lat="11.454799" lon="123.275878"/>
+      <trkpt lat="11.454582" lon="123.275815"/>
+      <trkpt lat="11.454425" lon="123.275728"/>
+      <trkpt lat="11.454301" lon="123.275594"/>
+      <trkpt lat="11.454254" lon="123.275445"/>
+      <trkpt lat="11.454254" lon="123.275280"/>
+      <trkpt lat="11.454327" lon="123.274937"/>
+    </trkseg>
+  </trk>
+</gpx>

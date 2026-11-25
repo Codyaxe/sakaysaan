@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>PRFS Guadelupe → Maybunga</name>
+    <desc>type=ferry, from=Guadalupe, to=Maybunga, distance_km=5.43, osm_relation_id=15892953, biyahelink_id=1279</desc>
+  </metadata>
+  <wpt lat="14.568110" lon="121.047895"><name>Guadalupe</name></wpt>
+  <wpt lat="14.578726" lon="121.081197"><name>Maybunga</name></wpt>
+  <trk>
+    <name>PRFS Guadelupe → Maybunga</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="14.568110" lon="121.047895"/>
+      <trkpt lat="14.568429" lon="121.048667"/>
+      <trkpt lat="14.568399" lon="121.050206"/>
+      <trkpt lat="14.566741" lon="121.053072"/>
+      <trkpt lat="14.564253" lon="121.059522"/>
+      <trkpt lat="14.562676" lon="121.061183"/>
+      <trkpt lat="14.561277" lon="121.063880"/>
+      <trkpt lat="14.560397" lon="121.066340"/>
+      <trkpt lat="14.559239" lon="121.066804"/>
+      <trkpt lat="14.558200" lon="121.068521"/>
+      <trkpt lat="14.558621" lon="121.070505"/>
+      <trkpt lat="14.560106" lon="121.072340"/>
+      <trkpt lat="14.561596" lon="121.072925"/>
+      <trkpt lat="14.567367" lon="121.073635"/>
+      <trkpt lat="14.573883" lon="121.075772"/>
+      <trkpt lat="14.578726" lon="121.081197"/>
+    </trkseg>
+  </trk>
+</gpx>

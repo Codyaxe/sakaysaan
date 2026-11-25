@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Cuyo-Caburian</name>
+    <desc>type=ferry, from=Cuyo, to=Caburian, distance_km=4.09, osm_relation_id=18343135, biyahelink_id=1382</desc>
+  </metadata>
+  <wpt lat="10.823884" lon="120.987113"><name>Cuyo</name></wpt>
+  <wpt lat="10.852076" lon="121.003886"><name>Caburian</name></wpt>
+  <trk>
+    <name>Cuyo-Caburian</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="10.823884" lon="120.987113"/>
+      <trkpt lat="10.823754" lon="120.988624"/>
+      <trkpt lat="10.828832" lon="120.988563"/>
+      <trkpt lat="10.836423" lon="120.989506"/>
+      <trkpt lat="10.843699" lon="120.991912"/>
+      <trkpt lat="10.845994" lon="120.993257"/>
+      <trkpt lat="10.847825" lon="120.995105"/>
+      <trkpt lat="10.849142" lon="120.996946"/>
+      <trkpt lat="10.850112" lon="120.998837"/>
+      <trkpt lat="10.852076" lon="121.003886"/>
+    </trkseg>
+  </trk>
+</gpx>

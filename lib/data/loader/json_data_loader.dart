@@ -153,10 +153,15 @@ class JsonDataLoader {
       for (final row in _castList(dataset['jeepney_routes.json'])) {
         batch.insert('jeepney_routes', {
           'id': row['id'] as String,
+          'mode': (row['mode'] as String?) ?? 'jeepney',
           'code': row['code'] as String,
           'name': row['name'] as String,
           'origin': row['origin'] as String,
           'destination': row['destination'] as String,
+          'min_lat': (row['min_lat'] as num?)?.toDouble(),
+          'max_lat': (row['max_lat'] as num?)?.toDouble(),
+          'min_lng': (row['min_lng'] as num?)?.toDouble(),
+          'max_lng': (row['max_lng'] as num?)?.toDouble(),
           'notes': row['notes'] as String?,
           'source': row['source'] as String,
           'last_verified': row['last_verified'] as String,

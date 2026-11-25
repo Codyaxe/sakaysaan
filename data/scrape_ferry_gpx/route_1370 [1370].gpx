@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Route 1370</name>
+    <desc>type=ferry, distance_km=4.7, osm_relation_id=18039923, biyahelink_id=1370</desc>
+  </metadata>
+  <trk>
+    <name>Route 1370</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="12.663409" lon="124.406154"/>
+      <trkpt lat="12.664572" lon="124.402257"/>
+      <trkpt lat="12.669944" lon="124.399067"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="12.665195" lon="124.407602"/>
+      <trkpt lat="12.663409" lon="124.406154"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="12.667060" lon="124.407745"/>
+      <trkpt lat="12.666384" lon="124.407775"/>
+      <trkpt lat="12.665681" lon="124.407808"/>
+      <trkpt lat="12.665195" lon="124.407602"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="12.667060" lon="124.407745"/>
+      <trkpt lat="12.667143" lon="124.407948"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="12.663409" lon="124.406154"/>
+      <trkpt lat="12.649101" lon="124.409720"/>
+      <trkpt lat="12.649778" lon="124.417966"/>
+      <trkpt lat="12.651360" lon="124.422726"/>
+    </trkseg>
+  </trk>
+</gpx>

@@ -1,0 +1,498 @@
+#!/usr/bin/env python3
+"""Normalize and import all GPX transit routes across all 11 vehicle folders
+under data/ into SakaySaan's assets/data/*.json + route_geometries.json.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import re
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from typing import Any
+
+GPX_NS = {'g': 'http://www.topografix.com/GPX/1/1'}
+GPXX_NS = {'gpxx': 'http://www.garmin.com/xmlschemas/GpxExtensions/v3'}
+
+# Folder -> (TransportMode value, short code prefix)
+FOLDER_SPECS: list[tuple[str, str, str]] = [
+    ('proper_lipa_jeepney_gpx', 'jeepney', 'LIPA'),
+    ('proper_batangas_city_jeepney_gpx', 'jeepney', 'BAT'),
+    ('scrape_jeepney_gpx', 'jeepney', 'PUJ'),
+    ('scrape_bus_gpx', 'bus', 'BUS'),
+    ('scrape_ferry_gpx', 'ferry', 'FRY'),
+    ('scrape_light_rail_gpx', 'light_rail', 'LRT'),
+    ('scrape_motorboat_gpx', 'motorboat', 'BOT'),
+    ('scrape_railway_gpx', 'railway', 'RLY'),
+    ('scrape_share_taxi_gpx', 'share_taxi', 'UV'),
+    ('scrape_subway_gpx', 'subway', 'SUB'),
+    ('scrape_train_gpx', 'train', 'TRN'),
+    ('scrape_tricycle_gpx', 'tricycle', 'TRI'),
+    ('scrape_van_gpx', 'van', 'VAN'),
+]
+
+PROPER_ROUTE_CODES = {
+    'Lipa City - Batangas City': 'LIPA-BATANGAS',
+    'Lipa City - Bauan': 'LIPA-BAUAN',
+    'Lipa City - Calamba City via Tanauan 1': 'LIPA-CALAMBA-1',
+    'Lipa City - Calamba City via Tanauan 2': 'LIPA-CALAMBA-2',
+    'Lipa City - Lemery': 'LIPA-LEMERY',
+    'Lipa City - Lobo': 'LIPA-LOBO',
+    'Lipa City - Malabanan (Balete)': 'LIPA-BALETE',
+    'Lipa City - Mataas na Kahoy': 'LIPA-MNK',
+    'Lipa City - Rosario 1': 'LIPA-ROSARIO-1',
+    'Lipa City - Rosario 2': 'LIPA-ROSARIO-2',
+    'Lipa City - San Juan': 'LIPA-SANJUAN',
+    'Lipa City - Tanauan 1': 'LIPA-TANAUAN-1',
+    'Lipa City - Tanauan 2': 'LIPA-TANAUAN-2',
+    'Lipa City - Tiaong (Quezon) 1': 'LIPA-TIAONG-1',
+    'Lipa City - Tiaong (Quezon) 2': 'LIPA-TIAONG-2',
+    'Batangas City-Lipa City Route': 'BATANGAS-LIPA',
+}
+
+BATANGAS_RTE_LABELS = [
+    'Alangilan / Diversion Rd (Batangas City)',
+    'Batangas City Poblacion',
+    'Batangas City Capitolio / Kumintang',
+    'Batangas City Grand Terminal (Entry)',
+    'Batangas City Grand Terminal',
+    'Balagtas (Batangas City)',
+    'San Jose Crossing',
+    'San Jose Town Proper',
+    'Fernando Air Base',
+    'SM City Lipa Grand Terminal',
+]
+
+
+def slugify(text: str) -> str:
+    return re.sub(r'[^a-z0-9]+', '_', text.lower()).strip('_') or 'item'
+
+
+def point_to_seg_dist_m(
+    p: tuple[float, float],
+    a: tuple[float, float],
+    b: tuple[float, float],
+) -> float:
+    lat_scale = 111000.0
+    lng_scale = 111000.0 * math.cos(math.radians(p[0]))
+    vx = (b[1] - a[1]) * lng_scale
+    vy = (b[0] - a[0]) * lat_scale
+    wx = (p[1] - a[1]) * lng_scale
+    wy = (p[0] - a[0]) * lat_scale
+    len_sq = vx * vx + vy * vy
+    t = max(0.0, min(1.0, (wx * vx + wy * vy) / len_sq)) if len_sq > 1e-6 else 0.0
+    dx = wx - t * vx
+    dy = wy - t * vy
+    return math.hypot(dx, dy)
+
+
+def simplify_dp(
+    pts: list[tuple[float, float]], tol_meters: float
+) -> list[list[float]]:
+    if len(pts) <= 2:
+        return [[round(p[0], 6), round(p[1], 6)] for p in pts]
+    keep = [False] * len(pts)
+    keep[0] = True
+    keep[-1] = True
+    stack = [(0, len(pts) - 1)]
+    while stack:
+        s, e = stack.pop()
+        max_d = -1.0
+        max_i = -1
+        for i in range(s + 1, e):
+            d = point_to_seg_dist_m(pts[i], pts[s], pts[e])
+            if d > max_d:
+                max_d = d
+                max_i = i
+        if max_d > tol_meters and max_i > 0:
+            keep[max_i] = True
+            stack.append((s, max_i))
+            stack.append((max_i, e))
+    return [
+        [round(pts[i][0], 6), round(pts[i][1], 6)]
+        for i in range(len(pts))
+        if keep[i]
+    ]
+
+
+def parse_desc_fields(desc: str) -> dict[str, str]:
+    fields: dict[str, str] = {}
+    for token in desc.split(','):
+        if '=' in token:
+            k, v = token.split('=', 1)
+            fields[k.strip()] = v.strip()
+    return fields
+
+
+def normalize_route_name(raw_name: str, ref: str, mode: str) -> str:
+    name = raw_name.strip()
+    # Remove trailing [id] if leaked into name
+    name = re.sub(r'\s*\[\d+\]\s*$', '', name).strip()
+    # Balance accidental unmatched trailing ')'
+    if name.endswith(')') and name.count(')') > name.count('('):
+        name = name[:-1].strip()
+    # Strip redundant mode prefixes like "Jeepney Route 11: ", "PUJ: ", "UV Express: ", "Van route: "
+    prefixes = [
+        r'^(?:PUJ|Jeepney Route|Jeepney|City Bus|Bus Route|Bus|UV Express|Van route|Tricycle|Ferry|Railway|Train|Subway)\s*[^:]*:\s*',
+    ]
+    for pat in prefixes:
+        cleaned = re.sub(pat, '', name, flags=re.IGNORECASE).strip()
+        if cleaned:
+            name = cleaned
+            break
+    # Strip leading duplicate ref if name starts with "<ref>: " or "<ref> - "
+    if ref:
+        escaped = re.escape(ref)
+        cleaned = re.sub(rf'^{escaped}\s*[:\-–]\s*', '', name, flags=re.IGNORECASE).strip()
+        if cleaned:
+            name = cleaned
+    # Normalize arrows and dashes
+    name = name.replace('↔', ' - ').replace('–', ' - ').replace('—', ' - ')
+    name = re.sub(r'\s*→\s*', ' → ', name)
+    name = re.sub(r'\s{2,}', ' ', name).strip()
+    # Clean "Route 1314" -> descriptive label
+    if re.fullmatch(r'Route\s+\d+', name, re.IGNORECASE):
+        mode_label = mode.replace('_', ' ').title()
+        name = f'{mode_label} {name}'
+    return name or f'{mode.replace("_", " ").title()} Route'
+
+
+def normalize_code(ref: str, prefix: str, mode: str, name: str, route_idx: int) -> str:
+    if name in PROPER_ROUTE_CODES:
+        return PROPER_ROUTE_CODES[name]
+    clean_ref = re.sub(r'\s+', ' ', ref).strip()
+    if clean_ref and len(clean_ref) <= 14:
+        return clean_ref.upper()
+    if clean_ref:
+        words = [w for w in re.split(r'[^A-Za-z0-9]+', clean_ref) if w]
+        if words:
+            acronym = ''.join(w[0] for w in words[:4]).upper()
+            if len(acronym) >= 2:
+                return f'{prefix}-{acronym}'
+    return f'{prefix}-{route_idx:03d}'
+
+
+def infer_endpoints(
+    name: str, desc_fields: dict[str, str], wpts: list[tuple[str, float, float]]
+) -> tuple[str, str]:
+    origin = desc_fields.get('from', '').strip()
+    dest = desc_fields.get('to', '').strip()
+    if origin and dest:
+        return origin, dest
+    if len(wpts) >= 2:
+        return wpts[0][0], wpts[-1][0]
+    for sep in (' → ', ' - ', ' to '):
+        if sep in name:
+            parts = [p.strip() for p in name.split(sep) if p.strip()]
+            if len(parts) >= 2:
+                return parts[0], parts[-1]
+    return (origin or name, dest or name)
+
+
+def main() -> int:
+    data_root = Path('data')
+    assets_dir = Path('assets/data')
+    assets_dir.mkdir(parents=True, exist_ok=True)
+
+    places_by_norm: dict[str, dict[str, Any]] = {}
+    routes_out: list[dict[str, Any]] = []
+    stops_out: list[dict[str, Any]] = []
+    geometries_out: dict[str, list[list[float]]] = {}
+
+    seen_biyahe_ids: set[str] = set()
+    seen_proper_lipa_keys: set[str] = set()
+
+    def register_place(name: str, lat: float, lng: float, category: str, source: str) -> str:
+        norm = re.sub(r'\s+', ' ', name.strip()).lower()
+        if norm not in places_by_norm:
+            pid = f'place_{slugify(name)}'
+            # Prevent ID collision across distinct names normalizing to same slug
+            while any(p['id'] == pid and re.sub(r'\s+', ' ', p['name'].strip()).lower() != norm for p in places_by_norm.values()):
+                pid = f'{pid}_{len(places_by_norm)}'
+            places_by_norm[norm] = {
+                'id': pid,
+                'name': name.strip(),
+                'category': category,
+                'latitude': round(lat, 6),
+                'longitude': round(lng, 6),
+                'source': source,
+                'last_verified': '2026-11-25',
+                'is_sample': False,
+            }
+        return places_by_norm[norm]['id']
+
+    g_min_lat = 90.0
+    g_max_lat = -90.0
+    g_min_lng = 180.0
+    g_max_lng = -180.0
+
+    mode_counts: dict[str, int] = {}
+
+    for folder_name, mode, prefix in FOLDER_SPECS:
+        folder = data_root / folder_name
+        if not folder.exists():
+            continue
+        is_proper = folder_name.startswith('proper_')
+        files = sorted(folder.glob('*.gpx'))
+
+        for f in files:
+            try:
+                tree = ET.parse(f)
+            except ET.ParseError as exc:
+                print(f'WARN skip broken GPX {f}: {exc}')
+                continue
+            gpx = tree.getroot()
+            meta_name = (gpx.findtext('g:metadata/g:name', default='', namespaces=GPX_NS) or '').strip()
+            desc = (gpx.findtext('g:metadata/g:desc', default='', namespaces=GPX_NS) or '').strip()
+            desc_fields = parse_desc_fields(desc)
+
+            bid = desc_fields.get('biyahelink_id', '').strip()
+            if bid:
+                if bid in seen_biyahe_ids:
+                    continue
+                seen_biyahe_ids.add(bid)
+
+            # Skip Batangas-Lipa scrape duplicate if we already loaded proper Batangas-Lipa GPX
+            if not is_proper and mode == 'jeepney' and 'lipa' in f.stem.lower() and 'batangas' in f.stem.lower():
+                continue
+
+            # Extract polyline points
+            poly: list[tuple[float, float]] = []
+            for pt in gpx.findall('.//g:trkpt', GPX_NS):
+                lat_s, lon_s = pt.attrib.get('lat'), pt.attrib.get('lon')
+                if lat_s and lon_s:
+                    poly.append((float(lat_s), float(lon_s)))
+            if len(poly) < 2:
+                for rp in gpx.findall('.//g:rtept', GPX_NS):
+                    lat_s, lon_s = rp.attrib.get('lat'), rp.attrib.get('lon')
+                    if lat_s and lon_s:
+                        poly.append((float(lat_s), float(lon_s)))
+                    for sub in rp.findall('.//gpxx:rpt', GPXX_NS):
+                        slat, slon = sub.attrib.get('lat'), sub.attrib.get('lon')
+                        if slat and slon:
+                            poly.append((float(slat), float(slon)))
+            if len(poly) < 2:
+                continue
+
+            raw_name = f.stem if is_proper else (meta_name or f.stem)
+            ref = desc_fields.get('ref', '')
+            norm_name = raw_name if is_proper else normalize_route_name(raw_name, ref, mode)
+            mode_counts[mode] = mode_counts.get(mode, 0) + 1
+            code = normalize_code(ref, prefix, mode, norm_name, mode_counts[mode])
+
+            route_id = f'route_{mode}_{bid}' if bid else f'route_{slugify(f.stem)}'
+            while route_id in geometries_out:
+                route_id = f'{route_id}_{len(routes_out)}'
+
+            # Simplify geometry: tighter tolerance for proper local jeepneys & short routes, 25m for long routes
+            tol_m = 12.0 if is_proper else (18.0 if len(poly) < 400 else 30.0)
+            simp = simplify_dp(poly, tol_m)
+            geometries_out[route_id] = simp
+
+            r_min_lat = min(p[0] for p in simp)
+            r_max_lat = max(p[0] for p in simp)
+            r_min_lng = min(p[1] for p in simp)
+            r_max_lng = max(p[1] for p in simp)
+            g_min_lat = min(g_min_lat, r_min_lat)
+            g_max_lat = max(g_max_lat, r_max_lat)
+            g_min_lng = min(g_min_lng, r_min_lng)
+            g_max_lng = max(g_max_lng, r_max_lng)
+
+            # Extract named waypoints
+            wpts: list[tuple[str, float, float]] = []
+            for w in gpx.findall('g:wpt', GPX_NS):
+                lat_s, lon_s = w.attrib.get('lat'), w.attrib.get('lon')
+                wname = (w.findtext('g:name', default='', namespaces=GPX_NS) or '').strip()
+                if lat_s and lon_s and wname:
+                    wpts.append((wname, float(lat_s), float(lon_s)))
+
+            if f.stem == 'Batangas City-Lipa City Route':
+                rtepts = gpx.findall('.//g:rtept', GPX_NS)
+                wpts = []
+                for idx, rp in enumerate(rtepts):
+                    lat_s, lon_s = rp.attrib.get('lat'), rp.attrib.get('lon')
+                    if lat_s and lon_s and idx < len(BATANGAS_RTE_LABELS):
+                        wpts.append((BATANGAS_RTE_LABELS[idx], float(lat_s), float(lon_s)))
+
+            origin_name, dest_name = infer_endpoints(norm_name, desc_fields, wpts)
+
+            if not wpts:
+                wpts = [
+                    (origin_name, simp[0][0], simp[0][1]),
+                    (dest_name, simp[-1][0], simp[-1][1]),
+                ]
+
+            # Order waypoints along polyline direction
+            indexed_wpts: list[tuple[int, str, float, float]] = []
+            for wname, wlat, wlng in wpts:
+                best_i = 0
+                best_d2 = float('inf')
+                for pi, (plat, plng) in enumerate(simp):
+                    d2 = (plat - wlat) ** 2 + (plng - wlng) ** 2
+                    if d2 < best_d2:
+                        best_d2 = d2
+                        best_i = pi
+                indexed_wpts.append((best_i, wname, wlat, wlng))
+            indexed_wpts.sort(key=lambda x: x[0])
+
+            cat_label = f'{mode.replace("_", " ").title()} Stop'
+            source_label = folder_name if is_proper else 'BiyaheLink / OSM'
+            for order_i, (_, sname, slat, slng) in enumerate(indexed_wpts, start=1):
+                register_place(sname, slat, slng, cat_label, source_label)
+                stops_out.append({
+                    'id': f'stop_{route_id}_{order_i}',
+                    'route_id': route_id,
+                    'stop_order': order_i,
+                    'stop_name': sname,
+                    'latitude': round(slat, 6),
+                    'longitude': round(slng, 6),
+                    'source': source_label,
+                    'last_verified': '2026-11-25',
+                    'is_sample': False,
+                })
+
+            origin_name = indexed_wpts[0][1]
+            dest_name = indexed_wpts[-1][1]
+            dist_note = desc_fields.get('distance_km', '')
+            routes_out.append({
+                'id': route_id,
+                'mode': mode,
+                'code': code,
+                'name': norm_name,
+                'origin': origin_name,
+                'destination': dest_name,
+                'min_lat': round(r_min_lat, 6),
+                'max_lat': round(r_max_lat, 6),
+                'min_lng': round(r_min_lng, 6),
+                'max_lng': round(r_max_lng, 6),
+                'notes': f'{dist_note} km ({source_label})'.strip() if dist_note else source_label,
+                'source': source_label,
+                'last_verified': '2026-11-25',
+                'is_sample': False,
+            })
+
+    # Re-enrich proper Lipa/Batangas routes with known local corridor stops within 120m
+    # (keeps Batangas-Lipa 21 intermediate stops intact for RouteDetailScreen & fallback)
+    local_places = [
+        p for p in places_by_norm.values()
+        if p['source'].startswith('proper_')
+    ]
+    stops_by_route: dict[str, set[str]] = {}
+    for st in stops_out:
+        stops_by_route.setdefault(st['route_id'], set()).add(st['stop_name'].lower())
+
+    for route in routes_out:
+        if not route['source'].startswith('proper_'):
+            continue
+        rid = route['id']
+        poly = geometries_out[rid]
+        existing = stops_by_route.get(rid, set())
+        extra: list[tuple[int, str, float, float]] = []
+        for lp in local_places:
+            if lp['name'].lower() in existing:
+                continue
+            plat, plng = lp['latitude'], lp['longitude']
+            best_km = float('inf')
+            best_i = 0
+            for pi, (glat, glng) in enumerate(poly):
+                dkm = math.hypot((glat - plat) * 111.0, (glng - plng) * 107.0)
+                if dkm < best_km:
+                    best_km = dkm
+                    best_i = pi
+            if best_km <= 0.12:
+                extra.append((best_i, lp['name'], plat, plng))
+                existing.add(lp['name'].lower())
+        if extra:
+            current = [s for s in stops_out if s['route_id'] == rid]
+            stops_out = [s for s in stops_out if s['route_id'] != rid]
+            merged: list[tuple[int, str, float, float]] = []
+            for s in current:
+                slat, slng = s['latitude'], s['longitude']
+                bi = min(
+                    range(len(poly)),
+                    key=lambda pi: (poly[pi][0] - slat) ** 2 + (poly[pi][1] - slng) ** 2,
+                )
+                merged.append((bi, s['stop_name'], slat, slng))
+            merged.extend(extra)
+            merged.sort(key=lambda x: x[0])
+            for oi, (_, sname, slat, slng) in enumerate(merged, start=1):
+                stops_out.append({
+                    'id': f'stop_{rid}_{oi}',
+                    'route_id': rid,
+                    'stop_order': oi,
+                    'stop_name': sname,
+                    'latitude': slat,
+                    'longitude': slng,
+                    'source': route['source'],
+                    'last_verified': '2026-11-25',
+                    'is_sample': False,
+                })
+
+    places_list = sorted(places_by_norm.values(), key=lambda p: p['name'].lower())
+
+    meta = {
+        'data_version': '0.3.0-ph-gpx',
+        'bounding_box': {
+            'min_lat': round(g_min_lat - 0.05, 4),
+            'max_lat': round(g_max_lat + 0.05, 4),
+            'min_lng': round(g_min_lng - 0.05, 4),
+            'max_lng': round(g_max_lng + 0.05, 4),
+        },
+        'source': 'GPX Route Import (proper_* & BiyaheLink scraped GPX)',
+        'last_verified': '2026-11-25',
+        'is_sample': True,
+    }
+
+    # Baseline fare rules & speeds for all 11 modes (sample baseline until official LGUs verified)
+    fare_rules = [
+        {'id': 'fare_jeepney', 'mode': 'jeepney', 'fare_type': 'distance_based', 'base_fare': 14.0, 'base_distance_km': 4.0, 'per_additional_km': 2.0, 'discount_pct': 20.0, 'effective_date': '2026-01-01', 'source': 'LTFRB Standard PUJ Sample Matrix', 'last_verified': '2026-11-25', 'is_sample': True},
+        {'id': 'fare_bus', 'mode': 'bus', 'fare_type': 'distance_based', 'base_fare': 15.0, 'base_distance_km': 5.0, 'per_additional_km': 2.65, 'discount_pct': 20.0, 'effective_date': '2026-01-01', 'source': 'LTFRB PUB Sample Matrix', 'last_verified': '2026-11-25', 'is_sample': True},
+        {'id': 'fare_tricycle', 'mode': 'tricycle', 'fare_type': 'distance_based', 'base_fare': 20.0, 'base_distance_km': 2.0, 'per_additional_km': 5.0, 'discount_pct': 20.0, 'effective_date': '2026-01-01', 'source': 'Local TODA Sample Matrix', 'last_verified': '2026-11-25', 'is_sample': True},
+        {'id': 'fare_share_taxi', 'mode': 'share_taxi', 'fare_type': 'distance_based', 'base_fare': 20.0, 'base_distance_km': 2.0, 'per_additional_km': 3.0, 'discount_pct': 20.0, 'effective_date': '2026-01-01', 'source': 'LTFRB UV Express Sample Matrix', 'last_verified': '2026-11-25', 'is_sample': True},
+        {'id': 'fare_van', 'mode': 'van', 'fare_type': 'distance_based', 'base_fare': 25.0, 'base_distance_km': 4.0, 'per_additional_km': 3.0, 'discount_pct': 20.0, 'effective_date': '2026-01-01', 'source': 'Commuter Van Sample Matrix', 'last_verified': '2026-11-25', 'is_sample': True},
+        {'id': 'fare_light_rail', 'mode': 'light_rail', 'fare_type': 'distance_based', 'base_fare': 15.0, 'base_distance_km': 2.0, 'per_additional_km': 1.2, 'discount_pct': 20.0, 'effective_date': '2026-01-01', 'source': 'DOTr LRT/MRT Sample Matrix', 'last_verified': '2026-11-25', 'is_sample': True},
+        {'id': 'fare_subway', 'mode': 'subway', 'fare_type': 'distance_based', 'base_fare': 15.0, 'base_distance_km': 2.0, 'per_additional_km': 1.2, 'discount_pct': 20.0, 'effective_date': '2026-01-01', 'source': 'DOTr Rail Sample Matrix', 'last_verified': '2026-11-25', 'is_sample': True},
+        {'id': 'fare_railway', 'mode': 'railway', 'fare_type': 'distance_based', 'base_fare': 15.0, 'base_distance_km': 5.0, 'per_additional_km': 1.5, 'discount_pct': 20.0, 'effective_date': '2026-01-01', 'source': 'PNR / NSCR Sample Matrix', 'last_verified': '2026-11-25', 'is_sample': True},
+        {'id': 'fare_train', 'mode': 'train', 'fare_type': 'distance_based', 'base_fare': 15.0, 'base_distance_km': 5.0, 'per_additional_km': 1.5, 'discount_pct': 20.0, 'effective_date': '2026-01-01', 'source': 'PNR Commuter Sample Matrix', 'last_verified': '2026-11-25', 'is_sample': True},
+        {'id': 'fare_ferry', 'mode': 'ferry', 'fare_type': 'distance_based', 'base_fare': 50.0, 'base_distance_km': 5.0, 'per_additional_km': 8.0, 'discount_pct': 20.0, 'effective_date': '2026-01-01', 'source': 'MARINA Ferry Sample Estimate', 'last_verified': '2026-11-25', 'is_sample': True},
+        {'id': 'fare_motorboat', 'mode': 'motorboat', 'fare_type': 'distance_based', 'base_fare': 35.0, 'base_distance_km': 3.0, 'per_additional_km': 7.0, 'discount_pct': 20.0, 'effective_date': '2026-01-01', 'source': 'Pumpboat / Motorboat Sample Estimate', 'last_verified': '2026-11-25', 'is_sample': True},
+    ]
+
+    travel_times = [
+        {'id': 'speed_jeepney', 'mode': 'jeepney', 'avg_speed_kmh': 20.0, 'notes': 'Sample urban/highway jeepney speed.', 'source': 'sample', 'last_verified': '2026-11-25', 'is_sample': True},
+        {'id': 'speed_bus', 'mode': 'bus', 'avg_speed_kmh': 28.0, 'notes': 'Sample city/provincial bus speed.', 'source': 'sample', 'last_verified': '2026-11-25', 'is_sample': True},
+        {'id': 'speed_tricycle', 'mode': 'tricycle', 'avg_speed_kmh': 15.0, 'notes': 'Sample tricycle neighborhood speed.', 'source': 'sample', 'last_verified': '2026-11-25', 'is_sample': True},
+        {'id': 'speed_share_taxi', 'mode': 'share_taxi', 'avg_speed_kmh': 26.0, 'notes': 'Sample UV Express / share taxi speed.', 'source': 'sample', 'last_verified': '2026-11-25', 'is_sample': True},
+        {'id': 'speed_van', 'mode': 'van', 'avg_speed_kmh': 32.0, 'notes': 'Sample commuter van speed.', 'source': 'sample', 'last_verified': '2026-11-25', 'is_sample': True},
+        {'id': 'speed_light_rail', 'mode': 'light_rail', 'avg_speed_kmh': 35.0, 'notes': 'Sample LRT/MRT speed.', 'source': 'sample', 'last_verified': '2026-11-25', 'is_sample': True},
+        {'id': 'speed_subway', 'mode': 'subway', 'avg_speed_kmh': 35.0, 'notes': 'Sample rapid transit speed.', 'source': 'sample', 'last_verified': '2026-11-25', 'is_sample': True},
+        {'id': 'speed_railway', 'mode': 'railway', 'avg_speed_kmh': 40.0, 'notes': 'Sample commuter rail speed.', 'source': 'sample', 'last_verified': '2026-11-25', 'is_sample': True},
+        {'id': 'speed_train', 'mode': 'train', 'avg_speed_kmh': 40.0, 'notes': 'Sample train speed.', 'source': 'sample', 'last_verified': '2026-11-25', 'is_sample': True},
+        {'id': 'speed_ferry', 'mode': 'ferry', 'avg_speed_kmh': 24.0, 'notes': 'Sample RORO / ferry speed.', 'source': 'sample', 'last_verified': '2026-11-25', 'is_sample': True},
+        {'id': 'speed_motorboat', 'mode': 'motorboat', 'avg_speed_kmh': 18.0, 'notes': 'Sample motorboat speed.', 'source': 'sample', 'last_verified': '2026-11-25', 'is_sample': True},
+    ]
+
+    def write_json(fname: str, data: Any, indent: int | None = 2) -> None:
+        raw = json.dumps(data, ensure_ascii=False, indent=indent)
+        (assets_dir / fname).write_text(raw, encoding='utf-8')
+
+    write_json('meta.json', meta)
+    write_json('places.json', places_list)
+    write_json('jeepney_routes.json', routes_out)
+    write_json('route_stops.json', stops_out)
+    write_json('fare_rules.json', fare_rules)
+    write_json('travel_time_rules.json', travel_times)
+    write_json('tricycle_zone_places.json', [])
+    write_json('fixed_fares.json', [])
+    write_json('route_geometries.json', geometries_out, indent=None)
+
+    geom_kb = (assets_dir / 'route_geometries.json').stat().st_size / 1024.0
+    print(f'Routes by mode: {json.dumps(mode_counts, indent=2)}')
+    print(f'TOTAL: {len(places_list)} places, {len(routes_out)} routes, {len(stops_out)} stops')
+    print(f'route_geometries.json size: {geom_kb:.1f} KB')
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>PNR Batangas Line</name>
+    <desc>type=railway, distance_km=4.72, osm_relation_id=11050229, biyahelink_id=656</desc>
+  </metadata>
+  <trk>
+    <name>PNR Batangas Line</name>
+    <type>railway</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>FB8C00</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="13.756845" lon="121.054306"/>
+      <trkpt lat="13.760115" lon="121.054576"/>
+      <trkpt lat="13.761588" lon="121.054743"/>
+      <trkpt lat="13.762100" lon="121.054800"/>
+      <trkpt lat="13.762334" lon="121.054827"/>
+      <trkpt lat="13.764791" lon="121.055093"/>
+      <trkpt lat="13.764970" lon="121.055112"/>
+      <trkpt lat="13.765099" lon="121.055130"/>
+      <trkpt lat="13.765226" lon="121.055162"/>
+      <trkpt lat="13.765282" lon="121.055179"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="13.765282" lon="121.055179"/>
+      <trkpt lat="13.765631" lon="121.055283"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="13.765631" lon="121.055283"/>
+      <trkpt lat="13.765828" lon="121.055342"/>
+      <trkpt lat="13.766586" lon="121.055636"/>
+      <trkpt lat="13.766956" lon="121.055846"/>
+      <trkpt lat="13.767422" lon="121.056151"/>
+      <trkpt lat="13.767795" lon="121.056473"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="13.767795" lon="121.056473"/>
+      <trkpt lat="13.768178" lon="121.056764"/>
+      <trkpt lat="13.768564" lon="121.057026"/>
+      <trkpt lat="13.768951" lon="121.057272"/>
+      <trkpt lat="13.769369" lon="121.057485"/>
+      <trkpt lat="13.769777" lon="121.057648"/>
+      <trkpt lat="13.770243" lon="121.057750"/>
+      <trkpt lat="13.770707" lon="121.057803"/>
+      <trkpt lat="13.771173" lon="121.057817"/>
+      <trkpt lat="13.776243" lon="121.057817"/>
+      <trkpt lat="13.776694" lon="121.057841"/>
+      <trkpt lat="13.777130" lon="121.057897"/>
+      <trkpt lat="13.777570" lon="121.057997"/>
+      <trkpt lat="13.778003" lon="121.058140"/>
+      <trkpt lat="13.782611" lon="121.059868"/>
+      <trkpt lat="13.783445" lon="121.060259"/>
+      <trkpt lat="13.784216" lon="121.060701"/>
+      <trkpt lat="13.784942" lon="121.061232"/>
+      <trkpt lat="13.785606" lon="121.061855"/>
+      <trkpt lat="13.786467" lon="121.062742"/>
+      <trkpt lat="13.786829" lon="121.063050"/>
+      <trkpt lat="13.787204" lon="121.063301"/>
+      <trkpt lat="13.787640" lon="121.063479"/>
+      <trkpt lat="13.788096" lon="121.063609"/>
+      <trkpt lat="13.792049" lon="121.064326"/>
+      <trkpt lat="13.792467" lon="121.064410"/>
+      <trkpt lat="13.792900" lon="121.064516"/>
+      <trkpt lat="13.793333" lon="121.064646"/>
+      <trkpt lat="13.793756" lon="121.064794"/>
+      <trkpt lat="13.795056" lon="121.065281"/>
+      <trkpt lat="13.795485" lon="121.065409"/>
+      <trkpt lat="13.795927" lon="121.065503"/>
+      <trkpt lat="13.796359" lon="121.065568"/>
+      <trkpt lat="13.796812" lon="121.065593"/>
+    </trkseg>
+  </trk>
+</gpx>

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Dapa - Socoro</name>
+    <desc>type=ferry, distance_km=23.1, osm_relation_id=15905364, biyahelink_id=1290</desc>
+  </metadata>
+  <trk>
+    <name>Dapa - Socoro</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="9.616478" lon="125.967164"/>
+      <trkpt lat="9.613823" lon="125.972764"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="9.613823" lon="125.972764"/>
+      <trkpt lat="9.640594" lon="126.002601"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="9.640594" lon="126.002601"/>
+      <trkpt lat="9.697369" lon="126.065885"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="9.697369" lon="126.065885"/>
+      <trkpt lat="9.701754" lon="126.071467"/>
+      <trkpt lat="9.707003" lon="126.078146"/>
+      <trkpt lat="9.730265" lon="126.079352"/>
+      <trkpt lat="9.738025" lon="126.074418"/>
+      <trkpt lat="9.754052" lon="126.049797"/>
+      <trkpt lat="9.754114" lon="126.049753"/>
+      <trkpt lat="9.754182" lon="126.049735"/>
+      <trkpt lat="9.754263" lon="126.049734"/>
+      <trkpt lat="9.754340" lon="126.049762"/>
+      <trkpt lat="9.754528" lon="126.049905"/>
+    </trkseg>
+  </trk>
+</gpx>

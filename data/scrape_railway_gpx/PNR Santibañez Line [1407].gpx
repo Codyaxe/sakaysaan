@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>PNR Santibañez Line</name>
+    <desc>type=railway, from=Pandacan, to=Santibañez, distance_km=2.41, osm_relation_id=18786949, biyahelink_id=1407</desc>
+  </metadata>
+  <wpt lat="14.590964" lon="121.009322"><name>Pandacan</name></wpt>
+  <wpt lat="14.588527" lon="120.993000"><name>Santibañez</name></wpt>
+  <trk>
+    <name>PNR Santibañez Line</name>
+    <type>railway</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>FB8C00</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="14.590964" lon="121.009322"/>
+      <trkpt lat="14.591507" lon="121.009636"/>
+      <trkpt lat="14.591874" lon="121.009799"/>
+      <trkpt lat="14.591900" lon="121.009811"/>
+      <trkpt lat="14.592277" lon="121.009755"/>
+      <trkpt lat="14.592773" lon="121.009637"/>
+      <trkpt lat="14.592914" lon="121.009493"/>
+      <trkpt lat="14.593321" lon="121.008895"/>
+      <trkpt lat="14.593704" lon="121.008214"/>
+      <trkpt lat="14.594359" lon="121.007232"/>
+      <trkpt lat="14.594660" lon="121.006773"/>
+      <trkpt lat="14.594775" lon="121.006555"/>
+      <trkpt lat="14.594980" lon="121.006111"/>
+      <trkpt lat="14.595693" lon="121.004414"/>
+      <trkpt lat="14.595715" lon="121.004339"/>
+      <trkpt lat="14.595762" lon="121.004177"/>
+      <trkpt lat="14.595764" lon="121.004001"/>
+      <trkpt lat="14.595728" lon="121.003764"/>
+      <trkpt lat="14.595698" lon="121.003647"/>
+      <trkpt lat="14.595647" lon="121.003446"/>
+      <trkpt lat="14.595566" lon="121.003243"/>
+      <trkpt lat="14.595554" lon="121.003217"/>
+      <trkpt lat="14.595463" lon="121.003030"/>
+      <trkpt lat="14.595370" lon="121.002805"/>
+      <trkpt lat="14.595210" lon="121.002571"/>
+      <trkpt lat="14.594924" lon="121.002388"/>
+      <trkpt lat="14.594214" lon="121.001873"/>
+      <trkpt lat="14.593509" lon="121.001300"/>
+      <trkpt lat="14.593436" lon="121.001004"/>
+      <trkpt lat="14.593393" lon="121.000446"/>
+      <trkpt lat="14.593388" lon="120.999673"/>
+      <trkpt lat="14.593315" lon="120.999433"/>
+      <trkpt lat="14.593186" lon="120.999221"/>
+      <trkpt lat="14.593059" lon="120.999066"/>
+      <trkpt lat="14.592268" lon="120.998090"/>
+      <trkpt lat="14.591437" lon="120.996398"/>
+      <trkpt lat="14.591336" lon="120.996171"/>
+      <trkpt lat="14.591226" lon="120.995939"/>
+      <trkpt lat="14.591012" lon="120.995441"/>
+      <trkpt lat="14.590637" lon="120.994803"/>
+      <trkpt lat="14.590328" lon="120.994495"/>
+      <trkpt lat="14.589440" lon="120.993796"/>
+      <trkpt lat="14.588872" lon="120.993226"/>
+      <trkpt lat="14.588706" lon="120.993147"/>
+      <trkpt lat="14.588527" lon="120.993000"/>
+    </trkseg>
+  </trk>
+</gpx>

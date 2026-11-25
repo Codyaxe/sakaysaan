@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Bogo-Cawayan RORO</name>
+    <desc>type=ferry, distance_km=119.17, osm_relation_id=15912407, biyahelink_id=1301</desc>
+  </metadata>
+  <trk>
+    <name>Bogo-Cawayan RORO</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="11.074245" lon="124.002641"/>
+      <trkpt lat="11.074838" lon="124.003461"/>
+      <trkpt lat="11.075500" lon="124.008223"/>
+      <trkpt lat="11.081783" lon="124.016936"/>
+      <trkpt lat="11.081375" lon="124.022462"/>
+      <trkpt lat="11.117885" lon="124.100053"/>
+      <trkpt lat="11.120871" lon="124.100577"/>
+      <trkpt lat="11.234696" lon="124.116649"/>
+      <trkpt lat="11.256551" lon="124.120806"/>
+      <trkpt lat="11.495062" lon="124.158749"/>
+      <trkpt lat="11.499188" lon="124.158153"/>
+      <trkpt lat="11.503223" lon="124.156881"/>
+      <trkpt lat="11.506483" lon="124.154912"/>
+      <trkpt lat="11.509320" lon="124.152381"/>
+      <trkpt lat="11.917701" lon="123.752498"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="11.917701" lon="123.752498"/>
+      <trkpt lat="11.919806" lon="123.753155"/>
+    </trkseg>
+  </trk>
+</gpx>

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Surigao - Siargao Island/Dapa</name>
+    <desc>type=ferry, ref=SUGD, distance_km=62.66, osm_relation_id=8203297, biyahelink_id=227</desc>
+  </metadata>
+  <trk>
+    <name>Surigao - Siargao Island/Dapa</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="9.754528" lon="126.049905"/>
+      <trkpt lat="9.753893" lon="126.043482"/>
+      <trkpt lat="9.753428" lon="126.041078"/>
+      <trkpt lat="9.752793" lon="126.039469"/>
+      <trkpt lat="9.752201" lon="126.038654"/>
+      <trkpt lat="9.751300" lon="126.038030"/>
+      <trkpt lat="9.747880" lon="126.036401"/>
+      <trkpt lat="9.745399" lon="126.034243"/>
+      <trkpt lat="9.744369" lon="126.033432"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="9.744369" lon="126.033432"/>
+      <trkpt lat="9.743158" lon="126.032322"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="9.743158" lon="126.032322"/>
+      <trkpt lat="9.742769" lon="126.030672"/>
+      <trkpt lat="9.742663" lon="126.029513"/>
+      <trkpt lat="9.742727" lon="126.028569"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="9.742727" lon="126.028569"/>
+      <trkpt lat="9.752814" lon="125.986168"/>
+      <trkpt lat="9.769119" lon="125.947780"/>
+      <trkpt lat="9.773348" lon="125.932502"/>
+      <trkpt lat="9.819275" lon="125.725221"/>
+      <trkpt lat="9.819782" lon="125.719385"/>
+      <trkpt lat="9.819444" lon="125.713216"/>
+      <trkpt lat="9.816656" lon="125.690185"/>
+      <trkpt lat="9.812931" lon="125.666170"/>
+      <trkpt lat="9.806643" lon="125.635760"/>
+      <trkpt lat="9.798192" lon="125.619044"/>
+      <trkpt lat="9.788187" lon="125.599405"/>
+      <trkpt lat="9.787088" lon="125.585950"/>
+      <trkpt lat="9.791872" lon="125.563774"/>
+      <trkpt lat="9.792955" lon="125.553001"/>
+      <trkpt lat="9.792651" lon="125.547679"/>
+      <trkpt lat="9.791805" lon="125.539595"/>
+      <trkpt lat="9.790365" lon="125.532193"/>
+      <trkpt lat="9.788984" lon="125.524704"/>
+      <trkpt lat="9.788436" lon="125.522828"/>
+      <trkpt lat="9.784136" lon="125.507762"/>
+      <trkpt lat="9.783464" lon="125.505331"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="9.783464" lon="125.505331"/>
+      <trkpt lat="9.783094" lon="125.504201"/>
+      <trkpt lat="9.782872" lon="125.503445"/>
+      <trkpt lat="9.782603" lon="125.502669"/>
+      <trkpt lat="9.782332" lon="125.501477"/>
+    </trkseg>
+  </trk>
+</gpx>

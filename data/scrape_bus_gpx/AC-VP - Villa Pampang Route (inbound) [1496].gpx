@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Villa Pampang Route (inbound)</name>
+    <desc>type=bus, ref=AC-VP, from=SM City Telabastagan, to=Villa Pampang, distance_km=2.68, osm_relation_id=20604613, biyahelink_id=1496</desc>
+  </metadata>
+  <wpt lat="15.122695" lon="120.599686"><name>SM City Telabastagan</name></wpt>
+  <wpt lat="15.136782" lon="120.586919"><name>Villa Pampang</name></wpt>
+  <trk>
+    <name>Villa Pampang Route (inbound)</name>
+    <type>bus</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>E53935</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="15.122695" lon="120.599686"/>
+      <trkpt lat="15.122769" lon="120.599628"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="15.122769" lon="120.599628"/>
+      <trkpt lat="15.122920" lon="120.599513"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="15.122920" lon="120.599513"/>
+      <trkpt lat="15.122978" lon="120.599467"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="15.122978" lon="120.599467"/>
+      <trkpt lat="15.123186" lon="120.599315"/>
+      <trkpt lat="15.123433" lon="120.599136"/>
+      <trkpt lat="15.123686" lon="120.598976"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="15.123686" lon="120.598976"/>
+      <trkpt lat="15.123843" lon="120.598887"/>
+      <trkpt lat="15.123950" lon="120.598820"/>
+      <trkpt lat="15.124173" lon="120.598694"/>
+      <trkpt lat="15.124345" lon="120.598603"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="15.124345" lon="120.598603"/>
+      <trkpt lat="15.124935" lon="120.598299"/>
+      <trkpt lat="15.125070" lon="120.598245"/>
+      <trkpt lat="15.125247" lon="120.598177"/>
+      <trkpt lat="15.125382" lon="120.598138"/>
+      <trkpt lat="15.125529" lon="120.598102"/>
+      <trkpt lat="15.125654" lon="120.598077"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="15.125654" lon="120.598077"/>
+      <trkpt lat="15.125678" lon="120.598081"/>
+      <trkpt lat="15.125724" lon="120.598079"/>
+      <trkpt lat="15.125769" lon="120.598063"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="15.125769" lon="120.598063"/>
+      <trkpt lat="15.125795" lon="120.598046"/>
+      <trkpt lat="15.125818" lon="120.598025"/>
+      <trkpt lat="15.125846" lon="120.597983"/>
+      <trkpt lat="15.125859" lon="120.597947"/>
+      <trkpt lat="15.125864" lon="120.597906"/>
+      <trkpt lat="15.125860" lon="120.597868"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="15.125860" lon="120.597868"/>
+      <trkpt lat="15.125850" lon="120.597834"/>
+      <trkpt lat="15.125832" lon="120.597802"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="15.125832" lon="120.597802"/>
+      <trkpt lat="15.125862" lon="120.597749"/>
+      <trkpt lat="15.125879" lon="120.597717"/>
+      <trkpt lat="15.125892" lon="120.597691"/>
+      <trkpt lat="15.125929" lon="120.597642"/>
+      <trkpt lat="15.125957" lon="120.597607"/>
+      <trkpt lat="15.126018" lon="120.597555"/>
+      <trkpt lat="15.126093" lon="120.597499"/>
+      <trkpt lat="15.126162" lon="120.597425"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="15.133552" lon="120.591839"/>
+      <trkpt lat="15.133511" lon="120.591880"/>
+      <trkpt lat="15.133309" lon="120.592081"/>
+      <trkpt lat="15.133237" lon="120.592152"/>
+      <trkpt lat="15.132883" lon="120.592493"/>
+      <trkpt lat="15.132827" lon="120.592551"/>
+      <trkpt lat="15.132203" lon="120.593159"/>
+      <trkpt lat="15.132170" lon="120.593191"/>
+      <trkpt lat="15.132070" lon="120.593290"/>
+      <trkpt lat="15.132013" lon="120.593344"/>
+      <trkpt lat="15.131455" lon="120.593872"/>
+      <trkpt lat="15.131204" lon="120.594116"/>
+      <trkpt lat="15.131101" lon="120.594217"/>
+      <trkpt lat="15.130985" lon="120.594329"/>
+      <trkpt lat="15.130693" lon="120.594605"/>
+      <trkpt lat="15.130539" lon="120.594741"/>
+      <trkpt lat="15.130414" lon="120.594851"/>
+      <trkpt lat="15.130157" lon="120.595042"/>
+      <trkpt lat="15.130016" lon="120.595133"/>
+      <trkpt lat="15.129882" lon="120.595217"/>
+      <trkpt lat="15.129638" lon="120.595358"/>
+      <trkpt lat="15.129353" lon="120.595540"/>
+      <trkpt lat="15.129080" lon="120.595704"/>
+      <trkpt lat="15.128695" lon="120.595928"/>
+      <trkpt lat="15.128606" lon="120.595977"/>
+      <trkpt lat="15.128535" lon="120.596023"/>
+      <trkpt lat="15.128181" lon="120.596219"/>
+      <trkpt lat="15.127901" lon="120.596390"/>
+      <trkpt lat="15.127750" lon="120.596479"/>
+      <trkpt lat="15.127498" lon="120.596638"/>
+      <trkpt lat="15.127246" lon="120.596780"/>
+      <trkpt lat="15.126963" lon="120.596954"/>
+      <trkpt lat="15.126863" lon="120.597018"/>
+      <trkpt lat="15.126753" lon="120.597080"/>
+      <trkpt lat="15.126603" lon="120.597170"/>
+      <trkpt lat="15.126162" lon="120.597425"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="15.133552" lon="120.591839"/>
+      <trkpt lat="15.133603" lon="120.591879"/>
+      <trkpt lat="15.133898" lon="120.592123"/>
+      <trkpt lat="15.134127" lon="120.592282"/>
+      <trkpt lat="15.134242" lon="120.592359"/>
+      <trkpt lat="15.134503" lon="120.592533"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="15.134503" lon="120.592533"/>
+      <trkpt lat="15.134675" lon="120.592638"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="15.134675" lon="120.592638"/>
+      <trkpt lat="15.134989" lon="120.592866"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="15.134989" lon="120.592866"/>
+      <trkpt lat="15.135078" lon="120.592740"/>
+      <trkpt lat="15.135282" lon="120.592450"/>
+      <trkpt lat="15.135308" lon="120.592412"/>
+      <trkpt lat="15.135349" lon="120.592354"/>
+      <trkpt lat="15.135951" lon="120.591496"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="15.135951" lon="120.591496"/>
+      <trkpt lat="15.135984" lon="120.591448"/>
+      <trkpt lat="15.136480" lon="120.590768"/>
+      <trkpt lat="15.136604" lon="120.590608"/>
+      <trkpt lat="15.136630" lon="120.590579"/>
+      <trkpt lat="15.136707" lon="120.590465"/>
+      <trkpt lat="15.136844" lon="120.590270"/>
+      <trkpt lat="15.137019" lon="120.590038"/>
+      <trkpt lat="15.137103" lon="120.589918"/>
+      <trkpt lat="15.137284" lon="120.589660"/>
+      <trkpt lat="15.137484" lon="120.589395"/>
+      <trkpt lat="15.137638" lon="120.589170"/>
+      <trkpt lat="15.137755" lon="120.589015"/>
+      <trkpt lat="15.137852" lon="120.588878"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="15.137852" lon="120.588878"/>
+      <trkpt lat="15.137883" lon="120.588823"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="15.137883" lon="120.588823"/>
+      <trkpt lat="15.138247" lon="120.588307"/>
+      <trkpt lat="15.138304" lon="120.588237"/>
+      <trkpt lat="15.138387" lon="120.588128"/>
+      <trkpt lat="15.138450" lon="120.588044"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="15.138450" lon="120.588044"/>
+      <trkpt lat="15.138656" lon="120.587761"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="15.138656" lon="120.587761"/>
+      <trkpt lat="15.138676" lon="120.587695"/>
+      <trkpt lat="15.138697" lon="120.587639"/>
+      <trkpt lat="15.138718" lon="120.587597"/>
+      <trkpt lat="15.138747" lon="120.587549"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="15.138747" lon="120.587549"/>
+      <trkpt lat="15.138697" lon="120.587516"/>
+      <trkpt lat="15.138586" lon="120.587448"/>
+      <trkpt lat="15.137987" lon="120.587075"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="15.137987" lon="120.587075"/>
+      <trkpt lat="15.137411" lon="120.586740"/>
+      <trkpt lat="15.137269" lon="120.586657"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="15.137269" lon="120.586657"/>
+      <trkpt lat="15.137099" lon="120.586562"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="15.137099" lon="120.586562"/>
+      <trkpt lat="15.136986" lon="120.586498"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="15.136986" lon="120.586498"/>
+      <trkpt lat="15.136782" lon="120.586919"/>
+    </trkseg>
+  </trk>
+</gpx>

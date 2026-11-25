@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Cebu - Getafe</name>
+    <desc>type=ferry, distance_km=39.89, osm_relation_id=15896762, biyahelink_id=1281</desc>
+  </metadata>
+  <trk>
+    <name>Cebu - Getafe</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="10.292540" lon="123.908901"/>
+      <trkpt lat="10.292633" lon="123.909202"/>
+      <trkpt lat="10.292609" lon="123.909798"/>
+      <trkpt lat="10.292319" lon="123.910112"/>
+      <trkpt lat="10.291875" lon="123.910193"/>
+      <trkpt lat="10.289762" lon="123.908351"/>
+      <trkpt lat="10.285482" lon="123.898062"/>
+      <trkpt lat="10.275230" lon="123.890630"/>
+      <trkpt lat="10.265045" lon="123.888246"/>
+      <trkpt lat="10.246156" lon="123.890687"/>
+      <trkpt lat="10.230777" lon="123.892642"/>
+      <trkpt lat="10.222121" lon="123.900548"/>
+      <trkpt lat="10.176487" lon="123.973665"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="10.176487" lon="123.973665"/>
+      <trkpt lat="10.173689" lon="123.984309"/>
+      <trkpt lat="10.178923" lon="124.037242"/>
+      <trkpt lat="10.176184" lon="124.054007"/>
+      <trkpt lat="10.158656" lon="124.095030"/>
+      <trkpt lat="10.156031" lon="124.110795"/>
+      <trkpt lat="10.158485" lon="124.151343"/>
+      <trkpt lat="10.157984" lon="124.154567"/>
+      <trkpt lat="10.156770" lon="124.159022"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="10.156770" lon="124.159022"/>
+      <trkpt lat="10.155456" lon="124.158840"/>
+    </trkseg>
+  </trk>
+</gpx>

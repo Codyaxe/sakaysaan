@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Calbayog - Sogod</name>
+    <desc>type=ferry, distance_km=53.31, osm_relation_id=15916288, biyahelink_id=1302</desc>
+  </metadata>
+  <trk>
+    <name>Calbayog - Sogod</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="12.049492" lon="124.157903"/>
+      <trkpt lat="12.056209" lon="124.151901"/>
+      <trkpt lat="12.058295" lon="124.147181"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="12.058295" lon="124.147181"/>
+      <trkpt lat="12.050629" lon="124.142186"/>
+      <trkpt lat="12.042868" lon="124.141218"/>
+      <trkpt lat="12.029530" lon="124.167640"/>
+      <trkpt lat="12.029208" lon="124.189554"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="12.029208" lon="124.189554"/>
+      <trkpt lat="12.030291" lon="124.211017"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="12.030291" lon="124.211017"/>
+      <trkpt lat="12.030804" lon="124.221172"/>
+      <trkpt lat="12.031986" lon="124.244585"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="12.031986" lon="124.244585"/>
+      <trkpt lat="12.047728" lon="124.556408"/>
+      <trkpt lat="12.058124" lon="124.592999"/>
+      <trkpt lat="12.058199" lon="124.593107"/>
+      <trkpt lat="12.058323" lon="124.593144"/>
+      <trkpt lat="12.059511" lon="124.593055"/>
+    </trkseg>
+  </trk>
+</gpx>

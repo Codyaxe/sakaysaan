@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>PNR Rongos Line</name>
+    <desc>type=railway, from=Rongos, to=Rongos Wharf, distance_km=1.76, osm_relation_id=18786953, biyahelink_id=1408</desc>
+  </metadata>
+  <wpt lat="13.663862" lon="123.057048"><name>Rongos</name></wpt>
+  <wpt lat="13.663066" lon="123.070839"><name>Rongos Wharf</name></wpt>
+  <trk>
+    <name>PNR Rongos Line</name>
+    <type>railway</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>FB8C00</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="13.663862" lon="123.057048"/>
+      <trkpt lat="13.663105" lon="123.057426"/>
+      <trkpt lat="13.662645" lon="123.057732"/>
+      <trkpt lat="13.662279" lon="123.058069"/>
+      <trkpt lat="13.661882" lon="123.058504"/>
+      <trkpt lat="13.661494" lon="123.059094"/>
+      <trkpt lat="13.661310" lon="123.059481"/>
+      <trkpt lat="13.661101" lon="123.060012"/>
+      <trkpt lat="13.660980" lon="123.060556"/>
+      <trkpt lat="13.660908" lon="123.061147"/>
+      <trkpt lat="13.660340" lon="123.066635"/>
+      <trkpt lat="13.660331" lon="123.067158"/>
+      <trkpt lat="13.660402" lon="123.067703"/>
+      <trkpt lat="13.660585" lon="123.068227"/>
+      <trkpt lat="13.660843" lon="123.068785"/>
+      <trkpt lat="13.661248" lon="123.069351"/>
+      <trkpt lat="13.661707" lon="123.069782"/>
+      <trkpt lat="13.663066" lon="123.070839"/>
+    </trkseg>
+  </trk>
+</gpx>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Liminangcong – El Nido</name>
+    <desc>type=ferry, from=El Nido, to=Liminangcong, distance_km=23.92, osm_relation_id=15948789, biyahelink_id=1312</desc>
+  </metadata>
+  <wpt lat="11.008788" lon="119.307127"><name>El Nido</name></wpt>
+  <wpt lat="11.181687" lon="119.386887"><name>Liminangcong</name></wpt>
+  <trk>
+    <name>Liminangcong – El Nido</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="11.008788" lon="119.307127"/>
+      <trkpt lat="11.009111" lon="119.306828"/>
+      <trkpt lat="11.009395" lon="119.306671"/>
+      <trkpt lat="11.009695" lon="119.306707"/>
+      <trkpt lat="11.019207" lon="119.309501"/>
+      <trkpt lat="11.105336" lon="119.321096"/>
+      <trkpt lat="11.132512" lon="119.329167"/>
+      <trkpt lat="11.186556" lon="119.374567"/>
+      <trkpt lat="11.190321" lon="119.380924"/>
+      <trkpt lat="11.190286" lon="119.381604"/>
+      <trkpt lat="11.186339" lon="119.386590"/>
+      <trkpt lat="11.182643" lon="119.386867"/>
+      <trkpt lat="11.181687" lon="119.386887"/>
+    </trkseg>
+  </trk>
+</gpx>

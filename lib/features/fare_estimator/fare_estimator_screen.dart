@@ -5,8 +5,10 @@ import '../../core/constants/app_strings.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/sample_data_banner.dart';
+import '../../core/widgets/vehicle_logo.dart';
 import '../../domain/models/data_models.dart';
 import '../../domain/services/fare_calculator.dart';
+import '../explore/explore_providers.dart';
 import 'fare_estimator_providers.dart';
 
 class FareEstimatorScreen extends ConsumerWidget {
@@ -17,6 +19,9 @@ class FareEstimatorScreen extends ConsumerWidget {
     final placesAsync = ref.watch(placesProvider);
     final selection = ref.watch(fareEstimatorSelectionProvider);
     final estimateAsync = ref.watch(fareEstimateProvider);
+    final visibleBounds = ref.watch(
+      exploreUiProvider.select((s) => s.visibleMapBounds),
+    );
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark ? AppColors.darkSurface : AppColors.surface;
     final inputBg = isDark ? AppColors.darkBackground : AppColors.background;
@@ -64,12 +69,16 @@ class FareEstimatorScreen extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        _PlaceDropdownField(
+                        _PlacePickerField(
                           label: 'Origin place',
                           icon: Icons.trip_origin,
                           iconColor: AppColors.accent,
                           value: selection.originId,
                           places: places,
+                          viewportBounds: visibleBounds ??
+                              (places.length > 60
+                                  ? defaultExploreViewportBounds
+                                  : null),
                           backgroundColor: inputBg,
                           borderColor: strokeColor,
                           textColor: textColor,
@@ -103,12 +112,16 @@ class FareEstimatorScreen extends ConsumerWidget {
                             ),
                           ),
                         ),
-                        _PlaceDropdownField(
+                        _PlacePickerField(
                           label: 'Destination place',
                           icon: Icons.flag_outlined,
                           iconColor: AppColors.primary,
                           value: selection.destinationId,
                           places: places,
+                          viewportBounds: visibleBounds ??
+                              (places.length > 60
+                                  ? defaultExploreViewportBounds
+                                  : null),
                           backgroundColor: inputBg,
                           borderColor: strokeColor,
                           textColor: textColor,
@@ -128,35 +141,20 @@ class FareEstimatorScreen extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        Row(
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
                           children: [
-                            Expanded(
-                              child: _EstimatorPillOption(
-                                label: 'Jeepney',
-                                icon: Icons.directions_bus_outlined,
-                                selected:
-                                    selection.mode == TransportMode.jeepney,
+                            for (final mode in TransportMode.values)
+                              _VehicleModePill(
+                                mode: mode,
+                                selected: selection.mode == mode,
                                 onTap: () => ref
                                     .read(
                                       fareEstimatorSelectionProvider.notifier,
                                     )
-                                    .setMode(TransportMode.jeepney),
+                                    .setMode(mode),
                               ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: _EstimatorPillOption(
-                                label: 'Tricycle',
-                                icon: Icons.electric_rickshaw,
-                                selected:
-                                    selection.mode == TransportMode.tricycle,
-                                onTap: () => ref
-                                    .read(
-                                      fareEstimatorSelectionProvider.notifier,
-                                    )
-                                    .setMode(TransportMode.tricycle),
-                              ),
-                            ),
                           ],
                         ),
                         const SizedBox(height: 16),
@@ -257,13 +255,14 @@ class FareEstimatorScreen extends ConsumerWidget {
   }
 }
 
-class _PlaceDropdownField extends StatelessWidget {
-  const _PlaceDropdownField({
+class _PlacePickerField extends StatelessWidget {
+  const _PlacePickerField({
     required this.label,
     required this.icon,
     required this.iconColor,
     required this.value,
     required this.places,
+    required this.viewportBounds,
     required this.backgroundColor,
     required this.borderColor,
     required this.textColor,
@@ -276,6 +275,7 @@ class _PlaceDropdownField extends StatelessWidget {
   final Color iconColor;
   final String? value;
   final List<Place> places;
+  final BoundingBox? viewportBounds;
   final Color backgroundColor;
   final Color borderColor;
   final Color textColor;
@@ -284,46 +284,250 @@ class _PlaceDropdownField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borderColor),
-      ),
-      child: DropdownButtonFormField<String>(
-        initialValue: value,
-        isExpanded: true,
-        style: TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
-          color: textColor,
-        ),
-        decoration: InputDecoration(
-          labelText: label,
-          labelStyle: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: dimmerColor,
+    final selectedPlace = value == null
+        ? null
+        : places.where((p) => p.id == value).firstOrNull;
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: () async {
+        final chosenId = await showModalBottomSheet<String>(
+          context: context,
+          isScrollControlled: true,
+          builder: (_) => _PlacePickerSheet(
+            title: label,
+            places: places,
+            viewportBounds: viewportBounds,
+            selectedId: value,
           ),
-          prefixIcon: Icon(icon, color: iconColor, size: 20),
-          border: InputBorder.none,
-          enabledBorder: InputBorder.none,
-          focusedBorder: InputBorder.none,
-          filled: false,
+        );
+        if (chosenId != null) {
+          onChanged(chosenId);
+        }
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: borderColor),
         ),
-        items: places
-            .map(
-              (p) => DropdownMenuItem(
-                value: p.id,
-                child: Text(
-                  p.name,
-                  overflow: TextOverflow.ellipsis,
+        child: Row(
+          children: [
+            Icon(icon, color: iconColor, size: 20),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: dimmerColor,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    selectedPlace?.name ?? 'Select $label',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: selectedPlace != null ? textColor : dimmerColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.search_rounded, color: dimmerColor, size: 20),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PlacePickerSheet extends StatefulWidget {
+  const _PlacePickerSheet({
+    required this.title,
+    required this.places,
+    required this.viewportBounds,
+    required this.selectedId,
+  });
+
+  final String title;
+  final List<Place> places;
+  final BoundingBox? viewportBounds;
+  final String? selectedId;
+
+  @override
+  State<_PlacePickerSheet> createState() => _PlacePickerSheetState();
+}
+
+class _PlacePickerSheetState extends State<_PlacePickerSheet> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final q = _query.trim().toLowerCase();
+    final bounds = widget.viewportBounds;
+    final inView = <Place>[];
+    final others = <Place>[];
+    for (final p in widget.places) {
+      if (q.isNotEmpty &&
+          !p.name.toLowerCase().contains(q) &&
+          !(p.category?.toLowerCase().contains(q) ?? false)) {
+        continue;
+      }
+      final isInside =
+          bounds != null &&
+          p.hasCoordinates &&
+          bounds.contains(p.latitude!, p.longitude!);
+      if (isInside || bounds == null) {
+        inView.add(p);
+      } else {
+        others.add(p);
+      }
+    }
+    final ordered = [...inView, ...others].take(60).toList(growable: false);
+
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.75,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    widget.title,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    autofocus: true,
+                    onChanged: (v) => setState(() => _query = v),
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.search, size: 20),
+                      hintText: 'Search landmark or municipality',
+                      isDense: true,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(14)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Flexible(
+              child: ordered.isEmpty
+                  ? const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(child: Text('No matching places found.')),
+                    )
+                  : ListView.builder(
+                      itemCount: ordered.length,
+                      itemBuilder: (ctx, i) {
+                        final p = ordered[i];
+                        final isInside =
+                            bounds != null &&
+                            p.hasCoordinates &&
+                            bounds.contains(p.latitude!, p.longitude!);
+                        return ListTile(
+                          leading: Icon(
+                            isInside
+                                ? Icons.my_location_outlined
+                                : Icons.place_outlined,
+                            color: isInside ? AppColors.primary : null,
+                          ),
+                          title: Text(p.name),
+                          subtitle: p.category != null
+                              ? Text(p.category!)
+                              : null,
+                          trailing: p.id == widget.selectedId
+                              ? const Icon(
+                                  Icons.check,
+                                  color: AppColors.primary,
+                                )
+                              : null,
+                          onTap: () => Navigator.pop(ctx, p.id),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _VehicleModePill extends StatelessWidget {
+  const _VehicleModePill({
+    required this.mode,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final TransportMode mode;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final style = styleForTransportMode(mode);
+    final bg = selected
+        ? style.color
+        : (isDark ? AppColors.darkBackground : AppColors.background);
+    final fg = selected
+        ? Colors.white
+        : (isDark ? AppColors.darkTextPrimary : AppColors.textPrimary);
+
+    return Material(
+      color: bg,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: selected
+                  ? style.color
+                  : (isDark ? AppColors.darkStroke : AppColors.stroke),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              VehicleTypeLogo(mode: mode, size: 22, showTag: false),
+              const SizedBox(width: 6),
+              Text(
+                mode.label,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: fg,
                 ),
               ),
-            )
-            .toList(),
-        onChanged: onChanged,
+            ],
+          ),
+        ),
       ),
     );
   }

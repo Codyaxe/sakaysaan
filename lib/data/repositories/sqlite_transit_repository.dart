@@ -3,7 +3,8 @@ import 'package:sqflite/sqflite.dart';
 import '../../domain/models/data_models.dart';
 import '../../domain/repositories/transit_repository.dart';
 
-class SqliteTransitRepository implements TransitRepository {
+class SqliteTransitRepository
+    implements TransitRepository, RouteQueryableRepository {
   const SqliteTransitRepository(this._db);
 
   final Database _db;
@@ -75,6 +76,96 @@ class SqliteTransitRepository implements TransitRepository {
     );
     if (rows.isEmpty) return null;
     return _mapJeepneyRoute(rows.first);
+  }
+
+  /// Queries routes directly in SQLite by optional [mode], text [query],
+  /// intersecting map [bounds], and [limit].
+  @override
+  Future<List<JeepneyRoute>> queryRoutes({
+    TransportMode? mode,
+    String? query,
+    BoundingBox? bounds,
+    int? limit,
+  }) async {
+    final whereClauses = <String>[];
+    final whereArgs = <Object?>[];
+
+    if (mode != null) {
+      whereClauses.add('mode = ?');
+      whereArgs.add(mode.value);
+    }
+
+    final trimmed = query?.trim();
+    if (trimmed != null && trimmed.isNotEmpty) {
+      final like = '%$trimmed%';
+      whereClauses.add(
+        '(LOWER(code) LIKE LOWER(?) OR LOWER(name) LIKE LOWER(?) '
+        'OR LOWER(origin) LIKE LOWER(?) OR LOWER(destination) LIKE LOWER(?))',
+      );
+      whereArgs.addAll([like, like, like, like]);
+    }
+
+    if (bounds != null) {
+      whereClauses.add(
+        '(max_lat IS NOT NULL AND min_lat IS NOT NULL AND '
+        'max_lng IS NOT NULL AND min_lng IS NOT NULL AND '
+        'max_lat >= ? AND min_lat <= ? AND max_lng >= ? AND min_lng <= ?)',
+      );
+      whereArgs.addAll([
+        bounds.minLat,
+        bounds.maxLat,
+        bounds.minLng,
+        bounds.maxLng,
+      ]);
+    }
+
+    final rows = await _db.query(
+      'jeepney_routes',
+      where: whereClauses.isEmpty ? null : whereClauses.join(' AND '),
+      whereArgs: whereArgs.isEmpty ? null : whereArgs,
+      orderBy: 'code ASC, name ASC',
+      limit: limit,
+    );
+    return rows.map(_mapJeepneyRoute).toList();
+  }
+
+  /// Counts routes grouped by [TransportMode] using SQL aggregation.
+  @override
+  Future<Map<TransportMode, int>> countRoutesByMode({
+    BoundingBox? bounds,
+  }) async {
+    final counts = <TransportMode, int>{
+      for (final mode in TransportMode.values) mode: 0,
+    };
+    final whereClauses = <String>[];
+    final whereArgs = <Object?>[];
+    if (bounds != null) {
+      whereClauses.add(
+        'max_lat IS NOT NULL AND min_lat IS NOT NULL AND '
+        'max_lng IS NOT NULL AND min_lng IS NOT NULL AND '
+        'max_lat >= ? AND min_lat <= ? AND max_lng >= ? AND min_lng <= ?',
+      );
+      whereArgs.addAll([
+        bounds.minLat,
+        bounds.maxLat,
+        bounds.minLng,
+        bounds.maxLng,
+      ]);
+    }
+    final whereSql = whereClauses.isEmpty
+        ? ''
+        : ' WHERE ${whereClauses.join(' AND ')}';
+    final rows = await _db.rawQuery(
+      'SELECT mode, COUNT(*) AS cnt FROM jeepney_routes$whereSql GROUP BY mode',
+      whereArgs,
+    );
+    for (final row in rows) {
+      final mode = TransportMode.tryParse(row['mode'] as String?);
+      if (mode != null) {
+        counts[mode] = (row['cnt'] as int?) ?? 0;
+      }
+    }
+    return counts;
   }
 
   @override
@@ -267,6 +358,12 @@ class SqliteTransitRepository implements TransitRepository {
       name: row['name'] as String,
       origin: row['origin'] as String,
       destination: row['destination'] as String,
+      mode: TransportMode.tryParse(row['mode'] as String?) ??
+          TransportMode.jeepney,
+      minLat: (row['min_lat'] as num?)?.toDouble(),
+      maxLat: (row['max_lat'] as num?)?.toDouble(),
+      minLng: (row['min_lng'] as num?)?.toDouble(),
+      maxLng: (row['max_lng'] as num?)?.toDouble(),
       notes: row['notes'] as String?,
       source: row['source'] as String,
       lastVerified: row['last_verified'] as String,

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Argao - Loon</name>
+    <desc>type=ferry, distance_km=24.97, osm_relation_id=1515284, biyahelink_id=17</desc>
+  </metadata>
+  <trk>
+    <name>Argao - Loon</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="9.862156" lon="123.828341"/>
+      <trkpt lat="9.862498" lon="123.828219"/>
+      <trkpt lat="9.862775" lon="123.828003"/>
+      <trkpt lat="9.866001" lon="123.824732"/>
+      <trkpt lat="9.867988" lon="123.822844"/>
+      <trkpt lat="9.874161" lon="123.815977"/>
+      <trkpt lat="9.883885" lon="123.802931"/>
+      <trkpt lat="9.894623" lon="123.788769"/>
+      <trkpt lat="9.897329" lon="123.784821"/>
+      <trkpt lat="9.898682" lon="123.781473"/>
+      <trkpt lat="9.901219" lon="123.774864"/>
+      <trkpt lat="9.905615" lon="123.763964"/>
+      <trkpt lat="9.910519" lon="123.751776"/>
+      <trkpt lat="9.913225" lon="123.742506"/>
+      <trkpt lat="9.942900" lon="123.656590"/>
+      <trkpt lat="9.952876" lon="123.631827"/>
+      <trkpt lat="9.954144" lon="123.627235"/>
+      <trkpt lat="9.953564" lon="123.623630"/>
+    </trkseg>
+  </trk>
+</gpx>

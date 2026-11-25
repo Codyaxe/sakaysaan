@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Route 885</name>
+    <desc>type=bus, distance_km=1.3, osm_relation_id=12760443, biyahelink_id=885</desc>
+  </metadata>
+  <trk>
+    <name>Route 885</name>
+    <type>bus</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>E53935</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="10.313619" lon="123.979142"/>
+      <trkpt lat="10.313670" lon="123.979193"/>
+      <trkpt lat="10.313941" lon="123.979467"/>
+      <trkpt lat="10.314142" lon="123.979664"/>
+      <trkpt lat="10.314479" lon="123.979989"/>
+      <trkpt lat="10.314786" lon="123.980295"/>
+      <trkpt lat="10.315650" lon="123.981139"/>
+      <trkpt lat="10.315754" lon="123.981222"/>
+      <trkpt lat="10.315828" lon="123.981252"/>
+      <trkpt lat="10.315917" lon="123.981269"/>
+      <trkpt lat="10.316062" lon="123.981294"/>
+      <trkpt lat="10.316180" lon="123.981313"/>
+      <trkpt lat="10.316285" lon="123.981355"/>
+      <trkpt lat="10.316429" lon="123.981492"/>
+      <trkpt lat="10.317683" lon="123.982776"/>
+      <trkpt lat="10.318370" lon="123.982112"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="10.314620" lon="123.978333"/>
+      <trkpt lat="10.314701" lon="123.978414"/>
+      <trkpt lat="10.315169" lon="123.978888"/>
+      <trkpt lat="10.315618" lon="123.979336"/>
+      <trkpt lat="10.315670" lon="123.979388"/>
+      <trkpt lat="10.316071" lon="123.979788"/>
+      <trkpt lat="10.316517" lon="123.980233"/>
+      <trkpt lat="10.316859" lon="123.980591"/>
+      <trkpt lat="10.316943" lon="123.980674"/>
+      <trkpt lat="10.317263" lon="123.981008"/>
+      <trkpt lat="10.317544" lon="123.981296"/>
+      <trkpt lat="10.317822" lon="123.981580"/>
+      <trkpt lat="10.318370" lon="123.982112"/>
+    </trkseg>
+  </trk>
+</gpx>
