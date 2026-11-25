@@ -15,10 +15,71 @@ import 'package:sakaysaan/features/fare_estimator/fare_estimator_screen.dart';
 import 'package:sakaysaan/features/routes/routes_providers.dart';
 import 'package:sakaysaan/features/settings/settings_screen.dart';
 
-class _MultiModeFakeRepository implements TransitRepository {
+class _MultiModeFakeRepository
+    implements TransitRepository, FareRuleQueryableRepository {
   _MultiModeFakeRepository(this.routes);
 
   final List<JeepneyRoute> routes;
+
+  static final Map<TransportMode, List<FareRule>> _rulesByMode = {
+    TransportMode.jeepney: [
+      const FareRule(
+        id: 'fare_jeepney_traditional',
+        mode: TransportMode.jeepney,
+        serviceClass: 'traditional',
+        serviceLabel: 'Traditional Jeepney',
+        isDefault: true,
+        fareType: FareType.distanceBased,
+        baseFare: 14.0,
+        baseDistanceKm: 4.0,
+        perAdditionalKm: 2.0,
+        discountPct: 20.0,
+        confidence: FareConfidence.official,
+        effectiveDate: '2026-09-28',
+        source: 'LTFRB Official Fare Matrix',
+        lastVerified: '2026-11-25',
+        isSample: true,
+      ),
+      const FareRule(
+        id: 'fare_jeepney_modern',
+        mode: TransportMode.jeepney,
+        serviceClass: 'modern',
+        serviceLabel: 'Modern Jeepney',
+        isDefault: false,
+        fareType: FareType.distanceBased,
+        baseFare: 17.0,
+        baseDistanceKm: 4.0,
+        perAdditionalKm: 2.4,
+        discountPct: 20.0,
+        confidence: FareConfidence.official,
+        effectiveDate: '2026-09-28',
+        source: 'LTFRB Official Fare Matrix',
+        lastVerified: '2026-11-25',
+        isSample: true,
+      ),
+    ],
+    TransportMode.ferry: [
+      const FareRule(
+        id: 'fare_ferry',
+        mode: TransportMode.ferry,
+        serviceClass: 'passenger_ferry',
+        serviceLabel: 'Ferry / RORO Passenger',
+        isDefault: true,
+        fareType: FareType.distanceBased,
+        baseFare: 120.0,
+        maxBaseFare: 220.0,
+        baseDistanceKm: 4.0,
+        perAdditionalKm: 8.0,
+        maxPerAdditionalKm: 12.0,
+        discountPct: 20.0,
+        confidence: FareConfidence.estimated,
+        effectiveDate: '2026-09-28',
+        source: 'Estimated Ferry Tariff Range',
+        lastVerified: '2026-11-25',
+        isSample: true,
+      ),
+    ],
+  };
 
   static final List<Place> _places = [
     const Place(
@@ -105,15 +166,41 @@ class _MultiModeFakeRepository implements TransitRepository {
   }) async => null;
 
   @override
+  Future<List<FareRule>> getFareRulesForMode(TransportMode mode) async {
+    return _rulesByMode[mode] ?? [await getActiveFareRule(mode) as FareRule];
+  }
+
+  @override
+  Future<FareRule?> getFareRuleForClass(
+    TransportMode mode, {
+    String? serviceClass,
+  }) async {
+    final rules = await getFareRulesForMode(mode);
+    if (serviceClass != null) {
+      final hit = rules
+          .where((r) => r.serviceClass == serviceClass)
+          .firstOrNull;
+      if (hit != null) return hit;
+    }
+    return rules.where((r) => r.isDefault).firstOrNull ?? rules.firstOrNull;
+  }
+
+  @override
   Future<FareRule?> getActiveFareRule(TransportMode mode) async {
+    final existing = _rulesByMode[mode];
+    if (existing != null && existing.isNotEmpty) {
+      return existing.where((r) => r.isDefault).firstOrNull ?? existing.first;
+    }
     return FareRule(
       id: 'rule_${mode.value}',
       mode: mode,
+      serviceLabel: mode.label,
       fareType: FareType.distanceBased,
-      baseFare: mode == TransportMode.ferry ? 120.0 : 15.0,
+      baseFare: 15.0,
       baseDistanceKm: 4.0,
-      perAdditionalKm: mode == TransportMode.ferry ? 8.0 : 2.5,
+      perAdditionalKm: 2.5,
       discountPct: 20.0,
+      confidence: FareConfidence.estimated,
       effectiveDate: '2026-01-01',
       source: 'test_${mode.value}',
       lastVerified: '2026-01-01',
@@ -335,15 +422,32 @@ void main() {
     await tester.tap(find.text('Calapan Port'));
     await tester.pumpAndSettle();
 
-    // Verify new vehicle modes exist and select Ferry
-    expect(find.text('Bus'), findsOneWidget);
-    expect(find.text('Light Rail'), findsOneWidget);
-    expect(find.text('Share Taxi'), findsOneWidget);
+    // Jeepney shows Service Class tiers (Traditional vs Modern) + Official badge
+    expect(find.text('Service Class'), findsOneWidget);
+    expect(find.text('Traditional Jeepney'), findsOneWidget);
+    expect(find.text('Modern Jeepney'), findsOneWidget);
+    expect(find.text('Official'), findsWidgets);
+
+    // Switch to Modern Jeepney -> updates estimate (17 + 8*2.40 = 36.20)
+    await tester.tap(find.text('Modern Jeepney'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('36.20'), findsOneWidget);
+
+    // Light Rail shows station-to-station rail fallback notice
+    await tester.tap(find.text('Light Rail'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Station-to-station fares apply when loaded'),
+      findsOneWidget,
+    );
+
+    // Ferry computes range fare:
+    // min: 120 + (12 - 4) * 8 = 184.00, max: 220 + (12 - 4) * 12 = 316.00
     await tester.tap(find.text('Ferry'));
     await tester.pumpAndSettle();
-
-    // 120 base for first 4km + (12 - 4) * 8 = 184.00
     expect(find.textContaining('184.00'), findsOneWidget);
+    expect(find.textContaining('316.00'), findsOneWidget);
+    expect(find.text('Estimated'), findsWidgets);
   });
 
   test('AssetRouteGeometryStore parses both flat and multi-segment GPX routes cleanly', () async {

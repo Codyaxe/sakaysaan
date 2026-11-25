@@ -49,12 +49,6 @@ Before a production release (`dart run tool/validate_data.dart --release`), ever
 
 - [ ] **Point-to-point Fixed Fares (`assets/data/fixed_fares.json`) — 0 records (completely missing)**
   - Empty array `[]`. Missing flat/station-based fares (e.g., LRT-1/LRT-2/MRT-3 station pairs, P2P buses, ferry port-to-port tariffs, fixed provincial jeep/van/tricycle routes).
-- [ ] **Intermediate Named Stops (`assets/data/route_stops.json`) — Dynamic Jeepney/Bus Stops OK; Specific Hubs Optional**
-  - Total `3,478` stop rows across `1,670` routes (`min=1`, `max=18` stops):
-    - **18** routes have **3 or more** named stops.
-    - **1,625** routes only have **2 endpoint stops** (origin & destination inferred from GPX track ends).
-    - **27** routes have **only 1 stop**.
-  - **Note:** Because Philippine jeepneys and buses pick up and drop off passengers dynamically anywhere along roads (`route_geometries.json` preserves full road tracks for all **1,670** routes), missing intermediate stops on jeepney/bus corridors are **expected and acceptable**; only specific terminals, hubs, and key landmarks need explicit stops.
 - [ ] **Tricycle Zone-to-Place Mappings (`assets/data/tricycle_zone_places.json`) — 0 records**
   - Empty array `[]` (no TODA service zones mapped to places; Tricycle Areas directory/map pill has been removed from UI, leaving only `tricycle` GPX routes and distance-based fare matrix).
 - [ ] **Local Road-Snapped / Verified Rural Coverage**

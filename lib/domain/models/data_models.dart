@@ -44,6 +44,26 @@ enum FareType {
   }
 }
 
+enum FareConfidence {
+  official('official', 'Official'),
+  operatorPublished('operator_published', 'Operator'),
+  estimated('estimated', 'Estimated');
+
+  const FareConfidence(this.value, this.label);
+
+  final String value;
+  final String label;
+
+  static FareConfidence tryParse(String? raw) {
+    if (raw == null) return FareConfidence.estimated;
+    final norm = raw.trim().toLowerCase().replaceAll(' ', '_');
+    for (final c in FareConfidence.values) {
+      if (c.value == norm) return c;
+    }
+    return FareConfidence.estimated;
+  }
+}
+
 enum PassengerType {
   regular('Regular'),
   discounted('Discounted');
@@ -233,6 +253,13 @@ class FareRule {
     required this.source,
     required this.lastVerified,
     required this.isSample,
+    this.serviceClass = 'default',
+    this.serviceLabel,
+    this.maxBaseFare,
+    this.maxPerAdditionalKm,
+    this.isDefault = true,
+    this.confidence = FareConfidence.estimated,
+    this.sourceUrl,
   });
 
   final String id;
@@ -246,6 +273,19 @@ class FareRule {
   final String source;
   final String lastVerified;
   final bool isSample;
+  final String serviceClass;
+  final String? serviceLabel;
+  final double? maxBaseFare;
+  final double? maxPerAdditionalKm;
+  final bool isDefault;
+  final FareConfidence confidence;
+  final String? sourceUrl;
+
+  bool get isRange =>
+      (maxBaseFare != null && maxBaseFare! > baseFare) ||
+      (maxPerAdditionalKm != null &&
+          perAdditionalKm != null &&
+          maxPerAdditionalKm! > perAdditionalKm!);
 }
 
 class FixedFare {

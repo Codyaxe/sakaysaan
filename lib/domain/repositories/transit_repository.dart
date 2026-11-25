@@ -20,6 +20,37 @@ abstract interface class TransitRepository {
   Future<DataStatusSummary> getDataStatusSummary();
 }
 
+abstract interface class FareRuleQueryableRepository {
+  Future<List<FareRule>> getFareRulesForMode(TransportMode mode);
+  Future<FareRule?> getFareRuleForClass(
+    TransportMode mode, {
+    String? serviceClass,
+  });
+}
+
+extension TransitRepositoryFareQueryX on TransitRepository {
+  Future<List<FareRule>> getFareRulesForMode(TransportMode mode) async {
+    if (this is FareRuleQueryableRepository) {
+      return (this as FareRuleQueryableRepository).getFareRulesForMode(mode);
+    }
+    final single = await getActiveFareRule(mode);
+    return single != null ? [single] : const [];
+  }
+
+  Future<FareRule?> getFareRuleForClass(
+    TransportMode mode, {
+    String? serviceClass,
+  }) async {
+    if (this is FareRuleQueryableRepository) {
+      return (this as FareRuleQueryableRepository).getFareRuleForClass(
+        mode,
+        serviceClass: serviceClass,
+      );
+    }
+    return getActiveFareRule(mode);
+  }
+}
+
 abstract interface class RouteQueryableRepository {
   Future<List<JeepneyRoute>> queryRoutes({
     TransportMode? mode,

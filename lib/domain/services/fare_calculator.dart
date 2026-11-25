@@ -23,11 +23,18 @@ class FareEstimateResult {
     required this.travelTimeLastVerified,
     required this.usedSampleData,
     this.discountNote,
+    this.maxFare,
+    this.maxBaseFareBeforeDiscount,
+    this.confidence,
+    this.serviceLabel,
+    this.sourceUrl,
   });
 
   final FarePricingSource pricingSource;
   final double? fare;
+  final double? maxFare;
   final double? baseFareBeforeDiscount;
+  final double? maxBaseFareBeforeDiscount;
   final double? appliedDiscountPct;
   final String? fareMessage;
   final String? fareSource;
@@ -39,6 +46,12 @@ class FareEstimateResult {
   final String? travelTimeLastVerified;
   final bool usedSampleData;
   final String? discountNote;
+  final FareConfidence? confidence;
+  final String? serviceLabel;
+  final String? sourceUrl;
+
+  bool get isRange =>
+      fare != null && maxFare != null && (maxFare! - fare!).abs() > 0.01;
 }
 
 class FareCalculator {
@@ -92,16 +105,21 @@ class FareCalculator {
 
     FarePricingSource pricingSource = FarePricingSource.none;
     double? fare;
+    double? maxFare;
     double? baseFareBeforeDiscount;
+    double? maxBaseFareBeforeDiscount;
     double? appliedDiscountPct;
     String? fareMessage;
     String? fareSource;
     String? fareLastVerified;
     String? discountNote;
+    FareConfidence? confidence;
+    String? serviceLabel;
+    String? sourceUrl;
 
     // Order of precedence:
     // (a) matching row in fixed_fares
-    // (b) fare_rules by distance (or flat rule)
+    // (b) fare_rules by distance (or flat rule, optionally as a min-max range)
     // (c) otherwise show "No fare data for this trip"
     if (matchingFixedFare != null) {
       usedSampleData = usedSampleData || matchingFixedFare.isSample;
@@ -110,25 +128,38 @@ class FareCalculator {
       fare = matchingFixedFare.fare;
       fareSource = matchingFixedFare.source;
       fareLastVerified = matchingFixedFare.lastVerified;
+      confidence = matchingFixedFare.isSample
+          ? FareConfidence.estimated
+          : FareConfidence.operatorPublished;
       if (passengerType == PassengerType.discounted) {
         discountNote =
             'Fixed fare record has no discount percentage; showing listed fixed fare.';
       }
     } else if (activeFareRule != null) {
       double? rawFare;
+      double? rawMaxFare;
       if (activeFareRule.fareType == FareType.flat) {
         rawFare = activeFareRule.baseFare;
+        if (activeFareRule.maxBaseFare != null &&
+            activeFareRule.maxBaseFare! > rawFare) {
+          rawMaxFare = activeFareRule.maxBaseFare;
+        }
       } else if (activeFareRule.fareType == FareType.distanceBased) {
         if (distanceResult != null &&
             activeFareRule.baseDistanceKm != null &&
             activeFareRule.perAdditionalKm != null) {
           final distanceKm = distanceResult.distanceKm;
-          if (distanceKm <= activeFareRule.baseDistanceKm!) {
-            rawFare = activeFareRule.baseFare;
-          } else {
-            final additionalKm = distanceKm - activeFareRule.baseDistanceKm!;
-            rawFare = activeFareRule.baseFare +
-                (additionalKm * activeFareRule.perAdditionalKm!);
+          final baseDist = activeFareRule.baseDistanceKm!;
+          final additionalKm = distanceKm <= baseDist ? 0.0 : distanceKm - baseDist;
+          rawFare = activeFareRule.baseFare +
+              (additionalKm * activeFareRule.perAdditionalKm!);
+          if (activeFareRule.isRange) {
+            final upperBase =
+                activeFareRule.maxBaseFare ?? activeFareRule.baseFare;
+            final upperPerKm =
+                activeFareRule.maxPerAdditionalKm ??
+                activeFareRule.perAdditionalKm!;
+            rawMaxFare = upperBase + (additionalKm * upperPerKm);
           }
         }
       }
@@ -137,15 +168,24 @@ class FareCalculator {
         usedSampleData = usedSampleData || activeFareRule.isSample;
         pricingSource = FarePricingSource.fareRule;
         baseFareBeforeDiscount = rawFare;
+        maxBaseFareBeforeDiscount = rawMaxFare;
         fareSource = activeFareRule.source;
         fareLastVerified = activeFareRule.lastVerified;
+        confidence = activeFareRule.confidence;
+        serviceLabel = activeFareRule.serviceLabel;
+        sourceUrl = activeFareRule.sourceUrl;
 
         if (passengerType == PassengerType.discounted &&
             activeFareRule.discountPct != null) {
           appliedDiscountPct = activeFareRule.discountPct;
-          fare = rawFare * (1.0 - (appliedDiscountPct! / 100.0));
+          final factor = 1.0 - (appliedDiscountPct! / 100.0);
+          fare = rawFare * factor;
+          if (rawMaxFare != null) {
+            maxFare = rawMaxFare * factor;
+          }
         } else {
           fare = rawFare;
+          maxFare = rawMaxFare;
           if (passengerType == PassengerType.discounted &&
               activeFareRule.discountPct == null) {
             discountNote = 'No discount percentage in fare rule.';
@@ -177,7 +217,9 @@ class FareCalculator {
     return FareEstimateResult(
       pricingSource: pricingSource,
       fare: fare,
+      maxFare: maxFare,
       baseFareBeforeDiscount: baseFareBeforeDiscount,
+      maxBaseFareBeforeDiscount: maxBaseFareBeforeDiscount,
       appliedDiscountPct: appliedDiscountPct,
       fareMessage: fareMessage,
       fareSource: fareSource,
@@ -189,6 +231,9 @@ class FareCalculator {
       travelTimeLastVerified: travelTimeLastVerified,
       usedSampleData: usedSampleData,
       discountNote: discountNote,
+      confidence: confidence,
+      serviceLabel: serviceLabel,
+      sourceUrl: sourceUrl,
     );
   }
 }

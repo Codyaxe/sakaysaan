@@ -18,10 +18,12 @@ class FareEstimatorScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final placesAsync = ref.watch(placesProvider);
     final selection = ref.watch(fareEstimatorSelectionProvider);
+    final modeRulesAsync = ref.watch(fareRulesForSelectedModeProvider);
     final estimateAsync = ref.watch(fareEstimateProvider);
     final visibleBounds = ref.watch(
       exploreUiProvider.select((s) => s.visibleMapBounds),
     );
+    final modeRules = modeRulesAsync.value ?? const <FareRule>[];
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark ? AppColors.darkSurface : AppColors.surface;
     final inputBg = isDark ? AppColors.darkBackground : AppColors.background;
@@ -157,6 +159,34 @@ class FareEstimatorScreen extends ConsumerWidget {
                               ),
                           ],
                         ),
+                        if (modeRules.length > 1) ...[
+                          const SizedBox(height: 16),
+                          _ServiceClassSelector(
+                            mode: selection.mode,
+                            rules: modeRules,
+                            selectedServiceClass: selection.serviceClass,
+                            inputBg: inputBg,
+                            strokeColor: strokeColor,
+                            textColor: textColor,
+                            dimmerColor: dimmerColor,
+                            onSelected: (serviceClass) => ref
+                                .read(
+                                  fareEstimatorSelectionProvider.notifier,
+                                )
+                                .setServiceClass(serviceClass),
+                          ),
+                        ] else if (selection.mode == TransportMode.lightRail ||
+                            selection.mode == TransportMode.subway ||
+                            selection.mode == TransportMode.railway ||
+                            selection.mode == TransportMode.train) ...[
+                          const SizedBox(height: 12),
+                          _RailMatrixNotice(
+                            textColor: textColor,
+                            dimmerColor: dimmerColor,
+                            backgroundColor: inputBg,
+                            borderColor: strokeColor,
+                          ),
+                        ],
                         const SizedBox(height: 16),
                         Text(
                           'Passenger Type',
@@ -242,7 +272,10 @@ class FareEstimatorScreen extends ConsumerWidget {
                           ),
                         );
                       }
-                      return _EstimateResultCards(result: result);
+                      return _EstimateResultCards(
+                        mode: selection.mode,
+                        result: result,
+                      );
                     },
                   ),
                 ],
@@ -533,6 +566,264 @@ class _VehicleModePill extends StatelessWidget {
   }
 }
 
+class _ServiceClassSelector extends StatelessWidget {
+  const _ServiceClassSelector({
+    required this.mode,
+    required this.rules,
+    required this.selectedServiceClass,
+    required this.inputBg,
+    required this.strokeColor,
+    required this.textColor,
+    required this.dimmerColor,
+    required this.onSelected,
+  });
+
+  final TransportMode mode;
+  final List<FareRule> rules;
+  final String? selectedServiceClass;
+  final Color inputBg;
+  final Color strokeColor;
+  final Color textColor;
+  final Color dimmerColor;
+  final ValueChanged<String> onSelected;
+
+  String _rateSummary(FareRule rule) {
+    final baseStr = rule.maxBaseFare != null && rule.maxBaseFare! > rule.baseFare
+        ? '₱${rule.baseFare.toStringAsFixed(0)}–${rule.maxBaseFare!.toStringAsFixed(0)}'
+        : (rule.baseFare % 1 == 0
+              ? '₱${rule.baseFare.toStringAsFixed(0)}'
+              : '₱${rule.baseFare.toStringAsFixed(2)}');
+    if (rule.perAdditionalKm == null) return baseStr;
+    final perKm = rule.perAdditionalKm!;
+    final addStr =
+        rule.maxPerAdditionalKm != null && rule.maxPerAdditionalKm! > perKm
+        ? '₱${perKm.toStringAsFixed(0)}–${rule.maxPerAdditionalKm!.toStringAsFixed(0)}/km'
+        : '₱${perKm.toStringAsFixed(2)}/km';
+    return '$baseStr • +$addStr';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final style = styleForTransportMode(mode);
+    final activeRule = selectedServiceClass != null
+        ? (rules
+                  .where((r) => r.serviceClass == selectedServiceClass)
+                  .firstOrNull ??
+              rules.first)
+        : (rules.where((r) => r.isDefault).firstOrNull ?? rules.first);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Service Class',
+                style: TextStyle(
+                  fontSize: 14,
+                  height: 20 / 14,
+                  fontWeight: FontWeight.w600,
+                  color: dimmerColor,
+                ),
+              ),
+            ),
+            _ConfidenceBadge(confidence: activeRule.confidence),
+          ],
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 60,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: rules.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (context, index) {
+              final rule = rules[index];
+              final selected = rule.id == activeRule.id;
+              return Material(
+                color: selected ? style.color : inputBg,
+                borderRadius: BorderRadius.circular(14),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => onSelected(rule.serviceClass),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: selected ? style.color : strokeColor,
+                        width: selected ? 1.5 : 1.0,
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (selected) ...[
+                              const Icon(
+                                Icons.check_circle_rounded,
+                                size: 14,
+                                color: Colors.white,
+                              ),
+                              const SizedBox(width: 4),
+                            ],
+                            Text(
+                              rule.serviceLabel ?? rule.serviceClass,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: selected ? Colors.white : textColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          _rateSummary(rule),
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: selected
+                                ? Colors.white.withValues(alpha: 0.9)
+                                : dimmerColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _RailMatrixNotice extends StatelessWidget {
+  const _RailMatrixNotice({
+    required this.textColor,
+    required this.dimmerColor,
+    required this.backgroundColor,
+    required this.borderColor,
+  });
+
+  final Color textColor;
+  final Color dimmerColor;
+  final Color backgroundColor;
+  final Color borderColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: borderColor),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.train_outlined, size: 18, color: AppColors.primary),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Station-to-station fares apply when loaded; otherwise a distance-based rail estimate is used.',
+              style: TextStyle(
+                fontSize: 12,
+                height: 16 / 12,
+                fontWeight: FontWeight.w500,
+                color: dimmerColor,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ConfidenceBadge extends StatelessWidget {
+  const _ConfidenceBadge({
+    required this.confidence,
+    this.onDarkCard = false,
+  });
+
+  final FareConfidence confidence;
+  final bool onDarkCard;
+
+  @override
+  Widget build(BuildContext context) {
+    final (Color bg, Color fg, IconData icon) = switch (confidence) {
+      FareConfidence.official => onDarkCard
+          ? (
+              Colors.white.withValues(alpha: 0.2),
+              Colors.white,
+              Icons.verified_rounded,
+            )
+          : (
+              const Color(0xFFE3FCEF),
+              const Color(0xFF006644),
+              Icons.verified_rounded,
+            ),
+      FareConfidence.operatorPublished => onDarkCard
+          ? (
+              Colors.white.withValues(alpha: 0.2),
+              Colors.white,
+              Icons.fact_check_outlined,
+            )
+          : (
+              const Color(0xFFE6FCFF),
+              const Color(0xFF006D77),
+              Icons.fact_check_outlined,
+            ),
+      FareConfidence.estimated => onDarkCard
+          ? (
+              Colors.white.withValues(alpha: 0.16),
+              Colors.white,
+              Icons.info_outline_rounded,
+            )
+          : (
+              const Color(0xFFFFFAE6),
+              const Color(0xFF8D5400),
+              Icons.info_outline_rounded,
+            ),
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: fg),
+          const SizedBox(width: 4),
+          Text(
+            confidence.label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: fg,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _EstimatorPillOption extends StatelessWidget {
   const _EstimatorPillOption({
     required this.label,
@@ -596,9 +887,31 @@ class _EstimatorPillOption extends StatelessWidget {
 }
 
 class _EstimateResultCards extends StatelessWidget {
-  const _EstimateResultCards({required this.result});
+  const _EstimateResultCards({
+    required this.mode,
+    required this.result,
+  });
 
+  final TransportMode mode;
   final FareEstimateResult result;
+
+  String _formattedPrimaryFare() {
+    if (result.isRange) {
+      return '${AppStrings.formatFare(result.fare)} – ${AppStrings.formatFare(result.maxFare)}';
+    }
+    return AppStrings.formatFare(result.fare);
+  }
+
+  String _formattedBaseFare() {
+    if (result.maxBaseFareBeforeDiscount != null &&
+        result.baseFareBeforeDiscount != null &&
+        (result.maxBaseFareBeforeDiscount! - result.baseFareBeforeDiscount!)
+                .abs() >
+            0.01) {
+      return '${AppStrings.formatFare(result.baseFareBeforeDiscount)} – ${AppStrings.formatFare(result.maxBaseFareBeforeDiscount)}';
+    }
+    return AppStrings.formatFare(result.baseFareBeforeDiscount);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -609,6 +922,7 @@ class _EstimateResultCards extends StatelessWidget {
     final dimmerColor =
         isDark ? AppColors.darkDimmerText : AppColors.dimmerText;
     final distance = result.distanceResult;
+    final confidence = result.confidence ?? FareConfidence.estimated;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -623,22 +937,33 @@ class _EstimateResultCards extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Estimated Fare',
-                style: TextStyle(
-                  fontSize: 14,
-                  height: 20 / 14,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white70,
-                ),
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Estimated Fare',
+                      style: TextStyle(
+                        fontSize: 14,
+                        height: 20 / 14,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white70,
+                      ),
+                    ),
+                  ),
+                  if (result.fare != null)
+                    _ConfidenceBadge(
+                      confidence: confidence,
+                      onDarkCard: true,
+                    ),
+                ],
               ),
               const SizedBox(height: 4),
               if (result.fare != null) ...[
                 Text(
-                  AppStrings.formatFare(result.fare),
+                  _formattedPrimaryFare(),
                   style: const TextStyle(
-                    fontSize: 32,
-                    height: 40 / 32,
+                    fontSize: 30,
+                    height: 38 / 30,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.32,
                     color: Colors.white,
@@ -647,8 +972,10 @@ class _EstimateResultCards extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   result.pricingSource == FarePricingSource.fixedFare
-                      ? 'Pricing basis: Fixed fare'
-                      : 'Pricing basis: Fare rule',
+                      ? 'Pricing basis: Fixed fare (${mode.label})'
+                      : (result.serviceLabel != null
+                            ? '${result.serviceLabel} • Distance-based'
+                            : 'Pricing basis: Fare rule'),
                   style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
@@ -661,7 +988,7 @@ class _EstimateResultCards extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
                       'Discount applied: ${result.appliedDiscountPct!.toStringAsFixed(0)}% '
-                      '(base ${AppStrings.formatFare(result.baseFareBeforeDiscount)})',
+                      '(base ${_formattedBaseFare()})',
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,

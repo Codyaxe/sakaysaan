@@ -6,7 +6,7 @@ class AppDatabase {
   AppDatabase._();
 
   static const String databaseName = 'sakaysaan.db';
-  static const int databaseVersion = 4;
+  static const int databaseVersion = 5;
 
   static Database? _instance;
 
@@ -37,9 +37,48 @@ class AppDatabase {
         if (oldVersion < 4) {
           await _upgradeToMultiModeRoutes(db);
         }
+        if (oldVersion < 5) {
+          await _upgradeFareRulesServiceClasses(db);
+        }
       },
     );
     return _instance!;
+  }
+
+  static Future<void> _upgradeFareRulesServiceClasses(
+    DatabaseExecutor db,
+  ) async {
+    final cols = await db.rawQuery('PRAGMA table_info(fare_rules)');
+    final names = {for (final c in cols) c['name']?.toString(): true};
+    if (!names.containsKey('service_class')) {
+      await db.execute(
+        "ALTER TABLE fare_rules ADD COLUMN service_class TEXT NOT NULL DEFAULT 'default';",
+      );
+    }
+    if (!names.containsKey('service_label')) {
+      await db.execute('ALTER TABLE fare_rules ADD COLUMN service_label TEXT;');
+    }
+    if (!names.containsKey('max_base_fare')) {
+      await db.execute('ALTER TABLE fare_rules ADD COLUMN max_base_fare REAL;');
+    }
+    if (!names.containsKey('max_per_additional_km')) {
+      await db.execute(
+        'ALTER TABLE fare_rules ADD COLUMN max_per_additional_km REAL;',
+      );
+    }
+    if (!names.containsKey('is_default')) {
+      await db.execute(
+        'ALTER TABLE fare_rules ADD COLUMN is_default INTEGER NOT NULL DEFAULT 1;',
+      );
+    }
+    if (!names.containsKey('confidence')) {
+      await db.execute(
+        "ALTER TABLE fare_rules ADD COLUMN confidence TEXT NOT NULL DEFAULT 'estimated';",
+      );
+    }
+    if (!names.containsKey('source_url')) {
+      await db.execute('ALTER TABLE fare_rules ADD COLUMN source_url TEXT;');
+    }
   }
 
   static Future<void> _upgradeToMultiModeRoutes(DatabaseExecutor db) async {
@@ -177,10 +216,17 @@ class AppDatabase {
       CREATE TABLE fare_rules (
         id TEXT PRIMARY KEY,
         mode TEXT NOT NULL,
+        service_class TEXT NOT NULL DEFAULT 'default',
+        service_label TEXT,
         fare_type TEXT NOT NULL,
         base_fare REAL NOT NULL,
+        max_base_fare REAL,
         base_distance_km REAL,
         per_additional_km REAL,
+        max_per_additional_km REAL,
+        is_default INTEGER NOT NULL DEFAULT 1,
+        confidence TEXT NOT NULL DEFAULT 'estimated',
+        source_url TEXT,
         discount_pct REAL,
         effective_date TEXT NOT NULL,
         source TEXT NOT NULL,

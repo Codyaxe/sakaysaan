@@ -4,7 +4,10 @@ import '../../domain/models/data_models.dart';
 import '../../domain/repositories/transit_repository.dart';
 
 class SqliteTransitRepository
-    implements TransitRepository, RouteQueryableRepository {
+    implements
+        TransitRepository,
+        RouteQueryableRepository,
+        FareRuleQueryableRepository {
   const SqliteTransitRepository(this._db);
 
   final Database _db;
@@ -248,11 +251,42 @@ class SqliteTransitRepository
       'fare_rules',
       where: 'mode = ?',
       whereArgs: [mode.value],
-      orderBy: 'effective_date DESC',
+      orderBy: 'is_default DESC, effective_date DESC',
       limit: 1,
     );
     if (rows.isEmpty) return null;
     return _mapFareRule(rows.first);
+  }
+
+  @override
+  Future<List<FareRule>> getFareRulesForMode(TransportMode mode) async {
+    final rows = await _db.query(
+      'fare_rules',
+      where: 'mode = ?',
+      whereArgs: [mode.value],
+      orderBy: 'is_default DESC, base_fare ASC',
+    );
+    return rows.map(_mapFareRule).toList();
+  }
+
+  @override
+  Future<FareRule?> getFareRuleForClass(
+    TransportMode mode, {
+    String? serviceClass,
+  }) async {
+    if (serviceClass != null && serviceClass.trim().isNotEmpty) {
+      final rows = await _db.query(
+        'fare_rules',
+        where: 'mode = ? AND service_class = ?',
+        whereArgs: [mode.value, serviceClass],
+        orderBy: 'effective_date DESC',
+        limit: 1,
+      );
+      if (rows.isNotEmpty) {
+        return _mapFareRule(rows.first);
+      }
+    }
+    return getActiveFareRule(mode);
   }
 
   @override
@@ -414,10 +448,17 @@ class SqliteTransitRepository
     return FareRule(
       id: row['id'] as String,
       mode: TransportMode.tryParse(row['mode'] as String)!,
+      serviceClass: (row['service_class'] as String?) ?? 'default',
+      serviceLabel: row['service_label'] as String?,
       fareType: FareType.tryParse(row['fare_type'] as String)!,
       baseFare: (row['base_fare'] as num).toDouble(),
+      maxBaseFare: (row['max_base_fare'] as num?)?.toDouble(),
       baseDistanceKm: (row['base_distance_km'] as num?)?.toDouble(),
       perAdditionalKm: (row['per_additional_km'] as num?)?.toDouble(),
+      maxPerAdditionalKm: (row['max_per_additional_km'] as num?)?.toDouble(),
+      isDefault: (row['is_default'] as int? ?? 1) == 1,
+      confidence: FareConfidence.tryParse(row['confidence'] as String?),
+      sourceUrl: row['source_url'] as String?,
       discountPct: (row['discount_pct'] as num?)?.toDouble(),
       effectiveDate: row['effective_date'] as String,
       source: row['source'] as String,

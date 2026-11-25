@@ -210,10 +210,19 @@ class JsonDataLoader {
         batch.insert('fare_rules', {
           'id': row['id'] as String,
           'mode': row['mode'] as String,
+          'service_class': (row['service_class'] as String?) ?? 'default',
+          'service_label': row['service_label'] as String?,
           'fare_type': row['fare_type'] as String,
           'base_fare': (row['base_fare'] as num).toDouble(),
+          'max_base_fare': (row['max_base_fare'] as num?)?.toDouble(),
           'base_distance_km': (row['base_distance_km'] as num?)?.toDouble(),
           'per_additional_km': (row['per_additional_km'] as num?)?.toDouble(),
+          'max_per_additional_km':
+              (row['max_per_additional_km'] as num?)?.toDouble(),
+          'is_default': row['is_default'] == false ? 0 : 1,
+          'confidence': (row['confidence'] as String?) ??
+              (row['is_sample'] == true ? 'estimated' : 'official'),
+          'source_url': row['source_url'] as String?,
           'discount_pct': (row['discount_pct'] as num?)?.toDouble(),
           'effective_date': row['effective_date'] as String,
           'source': row['source'] as String,
