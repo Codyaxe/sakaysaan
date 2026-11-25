@@ -1,32 +1,512 @@
 [
-  {
-    "id": "sample_place_a",
-    "name": "Sample Place A",
-    "category": "sample_landmark",
-    "latitude": 0.1,
-    "longitude": 0.1,
-    "source": "sample",
-    "last_verified": "2026-01-01",
-    "is_sample": true
-  },
-  {
-    "id": "sample_place_b",
-    "name": "Sample Place B",
-    "category": "sample_terminal",
-    "latitude": 0.14,
-    "longitude": 0.14,
-    "source": "sample",
-    "last_verified": "2026-01-01",
-    "is_sample": true
-  },
-  {
-    "id": "sample_place_c",
-    "name": "Sample Place C (No Coordinates)",
-    "category": null,
-    "latitude": null,
-    "longitude": null,
-    "source": "sample",
-    "last_verified": "2026-01-01",
-    "is_sample": true
-  }
+    {
+        "id":  "place_sm_city_lipa",
+        "latitude":  13.953345,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "SM City Lipa",
+        "is_sample":  false,
+        "longitude":  121.162789
+    },
+    {
+        "id":  "place_lipa_medix_medical_hospital",
+        "latitude":  13.947969,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Lipa Medix Medical Hospital",
+        "is_sample":  false,
+        "longitude":  121.156463
+    },
+    {
+        "id":  "place_big_ben",
+        "latitude":  13.942684,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Big Ben",
+        "is_sample":  false,
+        "longitude":  121.152875
+    },
+    {
+        "id":  "place_mary_mediatrix_medical_center",
+        "latitude":  13.942266,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Mary Mediatrix Medical Center",
+        "is_sample":  false,
+        "longitude":  121.152331
+    },
+    {
+        "id":  "place_robinsons_place_lipa",
+        "latitude":  13.941563,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Robinsons Place Lipa",
+        "is_sample":  false,
+        "longitude":  121.150316
+    },
+    {
+        "id":  "place_de_la_salle_lipa",
+        "latitude":  13.941203,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "De La Salle Lipa",
+        "is_sample":  false,
+        "longitude":  121.147375
+    },
+    {
+        "id":  "place_tambo_exit",
+        "latitude":  13.941588,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Tambo Exit",
+        "is_sample":  false,
+        "longitude":  121.140318
+    },
+    {
+        "id":  "place_lipa_town_center",
+        "latitude":  13.94324,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Lipa Town Center",
+        "is_sample":  false,
+        "longitude":  121.13377
+    },
+    {
+        "id":  "place_fernando_air_base",
+        "latitude":  13.944734,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Fernando Air Base",
+        "is_sample":  false,
+        "longitude":  121.129093
+    },
+    {
+        "id":  "place_banay_banay_crossing",
+        "latitude":  13.9331,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Banay-banay Crossing",
+        "is_sample":  false,
+        "longitude":  121.1151
+    },
+    {
+        "id":  "place_san_jose",
+        "latitude":  13.8784,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "San Jose",
+        "is_sample":  false,
+        "longitude":  121.1045
+    },
+    {
+        "id":  "place_batangas_city",
+        "latitude":  13.789947,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Batangas City",
+        "is_sample":  false,
+        "longitude":  121.062244
+    },
+    {
+        "id":  "place_san_pascual",
+        "latitude":  13.787693,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "San Pascual",
+        "is_sample":  false,
+        "longitude":  121.021016
+    },
+    {
+        "id":  "place_bauan",
+        "latitude":  13.7917,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Bauan",
+        "is_sample":  false,
+        "longitude":  121.0085
+    },
+    {
+        "id":  "place_san_sebastian_cathedral",
+        "latitude":  13.940853,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "San Sebastian Cathedral",
+        "is_sample":  false,
+        "longitude":  121.163396
+    },
+    {
+        "id":  "place_palengke_lipa_public_market",
+        "latitude":  13.943133,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Palengke (Lipa Public Market)",
+        "is_sample":  false,
+        "longitude":  121.160984
+    },
+    {
+        "id":  "place_puregold_lipa",
+        "latitude":  13.944144,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Puregold Lipa",
+        "is_sample":  false,
+        "longitude":  121.167091
+    },
+    {
+        "id":  "place_nu_lipa",
+        "latitude":  13.955443,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "NU Lipa",
+        "is_sample":  false,
+        "longitude":  121.162033
+    },
+    {
+        "id":  "place_batstateu_lipa",
+        "latitude":  13.956658,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "BatStateU - Lipa",
+        "is_sample":  false,
+        "longitude":  121.163273
+    },
+    {
+        "id":  "place_lipa_city_hall",
+        "latitude":  13.957419,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Lipa City Hall",
+        "is_sample":  false,
+        "longitude":  121.165581
+    },
+    {
+        "id":  "place_fiesta_mall",
+        "latitude":  13.960358,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Fiesta Mall",
+        "is_sample":  false,
+        "longitude":  121.165805
+    },
+    {
+        "id":  "place_levitown",
+        "latitude":  13.970176,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Levitown",
+        "is_sample":  false,
+        "longitude":  121.166157
+    },
+    {
+        "id":  "place_lima",
+        "latitude":  14.009168,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "LIMA",
+        "is_sample":  false,
+        "longitude":  121.166366
+    },
+    {
+        "id":  "place_malvar",
+        "latitude":  14.04472,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Malvar",
+        "is_sample":  false,
+        "longitude":  121.15861
+    },
+    {
+        "id":  "place_tanauan",
+        "latitude":  14.08627,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Tanauan",
+        "is_sample":  false,
+        "longitude":  121.14975
+    },
+    {
+        "id":  "place_sto_tomas",
+        "latitude":  14.110079,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Sto. Tomas",
+        "is_sample":  false,
+        "longitude":  121.144379
+    },
+    {
+        "id":  "place_calamba_city",
+        "latitude":  14.205662,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Calamba City",
+        "is_sample":  false,
+        "longitude":  121.155478
+    },
+    {
+        "id":  "place_cuenca",
+        "latitude":  13.897303,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Cuenca",
+        "is_sample":  false,
+        "longitude":  121.0508
+    },
+    {
+        "id":  "place_alitagtag",
+        "latitude":  13.864905,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Alitagtag",
+        "is_sample":  false,
+        "longitude":  121.00598
+    },
+    {
+        "id":  "place_lemery",
+        "latitude":  13.880098,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Lemery",
+        "is_sample":  false,
+        "longitude":  120.911895
+    },
+    {
+        "id":  "place_ibaan",
+        "latitude":  13.8176,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Ibaan",
+        "is_sample":  false,
+        "longitude":  121.133
+    },
+    {
+        "id":  "place_rosario",
+        "latitude":  13.845093,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Rosario",
+        "is_sample":  false,
+        "longitude":  121.20279
+    },
+    {
+        "id":  "place_taysan",
+        "latitude":  13.79485,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Taysan",
+        "is_sample":  false,
+        "longitude":  121.18923
+    },
+    {
+        "id":  "place_lobo",
+        "latitude":  13.647233,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Lobo",
+        "is_sample":  false,
+        "longitude":  121.211562
+    },
+    {
+        "id":  "place_s_r_lipa",
+        "latitude":  13.969936,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "S\u0026R Lipa",
+        "is_sample":  false,
+        "longitude":  121.16465
+    },
+    {
+        "id":  "place_ub_lipa",
+        "latitude":  13.96929,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "UB - Lipa",
+        "is_sample":  false,
+        "longitude":  121.159337
+    },
+    {
+        "id":  "place_malabanan_balete",
+        "latitude":  14.01983,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Malabanan (Balete)",
+        "is_sample":  false,
+        "longitude":  121.09506
+    },
+    {
+        "id":  "place_mataas_na_kahoy",
+        "latitude":  13.957037,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Mataas na Kahoy",
+        "is_sample":  false,
+        "longitude":  121.113315
+    },
+    {
+        "id":  "place_padre_garcia",
+        "latitude":  13.879918,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Padre Garcia",
+        "is_sample":  false,
+        "longitude":  121.213856
+    },
+    {
+        "id":  "place_san_juan",
+        "latitude":  13.83028,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "San Juan",
+        "is_sample":  false,
+        "longitude":  121.40083
+    },
+    {
+        "id":  "place_san_antonio",
+        "latitude":  13.89622,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "San Antonio",
+        "is_sample":  false,
+        "longitude":  121.293106
+    },
+    {
+        "id":  "place_tiaong_quezon",
+        "latitude":  13.96383,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Tiaong (Quezon)",
+        "is_sample":  false,
+        "longitude":  121.32121
+    },
+    {
+        "id":  "place_alangilan_diversion_rd_batangas_city",
+        "latitude":  13.786051,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Alangilan / Diversion Rd (Batangas City)",
+        "is_sample":  false,
+        "longitude":  121.069038
+    },
+    {
+        "id":  "place_batangas_city_poblacion",
+        "latitude":  13.76259,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Batangas City Poblacion",
+        "is_sample":  false,
+        "longitude":  121.057162
+    },
+    {
+        "id":  "place_batangas_city_capitolio_kumintang",
+        "latitude":  13.775726,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Batangas City Capitolio / Kumintang",
+        "is_sample":  false,
+        "longitude":  121.053294
+    },
+    {
+        "id":  "place_batangas_city_grand_terminal_entry",
+        "latitude":  13.790404,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Batangas City Grand Terminal (Entry)",
+        "is_sample":  false,
+        "longitude":  121.061501
+    },
+    {
+        "id":  "place_batangas_city_grand_terminal",
+        "latitude":  13.789458,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Batangas City Grand Terminal",
+        "is_sample":  false,
+        "longitude":  121.062114
+    },
+    {
+        "id":  "place_balagtas_batangas_city",
+        "latitude":  13.798364,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Balagtas (Batangas City)",
+        "is_sample":  false,
+        "longitude":  121.071289
+    },
+    {
+        "id":  "place_san_jose_crossing",
+        "latitude":  13.875024,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "San Jose Crossing",
+        "is_sample":  false,
+        "longitude":  121.098928
+    },
+    {
+        "id":  "place_san_jose_town_proper",
+        "latitude":  13.878581,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "San Jose Town Proper",
+        "is_sample":  false,
+        "longitude":  121.104034
+    },
+    {
+        "id":  "place_sm_city_lipa_grand_terminal",
+        "latitude":  13.954163,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "SM City Lipa Grand Terminal",
+        "is_sample":  false,
+        "longitude":  121.162019
+    }
 ]

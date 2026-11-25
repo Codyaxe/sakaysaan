@@ -17,8 +17,7 @@ Add your Gemini API key to `.env.json` alongside your existing `ORS_API_KEY` (al
 
 ## 3. Selecting the Gemini Model
 
-Phase 3 uses a **Flash** or **Flash-Lite** model (for example `gemini-2.5-flash` or `gemini-2.5-flash-lite`).  
-Confirm which model name your API key supports before running `AssistantService` (configurable via `--dart-define=GEMINI_MODEL=...` if needed).
+Phase 3 defaults to **`gemini-3.5-flash-lite`** (overrideable via `"GEMINI_MODEL"` in `.env.json` or `--dart-define=GEMINI_MODEL=...`).
 
 ## 4. Running & Building
 

@@ -268,9 +268,10 @@ class _StubLocationService extends LocationService {
 }
 
 void main() {
-  test('Gemini tool definitions declare search_place, plan_trip, and load_trip_on_map', () {
+  test('Gemini tool definitions declare get_user_location, search_place, plan_trip, and load_trip_on_map', () {
     final declarations = AssistantToolbox.geminiFunctionDeclarations;
     expect(declarations.map((d) => d['name']), [
+      'get_user_location',
       'search_place',
       'plan_trip',
       'load_trip_on_map',
@@ -280,6 +281,43 @@ void main() {
       expect((decl['description'] as String).isNotEmpty, isTrue);
       expect(decl['parameters'], isA<Map<String, dynamic>>());
     }
+  });
+
+  test('get_user_location returns live/cached GPS coordinates or clear unavailable error', () async {
+    final repo = _TestTransitRepository();
+    final unavailableToolbox = AssistantToolbox(
+      repository: repo,
+      geocodingService: _StubGeocodingService(),
+      tripPlannerService: DefaultTripPlannerService(
+        repository: repo,
+        roadRouteService: const HaversineDistanceService(),
+        fareCalculator: const FareCalculator(),
+      ),
+    );
+    final unavail = await unavailableToolbox.execute(
+      const AssistantToolCall(name: 'get_user_location'),
+    );
+    expect(unavail.success, isFalse);
+    expect(unavail.data['available'], isFalse);
+
+    final liveToolbox = AssistantToolbox(
+      repository: repo,
+      geocodingService: _StubGeocodingService(),
+      tripPlannerService: DefaultTripPlannerService(
+        repository: repo,
+        roadRouteService: const HaversineDistanceService(),
+        fareCalculator: const FareCalculator(),
+      ),
+      fetchUserLocation: () async => const LatLng(13.9410, 121.1510),
+    );
+    final loc = await liveToolbox.execute(
+      const AssistantToolCall(name: 'get_user_location'),
+    );
+    expect(loc.success, isTrue);
+    expect(loc.data['available'], isTrue);
+    expect(loc.data['latitude'], 13.9410);
+    expect(loc.data['longitude'], 121.1510);
+    expect(loc.citations, contains('User GPS location'));
   });
 
   test('search_place resolves local & geocoded place names to coordinates without duplicates', () async {

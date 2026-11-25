@@ -1,12 +1,12 @@
 {
-  "data_version": "0.1.1-sample",
-  "bounding_box": {
-    "min_lat": 0.0,
-    "max_lat": 1.0,
-    "min_lng": 0.0,
-    "max_lng": 1.0
-  },
-  "source": "sample",
-  "last_verified": "2026-01-01",
-  "is_sample": true
+    "data_version":  "0.2.0-lipa-gpx",
+    "last_verified":  "2026-11-25",
+    "source":  "GPX Route Import (proper_lipa_jeepney_gpx \u0026 proper_batangas_city_jeepney_gpx)",
+    "is_sample":  true,
+    "bounding_box":  {
+                         "min_lat":  13.6272,
+                         "max_lat":  14.2257,
+                         "max_lng":  121.4208,
+                         "min_lng":  120.8919
+                     }
 }

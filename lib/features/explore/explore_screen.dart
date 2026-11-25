@@ -5091,14 +5091,32 @@ class _AiAssistantSheet extends ConsumerWidget {
                           color: AppColors.surface,
                           borderRadius: BorderRadius.circular(24),
                         ),
-                        child: Text(
-                          msg.text,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            height: 20 / 16,
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.textPrimary,
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              msg.text,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                height: 20 / 16,
+                                fontWeight: FontWeight.w500,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                            if (msg.citations.isNotEmpty) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                'Based on: ${msg.citations.join(', ')}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  height: 16 / 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColors.dimmerText,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                     ),

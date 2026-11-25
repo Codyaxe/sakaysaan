@@ -21,9 +21,9 @@ class OrsDistanceService
        _apiKey = apiKey ?? const String.fromEnvironment('ORS_API_KEY');
 
   static const String _directionsEndpoint =
-      'https://api.openrouteservice.org/v2/directions/driving-car';
+      'https://api.heigit.org/openrouteservice/v2/directions/driving-car';
   static const String _baseDirectionsUrl =
-      'https://api.openrouteservice.org/v2/directions';
+      'https://api.heigit.org/openrouteservice/v2/directions';
 
   final DistanceCacheStore cacheStore;
   final http.Client _httpClient;
@@ -429,8 +429,8 @@ class OrsDistanceService
       },
     };
     final uri = Uri.https(
-      'api.openrouteservice.org',
-      '/geocode/autocomplete',
+      'api.heigit.org',
+      '/pelias/v1/autocomplete',
       queryParams,
     );
 

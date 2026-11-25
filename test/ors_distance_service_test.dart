@@ -219,7 +219,7 @@ void main() {
       final client = MockClient((request) async {
         expect(
           request.url.toString(),
-          'https://api.openrouteservice.org/v2/directions/driving-car/geojson',
+          'https://api.heigit.org/openrouteservice/v2/directions/driving-car/geojson',
         );
         expect(request.headers['Authorization'], 'test-key');
         final body = jsonDecode(request.body) as Map<String, dynamic>;
@@ -301,7 +301,7 @@ void main() {
       );
       expect(
         requestedUrl,
-        'https://api.openrouteservice.org/v2/directions/foot-walking/geojson',
+        'https://api.heigit.org/openrouteservice/v2/directions/foot-walking/geojson',
       );
       expect(result.isRoadRouted, isTrue);
     });
@@ -432,7 +432,8 @@ void main() {
         () async {
       final cache = _InMemoryDistanceCacheStore();
       final client = MockClient((request) async {
-        expect(request.url.path, '/geocode/autocomplete');
+        expect(request.url.host, 'api.heigit.org');
+        expect(request.url.path, '/pelias/v1/autocomplete');
         expect(request.url.queryParameters['api_key'], 'test-key');
         expect(request.url.queryParameters['text'], 'SM City Lipa');
         expect(request.url.queryParameters['boundary.country'], 'PH');

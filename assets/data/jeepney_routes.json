@@ -1,24 +1,178 @@
 [
-  {
-    "id": "sample_route_1",
-    "code": "SAMPLE-01",
-    "name": "Sample Route A to B",
-    "origin": "Sample Place A",
-    "destination": "Sample Place B",
-    "notes": "Sample placeholder route for testing only.",
-    "source": "sample",
-    "last_verified": "2026-01-01",
-    "is_sample": true
-  },
-  {
-    "id": "sample_route_2",
-    "code": "SAMPLE-02",
-    "name": "Sample Route Without Stops",
-    "origin": "Sample Place B",
-    "destination": "Sample Place C (No Coordinates)",
-    "notes": null,
-    "source": "sample",
-    "last_verified": "2026-01-01",
-    "is_sample": true
-  }
+    {
+        "source":  "proper_lipa_jeepney_gpx",
+        "id":  "route_lipa_city_batangas_city",
+        "origin":  "SM City Lipa",
+        "destination":  "Batangas City",
+        "notes":  "Imported from proper_lipa_jeepney_gpx/Lipa City - Batangas City.gpx",
+        "name":  "Lipa City - Batangas City",
+        "code":  "LIPA-BATANGAS",
+        "last_verified":  "2026-11-25",
+        "is_sample":  false
+    },
+    {
+        "source":  "proper_lipa_jeepney_gpx",
+        "id":  "route_lipa_city_bauan",
+        "origin":  "SM City Lipa",
+        "destination":  "Bauan",
+        "notes":  "Imported from proper_lipa_jeepney_gpx/Lipa City - Bauan.gpx",
+        "name":  "Lipa City - Bauan",
+        "code":  "LIPA-BAUAN",
+        "last_verified":  "2026-11-25",
+        "is_sample":  false
+    },
+    {
+        "source":  "proper_lipa_jeepney_gpx",
+        "id":  "route_lipa_city_calamba_city_via_tanauan_1",
+        "origin":  "Robinsons Place Lipa",
+        "destination":  "Calamba City",
+        "notes":  "Imported from proper_lipa_jeepney_gpx/Lipa City - Calamba City via Tanauan 1.gpx",
+        "name":  "Lipa City - Calamba City via Tanauan 1",
+        "code":  "LIPA-CALAMBA-1",
+        "last_verified":  "2026-11-25",
+        "is_sample":  false
+    },
+    {
+        "source":  "proper_lipa_jeepney_gpx",
+        "id":  "route_lipa_city_calamba_city_via_tanauan_2",
+        "origin":  "Robinsons Place Lipa",
+        "destination":  "Calamba City",
+        "notes":  "Imported from proper_lipa_jeepney_gpx/Lipa City - Calamba City via Tanauan 2.gpx",
+        "name":  "Lipa City - Calamba City via Tanauan 2",
+        "code":  "LIPA-CALAMBA-2",
+        "last_verified":  "2026-11-25",
+        "is_sample":  false
+    },
+    {
+        "source":  "proper_lipa_jeepney_gpx",
+        "id":  "route_lipa_city_lemery",
+        "origin":  "SM City Lipa",
+        "destination":  "Lemery",
+        "notes":  "Imported from proper_lipa_jeepney_gpx/Lipa City - Lemery.gpx",
+        "name":  "Lipa City - Lemery",
+        "code":  "LIPA-LEMERY",
+        "last_verified":  "2026-11-25",
+        "is_sample":  false
+    },
+    {
+        "source":  "proper_lipa_jeepney_gpx",
+        "id":  "route_lipa_city_lobo",
+        "origin":  "Robinsons Place Lipa",
+        "destination":  "Lobo",
+        "notes":  "Imported from proper_lipa_jeepney_gpx/Lipa City - Lobo.gpx",
+        "name":  "Lipa City - Lobo",
+        "code":  "LIPA-LOBO",
+        "last_verified":  "2026-11-25",
+        "is_sample":  false
+    },
+    {
+        "source":  "proper_lipa_jeepney_gpx",
+        "id":  "route_lipa_city_malabanan_balete",
+        "origin":  "Levitown",
+        "destination":  "Malabanan (Balete)",
+        "notes":  "Imported from proper_lipa_jeepney_gpx/Lipa City - Malabanan (Balete).gpx",
+        "name":  "Lipa City - Malabanan (Balete)",
+        "code":  "LIPA-BALETE",
+        "last_verified":  "2026-11-25",
+        "is_sample":  false
+    },
+    {
+        "source":  "proper_lipa_jeepney_gpx",
+        "id":  "route_lipa_city_mataas_na_kahoy",
+        "origin":  "Robinsons Place Lipa",
+        "destination":  "Mataas na Kahoy",
+        "notes":  "Imported from proper_lipa_jeepney_gpx/Lipa City - Mataas na Kahoy.gpx",
+        "name":  "Lipa City - Mataas na Kahoy",
+        "code":  "LIPA-MNK",
+        "last_verified":  "2026-11-25",
+        "is_sample":  false
+    },
+    {
+        "source":  "proper_lipa_jeepney_gpx",
+        "id":  "route_lipa_city_rosario_1",
+        "origin":  "Lipa Medix Medical Hospital",
+        "destination":  "Rosario",
+        "notes":  "Imported from proper_lipa_jeepney_gpx/Lipa City - Rosario 1.gpx",
+        "name":  "Lipa City - Rosario 1",
+        "code":  "LIPA-ROSARIO-1",
+        "last_verified":  "2026-11-25",
+        "is_sample":  false
+    },
+    {
+        "source":  "proper_lipa_jeepney_gpx",
+        "id":  "route_lipa_city_rosario_2",
+        "origin":  "SM City Lipa",
+        "destination":  "Rosario",
+        "notes":  "Imported from proper_lipa_jeepney_gpx/Lipa City - Rosario 2.gpx",
+        "name":  "Lipa City - Rosario 2",
+        "code":  "LIPA-ROSARIO-2",
+        "last_verified":  "2026-11-25",
+        "is_sample":  false
+    },
+    {
+        "source":  "proper_lipa_jeepney_gpx",
+        "id":  "route_lipa_city_san_juan",
+        "origin":  "San Sebastian Cathedral",
+        "destination":  "San Juan",
+        "notes":  "Imported from proper_lipa_jeepney_gpx/Lipa City - San Juan.gpx",
+        "name":  "Lipa City - San Juan",
+        "code":  "LIPA-SANJUAN",
+        "last_verified":  "2026-11-25",
+        "is_sample":  false
+    },
+    {
+        "source":  "proper_lipa_jeepney_gpx",
+        "id":  "route_lipa_city_tanauan_1",
+        "origin":  "Robinsons Place Lipa",
+        "destination":  "Tanauan",
+        "notes":  "Imported from proper_lipa_jeepney_gpx/Lipa City - Tanauan 1.gpx",
+        "name":  "Lipa City - Tanauan 1",
+        "code":  "LIPA-TANAUAN-1",
+        "last_verified":  "2026-11-25",
+        "is_sample":  false
+    },
+    {
+        "source":  "proper_lipa_jeepney_gpx",
+        "id":  "route_lipa_city_tanauan_2",
+        "origin":  "Lipa Medix Medical Hospital",
+        "destination":  "Tanauan",
+        "notes":  "Imported from proper_lipa_jeepney_gpx/Lipa City - Tanauan 2.gpx",
+        "name":  "Lipa City - Tanauan 2",
+        "code":  "LIPA-TANAUAN-2",
+        "last_verified":  "2026-11-25",
+        "is_sample":  false
+    },
+    {
+        "source":  "proper_lipa_jeepney_gpx",
+        "id":  "route_lipa_city_tiaong_quezon_1",
+        "origin":  "Lipa Medix Medical Hospital",
+        "destination":  "Tiaong (Quezon)",
+        "notes":  "Imported from proper_lipa_jeepney_gpx/Lipa City - Tiaong (Quezon) 1.gpx",
+        "name":  "Lipa City - Tiaong (Quezon) 1",
+        "code":  "LIPA-TIAONG-1",
+        "last_verified":  "2026-11-25",
+        "is_sample":  false
+    },
+    {
+        "source":  "proper_lipa_jeepney_gpx",
+        "id":  "route_lipa_city_tiaong_quezon_2",
+        "origin":  "San Sebastian Cathedral",
+        "destination":  "Tiaong (Quezon)",
+        "notes":  "Imported from proper_lipa_jeepney_gpx/Lipa City - Tiaong (Quezon) 2.gpx",
+        "name":  "Lipa City - Tiaong (Quezon) 2",
+        "code":  "LIPA-TIAONG-2",
+        "last_verified":  "2026-11-25",
+        "is_sample":  false
+    },
+    {
+        "source":  "proper_batangas_city_jeepney_gpx",
+        "id":  "route_batangas_city_lipa_city_route",
+        "origin":  "Alangilan / Diversion Rd (Batangas City)",
+        "destination":  "SM City Lipa Grand Terminal",
+        "notes":  "Imported from proper_batangas_city_jeepney_gpx/Batangas City-Lipa City Route.gpx",
+        "name":  "Batangas City-Lipa City Route",
+        "code":  "BATANGAS-LIPA",
+        "last_verified":  "2026-11-25",
+        "is_sample":  false
+    }
 ]

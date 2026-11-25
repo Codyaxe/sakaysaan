@@ -8,6 +8,7 @@ import 'distance_service.dart';
 import 'trip_planner_service.dart';
 
 enum AssistantToolName {
+  getUserLocation('get_user_location'),
   searchPlace('search_place'),
   planTrip('plan_trip'),
   loadTripOnMap('load_trip_on_map');
@@ -132,11 +133,14 @@ class AssistantPlaceMatch {
 
 typedef TripMapLoader = FutureOr<void> Function(TripPlanOption option);
 typedef PassengerTypeReader = PassengerType Function();
+typedef UserCoordinateReader = LatLng? Function();
+typedef UserLocationFetcher = Future<LatLng?> Function();
 
-/// Defines and executes the three AI assistant tools:
-/// 1. `search_place`
-/// 2. `plan_trip`
-/// 3. `load_trip_on_map`
+/// Defines and executes the four AI assistant tools:
+/// 1. `get_user_location`
+/// 2. `search_place`
+/// 3. `plan_trip`
+/// 4. `load_trip_on_map`
 class AssistantToolbox {
   AssistantToolbox({
     required this.repository,
@@ -144,6 +148,8 @@ class AssistantToolbox {
     required this.tripPlannerService,
     this.onLoadTripOnMap,
     this.readPassengerType,
+    this.readUserCoordinate,
+    this.fetchUserLocation,
   });
 
   final TransitRepository repository;
@@ -151,10 +157,23 @@ class AssistantToolbox {
   final TripPlannerService tripPlannerService;
   final TripMapLoader? onLoadTripOnMap;
   final PassengerTypeReader? readPassengerType;
+  final UserCoordinateReader? readUserCoordinate;
+  final UserLocationFetcher? fetchUserLocation;
 
   final Map<String, TripPlanOption> _plannedOptionsById = {};
 
   static const List<AssistantToolDefinition> toolDefinitions = [
+    AssistantToolDefinition(
+      name: AssistantToolName.getUserLocation,
+      description:
+          'Gets the user current GPS latitude and longitude coordinates. '
+          'Call this first whenever the user asks to go, route, commute, or navigate '
+          'to a destination without naming a starting point.',
+      parametersSchema: {
+        'type': 'object',
+        'properties': <String, dynamic>{},
+      },
+    ),
     AssistantToolDefinition(
       name: AssistantToolName.searchPlace,
       description:
@@ -269,6 +288,9 @@ class AssistantToolbox {
     }
 
     switch (parsedName) {
+      case AssistantToolName.getUserLocation:
+        return getUserLocation();
+
       case AssistantToolName.searchPlace:
         final query = call.arguments['query']?.toString() ?? '';
         final focusLat = _readDouble(call.arguments['focus_lat']);
@@ -323,6 +345,40 @@ class AssistantToolbox {
     }
   }
 
+  /// Tool 0: Gets the user's current GPS coordinates.
+  Future<AssistantToolResult> getUserLocation() async {
+    LatLng? coord;
+    try {
+      coord = await fetchUserLocation?.call();
+    } catch (_) {
+      coord = null;
+    }
+    coord ??= readUserCoordinate?.call();
+
+    if (coord == null) {
+      return const AssistantToolResult(
+        toolName: 'get_user_location',
+        success: false,
+        data: {'available': false},
+        errorMessage:
+            'User GPS location is unavailable or location permission is denied. '
+            'Ask the user where they are starting from.',
+      );
+    }
+
+    return AssistantToolResult(
+      toolName: 'get_user_location',
+      success: true,
+      data: {
+        'available': true,
+        'latitude': coord.latitude,
+        'longitude': coord.longitude,
+        'source': 'Device GPS',
+      },
+      citations: const ['User GPS location'],
+    );
+  }
+
   /// Tool 1: Turns a place name the user typed into coordinates.
   Future<AssistantToolResult> searchPlace({
     required String query,
@@ -374,7 +430,7 @@ class AssistantToolbox {
 
     final remoteResult = await geocodingService.searchPlaces(
       query: trimmed,
-      focusPoint: focusPoint,
+      focusPoint: focusPoint ?? readUserCoordinate?.call(),
     );
 
     final matches = <AssistantPlaceMatch>[];
