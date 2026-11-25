@@ -66,7 +66,7 @@ class SettingsScreen extends ConsumerWidget {
                 const SizedBox(height: 10),
                 _SettingsMenuItem(
                   icon: Icons.location_on_outlined,
-                  label: 'Locations',
+                  label: 'Vehicle Routes',
                   onTap: () => _openTransitDirectory(context),
                 ),
                 const SizedBox(height: 10),
@@ -384,7 +384,7 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 18),
                   Text(
-                    'Locations',
+                    'Vehicle Routes',
                     style: TextStyle(
                       fontSize: 24,
                       height: 32 / 24,

@@ -410,7 +410,7 @@ void main() {
 
       await tester.tap(find.text('Settings').last);
       await tester.pumpAndSettle();
-      expect(find.text('Locations'), findsOneWidget);
+      expect(find.text('Vehicle Routes'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('About SakaySaan'),
         150,

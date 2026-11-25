@@ -288,7 +288,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Locations'));
+    await tester.tap(find.text('Vehicle Routes'));
     await tester.pumpAndSettle();
 
     for (final mode in TransportMode.values) {
