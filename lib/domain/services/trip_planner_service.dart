@@ -577,11 +577,9 @@ class DefaultTripPlannerService implements TripPlannerService {
       if (baseRoadPoints.length < 2) continue;
 
       final hasRealHighwayGeometry = gpxPolyline.length >= 2;
-      final allowReverse = !_hasDirectionalPair(route, jeepneyRoutes);
+      // Strictly follow the GPX route's Start -> End direction of travel.
       final variants = <({List<LatLng> roadPoints, bool isReverse})>[
         (roadPoints: baseRoadPoints, isReverse: false),
-        if (allowReverse)
-          (roadPoints: baseRoadPoints.reversed.toList(), isReverse: true),
       ];
 
       for (final variant in variants) {
@@ -993,22 +991,6 @@ class DefaultTripPlannerService implements TripPlannerService {
       activeFareRule: activeFareRule,
       travelTimeRule: travelTimeRule,
     );
-  }
-
-  static bool _hasDirectionalPair(
-    JeepneyRoute route,
-    List<JeepneyRoute> allRoutes,
-  ) {
-    final code = route.code.trim().toUpperCase();
-    if (code.endsWith('-1')) {
-      final pair = '${code.substring(0, code.length - 2)}-2';
-      return allRoutes.any((r) => r.code.trim().toUpperCase() == pair);
-    }
-    if (code.endsWith('-2')) {
-      final pair = '${code.substring(0, code.length - 2)}-1';
-      return allRoutes.any((r) => r.code.trim().toUpperCase() == pair);
-    }
-    return false;
   }
 
   static ({

@@ -546,7 +546,16 @@ void main() {
     final jeepLegs =
         top.legs.where((l) => l.mode == PlannedLegMode.jeepney).toList();
     expect(jeepLegs, isNotEmpty);
-    expect(jeepLegs.first.jeepneyRoute!.code, isNot(contains('CALAMBA')));
+    // Must strictly follow GPX Start->End direction: Batangas City-Lipa City Route goes Tambo -> SM City Lipa,
+    // whereas Lipa City - Lobo starts at SM City Lipa -> Lobo and must NOT be reversed/suggested.
+    expect(jeepLegs.first.jeepneyRoute!.code, 'BATANGAS-LIPA');
+    for (final opt in result.options) {
+      for (final leg in opt.legs) {
+        if (leg.mode == PlannedLegMode.jeepney) {
+          expect(leg.jeepneyRoute?.code, isNot('LIPA-LOBO'));
+        }
+      }
+    }
     // Jeepney leg uses the actual sliced GPX highway geometry (multi-vertex road curve)
     expect(jeepLegs.first.polyline.length, greaterThan(2));
     // Boarding point is projected onto the highway right north of the user (~121.144),
