@@ -679,6 +679,11 @@ void main() {
 
     expect(find.text('App version'), findsOneWidget);
     expect(find.text('1.1.0+2'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Geographic bounds'),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Geographic bounds'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Routes by Vehicle Type'),
@@ -705,6 +710,11 @@ void main() {
 
     expect(find.text('Drop a Pin or Search Places'), findsOneWidget);
     expect(find.text('Dynamic Jeepney & Bus Hail Points'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Personalize Budget, Modes & AI'),
+      150,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('Personalize Budget, Modes & AI'), findsOneWidget);
   });
 }

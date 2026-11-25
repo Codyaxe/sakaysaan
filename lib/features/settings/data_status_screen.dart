@@ -124,22 +124,6 @@ class DataStatusScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 10),
                       _StatusMetricCard(
-                        icon: Icons.public_rounded,
-                        label: 'Geographic bounds',
-                        value: coverageText,
-                        accentBadge: false,
-                      ),
-                      const SizedBox(height: 10),
-                      _StatusMetricCard(
-                        icon: Icons.verified_user_outlined,
-                        label: 'Release data state',
-                        value: summary.hasSampleData
-                            ? 'Contains sample rows'
-                            : 'Production ready',
-                        accentBadge: summary.hasSampleData,
-                      ),
-                      const SizedBox(height: 10),
-                      _StatusMetricCard(
                         icon: Icons.route_outlined,
                         label: 'Routes with zero stops',
                         value: '${summary.routesWithZeroStops}',
@@ -160,6 +144,22 @@ class DataStatusScreen extends ConsumerWidget {
                           summary.oldestLastVerified,
                         ),
                         accentBadge: false,
+                      ),
+                      const SizedBox(height: 10),
+                      _StatusMetricCard(
+                        icon: Icons.public_rounded,
+                        label: 'Geographic bounds',
+                        value: coverageText,
+                        accentBadge: false,
+                      ),
+                      const SizedBox(height: 10),
+                      _StatusMetricCard(
+                        icon: Icons.verified_user_outlined,
+                        label: 'Release data state',
+                        value: summary.hasSampleData
+                            ? 'Contains sample rows'
+                            : 'Production ready',
+                        accentBadge: summary.hasSampleData,
                       ),
                       const SizedBox(height: 10),
                       _StatusMetricCard(
