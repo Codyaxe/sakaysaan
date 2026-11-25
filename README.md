@@ -1,269 +1,308 @@
-# SakaySaan
+<div align="center">
 
-Android-first Flutter (Dart) app that helps commuters in Lipa City, Batangas find jeepney routes, tricycle service areas, estimated fares, and travel times using locally verified JSON data imported into SQLite.
+# 🚌 SakaySaan
 
-## Stack & Architecture
+### Your offline-first commute guide for the Philippines
 
-- **Flutter + Dart** (null-safe), Material 3, light & dark mode
-- **State management:** `flutter_riverpod`
-- **Local database:** `sqflite` (SQLite with `PRAGMA foreign_keys = ON`)
-- **Folder layout:**
-  - `lib/core/` — theme, string helpers, shared widgets (`SampleDataBanner`, `MetadataCard`), Riverpod providers
-  - `lib/data/` — SQLite schema (`AppDatabase`), JSON asset loader (`JsonDataLoader`), repository (`SqliteTransitRepository`)
-  - `lib/domain/` — models, `DataValidator`, `DistanceService` (`HaversineDistanceService`), `FareCalculator`, `AssistantService` (stub), `NotificationService` (stub), repository interface
-  - `lib/features/` — `routes`, `tricycle_areas`, `fare_estimator`, `assistant`, `alerts`, `settings` (including Data Status)
-  - `assets/data/` — bundled JSON data files imported into SQLite on first launch and whenever `meta.json`'s `data_version` changes
-  - `tool/validate_data.dart` — standalone data validator CLI
+Jeepney · Bus · UV Express · Rail · Ferry · Tricycle · and more, from **Batanes to Tawi-Tawi**.
 
-## Setup & Commands
+<br>
 
-1. **Install dependencies:**
-   ```bash
-   flutter pub get
-   ```
-2. **Validate data files:**
-   ```bash
-   dart run tool/validate_data.dart
-   ```
-   To verify release readiness (fails if any record has `"is_sample": true`):
-   ```bash
-   dart run tool/validate_data.dart --release
-   ```
-3. **Run static analysis:**
-   ```bash
-   flutter analyze
-   ```
-4. **Run unit & widget tests (includes validator checks):**
-   ```bash
-   flutter test
-   ```
-5. **Run the app on the `Medium_Phone_API_37.0` Android emulator (or any connected device):**
-   Launch the emulator (if not already running), then run the app:
-   ```powershell
-   flutter emulators --launch Medium_Phone_API_37.0
-   flutter run -d emulator-5554
-   flutter run -d emulator-5554 --dart-define-from-file=.env.json
-   ```
-   _(If `flutter emulators --launch` fails with exit code 1 due to a saved snapshot, start it without the snapshot first, then run `flutter run -d emulator-5554`:)_
-   ```powershell
-   & "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -avd Medium_Phone_API_37.0 -no-snapshot-load
-   ```
-6. **Build a release APK (with `.env.json` API keys):**
-   ```powershell
-   flutter build apk --release --dart-define-from-file=.env.json
-   ```
-   The release APK is written to `build\app\outputs\flutter-apk\app-release.apk`.
+![Platform](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white)
+![Flutter](https://img.shields.io/badge/Flutter-Dart-02569B?logo=flutter&logoColor=white)
+![App](https://img.shields.io/badge/app-v1.1.0%2B2-blue)
+![Dataset](https://img.shields.io/badge/dataset-v1.0.0-success)
+![Routes](https://img.shields.io/badge/GPX%20routes-1%2C670-orange)
+![Verified](https://img.shields.io/badge/last%20verified-2026--11--25-lightgrey)
 
-## Data Integrity Policy
+[**Overview**](#-overview) ·
+[**By the numbers**](#-by-the-numbers) ·
+[**Features**](#-features) ·
+[**Architecture**](#-stack--architecture) ·
+[**Getting started**](#-getting-started) ·
+[**Data integrity**](#-data-integrity-policy)
 
-- All transit data comes strictly from `assets/data/*.json`.
-- Missing/null fields are shown as `No data yet`.
-- Every sample placeholder record is marked `"is_sample": true`, which triggers a visible **`Sample data - not real`** banner in the UI and causes release builds (and `--release` validation) to fail.
-- Whenever you update the JSON files, bump `data_version` in `assets/data/meta.json` so the app re-imports all tables atomically on next launch.
+</div>
 
-## Exact JSON Format (`assets/data/`)
+---
 
-All dates (`effective_date`, `last_verified`) must use ISO-8601 format (e.g. `"2026-01-15"`). Optional `"is_sample"` defaults to `false` when omitted.
+## 📖 Overview
 
-### 1. `assets/data/meta.json` (JSON object)
+SakaySaan is an **Android-first Flutter (Dart)** commute guide. It ships **1,670 GPX-backed routes** (about **133,000 km** of road and sea corridor) inside the app, so riders can:
 
-```json
-{
-  "data_version": "1.0.0",
-  "bounding_box": {
-    "min_lat": 0.0,
-    "max_lat": 1.0,
-    "min_lng": 0.0,
-    "max_lng": 1.0
-  },
-  "source": "Official source description",
-  "last_verified": "2026-01-15",
-  "is_sample": false
-}
+- 🔍 Find jeepney, bus, UV Express, rail, ferry, tricycle, and other public-transport paths
+- 💸 Estimate fares and travel times
+- 🗺️ Build multi-stop trips on a map
+- 🤖 Ask **SakaySaan AI** to plan a commute
+
+Everything runs on locally verified JSON imported into SQLite, with _optional_ online geocoding, road snapping, and Gemini.
+
+|                     |                                             |
+| :------------------ | :------------------------------------------ |
+| **App version**     | `1.1.0+2`                                   |
+| **Dataset version** | `1.0.0` (read from `assets/data/meta.json`) |
+| **Last verified**   | `2026-11-25`                                |
+
+---
+
+## 📊 By the numbers
+
+Bundled offline in the app. No account and no live GTFS feed required.
+
+|                    Stat | What it covers                                                   |
+| ----------------------: | :--------------------------------------------------------------- |
+|               **1,670** | road-following GPX routes across **11** vehicle types            |
+|         **~133,000 km** | of mapped corridor (about **80 km** per route on average)        |
+|            **185,000+** | coordinate points stitched into polylines                        |
+|               **1,168** | geocoded landmarks and terminals                                 |
+|               **3,478** | named stops, stations, and ports                                 |
+|                  **20** | fare matrices (**9** official LTFRB, **11** estimated fallbacks) |
+| **Batanes → Tawi-Tawi** | nationwide bounding box (`4.54°–22.67°N`, `114.31°–126.73°E`)    |
+
+### Routes by mode
+
+| Mode                       |    Routes | Share                        |
+| :------------------------- | --------: | :--------------------------- |
+| 🚌 Bus                     | **1,123** | `█████████████░░░░░░░` 67.2% |
+| 🚐 Jeepney                 |   **338** | `████░░░░░░░░░░░░░░░░` 20.2% |
+| ⛴️ Ferry                   |   **107** | `█░░░░░░░░░░░░░░░░░░░` 6.4%  |
+| 🚖 Share taxi / UV Express |    **51** | `█░░░░░░░░░░░░░░░░░░░` 3.1%  |
+| 🚆 Railway                 |    **29** | `░░░░░░░░░░░░░░░░░░░░` 1.7%  |
+| 🚂 Train                   |    **10** | `░░░░░░░░░░░░░░░░░░░░` 0.6%  |
+| 🚈 Light rail              |     **6** | `░░░░░░░░░░░░░░░░░░░░` 0.4%  |
+| 🚇 Subway                  |     **2** | `░░░░░░░░░░░░░░░░░░░░` 0.1%  |
+| 🛺 Tricycle                |     **2** | `░░░░░░░░░░░░░░░░░░░░` 0.1%  |
+| 🚤 Motorboat               |     **1** | `░░░░░░░░░░░░░░░░░░░░` <0.1% |
+| 🚐 Van                     |     **1** | `░░░░░░░░░░░░░░░░░░░░` <0.1% |
+| **Total**                  | **1,670** |                              |
+
+---
+
+## ✨ Features
+
+### 🗺️ Explore map
+
+- OpenStreetMap base map (`flutter_map`) with light/dark app chrome and Grift typography
+- GPS recenter on launch, plus a **Recenter** control when follow mode is disengaged
+- **Live heading** during navigation: GPS course blended with device compass, jitter smoothing, and a weak-GPS banner that keeps the last known position
+- **Landmark search** in the top bar: local `places.json` first, then online geocoding when a key and network are available
+- **Long-press anywhere** to drop a pin, reverse-geocode a label, and preview travel from the current location
+- **Multi-stop trip builder:** add, drag, and snap stops; tap a trip polyline to inspect a leg; fit the camera to the whole trip
+- **Viewport-filtered overlays:** only GPX-backed routes that cross the current map view are listed; zoom in (~13.5+) to show nearby place bubbles
+- **All Routes** picker with search and 11 mode filters, plus a **Trip (N stops)** pill when a planned trip is active
+- **Navigation preview** with estimated fare, time, and distance (road network when online, straight-line fallback offline)
+- **Start Navigation** for GPS → pin or a full multi-stop itinerary, including walk vs. ride legs drawn on the map
+- **Save the current trip** to Bookmarks by name (unique names; overwrite or keep both)
+- **Map & location controls** sheet: location-permission toggle and a simulate-offline mode for testing fallbacks
+- Reduce-motion aware page transitions (fade only when system animations are disabled)
+
+### 🚍 Eleven transport modes
+
+Jeepney, bus, ferry, light rail, motorboat, railway, share taxi (UV Express), subway, train, tricycle, and van.
+
+> [!NOTE]
+> **Jeepney** uses flexible-route boarding along the road corridor (hail or alight anywhere the jeepney passes). All other modes are **stop-based**: stations, terminals, ports, or defined stops.
+
+Each mode has its own vehicle logo, color, and directory title in **Settings → Vehicle Routes**.
+
+### 🔖 Bookmarks
+
+- Save **destinations** (places), **transit routes**, and **named multi-stop trips**
+- Filter chips: **All**, **Destinations**, **Routes**
+- Empty state that jumps back to Explore search
+- Saved trips persist in SQLite (`saved_trips`)
+
+### 🤖 SakaySaan AI
+
+Opened from the Explore **Ask SakaySaan AI** button. Powered by Gemini; requires `GEMINI_API_KEY` and internet.
+
+- Chat with formatted replies and source citations
+- **Tools:** `get_user_location`, `search_place`, `plan_trip` (up to five ranked options), `load_trip_on_map`
+- Applies **Settings → Personal profile** automatically: PWD/Senior/Student discount, max budget, preferred vehicles, money vs. speed, walking threshold
+- Loads a chosen option into the Explore trip builder so you can edit stops, bookmark, or navigate
+- Clear offline and missing-key messages when Gemini cannot run
+
+### 💰 Fare estimator
+
+Found at **Settings → Personal → Fare Estimator**.
+
+- Origin and destination place pickers (viewport-biased when many places exist), with swap
+- All 11 modes, plus **service class** where multiple matrices exist (e.g. Traditional vs. Modern Jeepney; provincial / city / P2P bus)
+- Regular vs. discounted passenger type
+- **Official**, **Operator**, and **Estimated** confidence badges
+- Distance-based and flat rules, point-to-point **fixed fares** when present (these win over rules), fare ranges, and a 20% discount when configured
+- Travel-time estimate from `travel_time_rules.json` average speeds
+- Rail notice when a station-to-station matrix is not populated yet
+
+### 🧭 Vehicle routes & route details
+
+- **Settings → Vehicle Routes:** counts of routes in the current map view, per mode
+- Searchable, viewport-filtered route lists
+- **Route detail:** origin, destination, notes, ordered stops, metadata footer, and a sample-data banner when needed
+- **Tricycle TODA / zone browser** and zone detail (places in a zone) when `tricycle_zones.json` has records
+
+### 🔔 Fare alerts & history
+
+Found at **Settings → Notification**.
+
+- Newest-first official fare-history cards (`fare_history.json`)
+- Subscribe/unsubscribe toggle (in-app stub until Firebase Cloud Messaging arrives in a later phase)
+
+### ⚙️ Settings, accessibility & help
+
+| Section                           | What you get                                                                                                                                                                 |
+| :-------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Personal**                      | PWD/Senior/Student fare (20%), max trip budget (presets or custom PHP), preferred transport chips, money vs. speed slider, walking threshold (0.2–3.0 km with presets)       |
+| **Accessibility**                 | System, light, or dark theme                                                                                                                                                 |
+| **Language**                      | English (default)                                                                                                                                                            |
+| **About SakaySaan / Data Status** | App version, dataset version, geographic bounds, sample vs. production state, active commute profile, routes-by-mode counts, per-table record counts, oldest `last_verified` |
+| **Help**                          | Pin/search, jeepney vs. stop-based boarding, viewport lists, personalization, fare confidence, offline vs. online                                                            |
+
+A visible **Sample data - not real** banner appears on any screen showing placeholder rows.
+
+### 🧮 Trip planning & distance (engine)
+
+- Local routing engine ranks options by **cheapest**, **fastest**, or **balanced** (from the money/speed slider), with transfer and walking caps
+- OpenRouteService driving-car snapping and geocoding when `ORS_API_KEY` is set; otherwise Haversine / straight-line
+- SQLite distance cache, so repeated origin–destination pairs skip the network
+
+> [!TIP]
+> **Offline:** bundled routes, places, GPX tracks, bookmarks, and fare math all keep working. Only live snapping, geocoding, and AI need a connection.
+
+### 🔄 Data pipeline
+
+- Bundled JSON in `assets/data/` is imported into SQLite on first launch and whenever `data_version` changes
+- `route_geometries.json` keeps full road-following GPX polylines for map drawing (not copied into every SQL route row)
+- `dart run tool/validate_data.dart` validates the data (add `--release` to forbid `"is_sample": true`)
+- Missing fields render as **No data yet**; release builds refuse sample rows
+
+---
+
+## 🏗️ Stack & Architecture
+
+| Layer                | Technology                                                            |
+| :------------------- | :-------------------------------------------------------------------- |
+| **Framework**        | Flutter + Dart (null-safe), Material 3, Grift font, light & dark mode |
+| **State management** | `flutter_riverpod`                                                    |
+| **Maps**             | `flutter_map` + `latlong2` (OSM tiles)                                |
+| **Local database**   | `sqflite` (SQLite with `PRAGMA foreign_keys = ON`)                    |
+| **Network**          | `http` for OpenRouteService and Gemini                                |
+
+### Folder layout
+
+```text
+.
+├── lib/
+│   ├── core/          # theme, string helpers, shared widgets
+│   │                  # (SampleDataBanner, MetadataFooter, vehicle logos), Riverpod providers
+│   ├── data/          # AppDatabase (SQLite schema), JsonDataLoader, SqliteTransitRepository,
+│   │                  # ORS distance/geocoding, Gemini assistant, GPX geometry store,
+│   │                  # saved-trip and distance-cache stores
+│   ├── domain/        # models, DataValidator, FareCalculator, TripPlannerService,
+│   │                  # distance/location/assistant/notification interfaces
+│   └── features/
+│       ├── explore/
+│       ├── bookmarks/
+│       ├── routes/
+│       ├── tricycle_areas/
+│       ├── fare_estimator/
+│       ├── assistant/
+│       ├── alerts/
+│       └── settings/  # Personal, Data Status, Help
+├── assets/data/       # bundled JSON (+ route_geometries.json polylines)
+├── tool/
+│   └── validate_data.dart   # standalone data validator CLI
+└── .env.example.json  # ORS_API_KEY, GEMINI_API_KEY, GEMINI_MODEL
 ```
 
-- Required: `data_version` (non-empty string), `bounding_box` (`min_lat < max_lat`, `min_lng < max_lng`).
-- Optional: `source`, `last_verified` (ISO date), `is_sample` (bool).
+---
 
-### 2. `assets/data/places.json` (JSON array)
+## 🚀 Getting started
 
-```json
-[
-  {
-    "id": "place_001",
-    "name": "Place Name",
-    "category": "landmark",
-    "latitude": 0.1,
-    "longitude": 0.1,
-    "source": "Survey / official source",
-    "last_verified": "2026-01-15",
-    "is_sample": false
-  }
-]
+### 1. Install dependencies
+
+```bash
+flutter pub get
 ```
 
-- Required: `id` (unique), `name`, `source`, `last_verified`.
-- Nullable: `category`, `latitude`, `longitude` (if provided, both must be numeric and inside `meta.json`'s `bounding_box`).
+### 2. Validate data files
 
-### 3. `assets/data/jeepney_routes.json` (JSON array)
-
-```json
-[
-  {
-    "id": "route_001",
-    "code": "CODE-01",
-    "name": "Route Display Name",
-    "origin": "Origin Name",
-    "destination": "Destination Name",
-    "notes": "Optional operating notes",
-    "source": "Survey / official source",
-    "last_verified": "2026-01-15",
-    "is_sample": false
-  }
-]
+```bash
+dart run tool/validate_data.dart
 ```
 
-- Required: `id` (unique), `code`, `name`, `origin`, `destination`, `source`, `last_verified`.
-- Nullable: `notes`.
+Check release readiness (fails if any record has `"is_sample": true`):
 
-### 4. `assets/data/route_stops.json` (JSON array)
-
-```json
-[
-  {
-    "id": "stop_001",
-    "route_id": "route_001",
-    "stop_order": 1,
-    "stop_name": "First Stop",
-    "latitude": 0.1,
-    "longitude": 0.1,
-    "source": "Survey / official source",
-    "last_verified": "2026-01-15",
-    "is_sample": false
-  }
-]
+```bash
+dart run tool/validate_data.dart --release
 ```
 
-- Required: `id` (unique), `route_id` (FK -> `jeepney_routes.id`), `stop_order` (integer `>= 1`), `stop_name`.
-- Nullable/optional: `latitude`, `longitude` (must be inside `bounding_box` when set), `source`, `last_verified`.
+### 3. Run static analysis
 
-### 5. `assets/data/tricycle_zones.json` (JSON array)
-
-```json
-[
-  {
-    "id": "zone_001",
-    "name": "TODA / Zone Name",
-    "description": "Service area summary",
-    "boundary_notes": "Coverage limits or street boundaries",
-    "source": "TODA / city ordinance",
-    "last_verified": "2026-01-15",
-    "is_sample": false
-  }
-]
+```bash
+flutter analyze
 ```
 
-- Required: `id` (unique), `name`, `source`, `last_verified`.
-- Nullable: `description`, `boundary_notes`.
+### 4. Run unit & widget tests
 
-### 6. `assets/data/tricycle_zone_places.json` (JSON array)
+Includes validator checks.
 
-```json
-[
-  {
-    "id": "tzp_001",
-    "zone_id": "zone_001",
-    "place_id": "place_001",
-    "source": "TODA / survey",
-    "last_verified": "2026-01-15",
-    "is_sample": false
-  }
-]
+```bash
+flutter test
 ```
 
-- Required: `id` (unique), `zone_id` (FK -> `tricycle_zones.id`), `place_id` (FK -> `places.id`).
-- Optional: `source`, `last_verified`.
+### 5. Run on the Android emulator
 
-### 7. `assets/data/fare_rules.json` (JSON array)
+Launch `Medium_Phone_API_37.0` (if it is not already running), then run the app on it or on any connected device:
 
-```json
-[
-  {
-    "id": "rule_001",
-    "mode": "jeepney",
-    "fare_type": "distance_based",
-    "base_fare": 10.0,
-    "base_distance_km": 2.0,
-    "per_additional_km": 1.0,
-    "discount_pct": 10.0,
-    "effective_date": "2026-01-15",
-    "source": "Official fare matrix",
-    "last_verified": "2026-01-15",
-    "is_sample": false
-  }
-]
+```powershell
+flutter emulators --launch Medium_Phone_API_37.0
+flutter run -d emulator-5554
+flutter run -d emulator-5554 --dart-define-from-file=.env.json
 ```
 
-- Required: `id` (unique), `mode` (`"jeepney"` | `"tricycle"`), `fare_type` (`"distance_based"` | `"flat"`), `base_fare` (`>= 0`), `effective_date` (ISO date), `source`, `last_verified`.
-- Required when `fare_type == "distance_based"`: `base_distance_km` (`>= 0`), `per_additional_km` (`>= 0`).
-- Nullable: `discount_pct` (`0..100`; applied only to `Discounted` passengers when non-null).
+<details>
+<summary><b>Emulator won't launch?</b></summary>
 
-### 8. `assets/data/fixed_fares.json` (JSON array)
+<br>
 
-```json
-[
-  {
-    "id": "fixed_001",
-    "mode": "tricycle",
-    "origin_place_id": "place_001",
-    "destination_place_id": "place_002",
-    "fare": 25.0,
-    "source": "Official tariff",
-    "last_verified": "2026-01-15",
-    "is_sample": false
-  }
-]
+If `flutter emulators --launch` fails with exit code 1 due to a saved snapshot, start it without the snapshot first, then run `flutter run -d emulator-5554`:
+
+```powershell
+& "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -avd Medium_Phone_API_37.0 -no-snapshot-load
 ```
 
-- Required: `id` (unique), `mode` (`"jeepney"` | `"tricycle"`), `origin_place_id` (FK -> `places.id`), `destination_place_id` (FK -> `places.id`), `fare` (`>= 0`), `source`, `last_verified`.
-- Note: Fixed fares are matched strictly by `(mode, origin_place_id, destination_place_id)` and take precedence over `fare_rules.json`. Add reverse pairs explicitly if fares apply in both directions.
+</details>
 
-### 9. `assets/data/fare_history.json` (JSON array)
+### 6. Add API keys _(optional)_
 
-```json
-[
-  {
-    "id": "hist_001",
-    "mode": "jeepney",
-    "old_fare": 9.0,
-    "new_fare": 10.0,
-    "effective_date": "2026-01-15",
-    "announcement_text": "Official announcement summary",
-    "source": "Official memorandum",
-    "last_verified": "2026-01-15",
-    "is_sample": false
-  }
-]
+Copy `.env.example.json` to `.env.json` and set:
+
+| Key                               | Powers                    |
+| :-------------------------------- | :------------------------ |
+| `ORS_API_KEY`                     | Road snapping & geocoding |
+| `GEMINI_API_KEY` / `GEMINI_MODEL` | SakaySaan AI              |
+
+> [!NOTE]
+> Keys are optional for running the app, but required for online features. The app still runs fully offline without them.
+
+### 7. Build a release APK
+
+With your `.env.json` API keys:
+
+```powershell
+flutter build apk --release --dart-define-from-file=.env.json
 ```
 
-- Required: `id` (unique), `mode` (`"jeepney"` | `"tricycle"`), `effective_date` (ISO date), `announcement_text`, `source`.
-- Nullable: `old_fare` (`>= 0`), `new_fare` (`>= 0`), `last_verified` (ISO date).
+The APK is written to `build\app\outputs\flutter-apk\app-release.apk`.
 
-### 10. `assets/data/travel_time_rules.json` (JSON array)
+---
 
-```json
-[
-  {
-    "id": "speed_001",
-    "mode": "jeepney",
-    "avg_speed_kmh": 20.0,
-    "notes": "Surveyed average speed notes",
-    "source": "Field observation / agency data",
-    "last_verified": "2026-01-15",
-    "is_sample": false
-  }
-]
-```
+## 🛡️ Data Integrity Policy
 
-- Required: `id` (unique), `mode` (`"jeepney"` | `"tricycle"`), `avg_speed_kmh` (`> 0`), `source`, `last_verified`.
-- Nullable: `notes`.
+1. All transit data comes **strictly** from `assets/data/*.json`.
+2. Missing or null fields are shown as **`No data yet`**.
+3. Every sample placeholder record is marked `"is_sample": true`, which triggers a visible **`Sample data - not real`** banner in the UI and causes release builds (and `--release` validation) to fail.
+
+> [!IMPORTANT]
+> Whenever you update the JSON files, **bump `data_version`** in `assets/data/meta.json` so the app re-imports all tables atomically on next launch.
