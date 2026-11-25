@@ -87,6 +87,97 @@ def point_to_seg_dist_m(
     return math.hypot(dx, dy)
 
 
+def hav_m(a: tuple[float, float], b: tuple[float, float]) -> float:
+    r = 6371000.0
+    la1, lo1, la2, lo2 = math.radians(a[0]), math.radians(a[1]), math.radians(b[0]), math.radians(b[1])
+    h = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
+    return 2.0 * r * math.asin(math.sqrt(min(1.0, h)))
+
+
+def _merge_pass(
+    segs: list[list[tuple[float, float]]], max_gap_m: float
+) -> list[list[tuple[float, float]]]:
+    unused = list(range(len(segs)))
+    chains: list[list[tuple[float, float]]] = []
+    while unused:
+        idx = unused.pop(0)
+        chain = list(segs[idx])
+        while unused:
+            tail = chain[-1]
+            best_pos, best_d, best_rev = -1, max_gap_m, False
+            for pos, ui in enumerate(unused):
+                s = segs[ui]
+                d_fwd = hav_m(tail, s[0])
+                d_rev = hav_m(tail, s[-1])
+                if d_fwd < best_d:
+                    best_d, best_pos, best_rev = d_fwd, pos, False
+                if d_rev < best_d:
+                    best_d, best_pos, best_rev = d_rev, pos, True
+            if best_pos < 0:
+                break
+            nxt = segs[unused.pop(best_pos)]
+            if best_rev:
+                nxt = list(reversed(nxt))
+            chain.extend(nxt[1:] if hav_m(tail, nxt[0]) < 15.0 else nxt)
+        while unused:
+            head = chain[0]
+            best_pos, best_d, best_rev = -1, max_gap_m, False
+            for pos, ui in enumerate(unused):
+                s = segs[ui]
+                d_fwd = hav_m(s[-1], head)
+                d_rev = hav_m(s[0], head)
+                if d_fwd < best_d:
+                    best_d, best_pos, best_rev = d_fwd, pos, False
+                if d_rev < best_d:
+                    best_d, best_pos, best_rev = d_rev, pos, True
+            if best_pos < 0:
+                break
+            prv = segs[unused.pop(best_pos)]
+            if best_rev:
+                prv = list(reversed(prv))
+            chain = (prv[:-1] if hav_m(prv[-1], head) < 15.0 else prv) + chain
+        chains.append(chain)
+    return chains
+
+
+def split_and_chain_segments(
+    raw_segs: list[list[tuple[float, float]]],
+    *,
+    is_water: bool,
+) -> list[list[tuple[float, float]]]:
+    """Splits internal discontinuities and stitches reversed/unordered OSM
+    <trkseg> ways head-to-tail into clean contiguous polylines."""
+    clean_segs: list[list[tuple[float, float]]] = []
+    for seg in raw_segs:
+        if len(seg) < 2:
+            continue
+        if is_water:
+            clean_segs.append(seg)
+            continue
+        cur = [seg[0]]
+        for pt in seg[1:]:
+            if hav_m(cur[-1], pt) > 2000.0:
+                if len(cur) >= 2:
+                    clean_segs.append(cur)
+                cur = [pt]
+            else:
+                cur.append(pt)
+        if len(cur) >= 2:
+            clean_segs.append(cur)
+
+    if not clean_segs:
+        return []
+    if is_water or len(clean_segs) == 1:
+        return clean_segs
+
+    # Pass 1: exact OSM shared-node joins (<= 20 m).
+    chains = _merge_pass(clean_segs, 20.0)
+    # Pass 2: small intersection/split-carriageway joins (<= 100 m).
+    if len(chains) > 1:
+        chains = _merge_pass(chains, 100.0)
+    return chains
+
+
 def simplify_dp(
     pts: list[tuple[float, float]], tol_meters: float
 ) -> list[list[float]]:
@@ -257,22 +348,40 @@ def main() -> int:
             if not is_proper and mode == 'jeepney' and 'lipa' in f.stem.lower() and 'batangas' in f.stem.lower():
                 continue
 
-            # Extract polyline points
-            poly: list[tuple[float, float]] = []
-            for pt in gpx.findall('.//g:trkpt', GPX_NS):
-                lat_s, lon_s = pt.attrib.get('lat'), pt.attrib.get('lon')
-                if lat_s and lon_s:
-                    poly.append((float(lat_s), float(lon_s)))
-            if len(poly) < 2:
+            # Extract polyline points grouped per <trkseg> so reversed/unordered
+            # OSM relation segments stitch cleanly without spiderweb jumps.
+            raw_segs: list[list[tuple[float, float]]] = []
+            for seg in gpx.findall('.//g:trkseg', GPX_NS):
+                seg_pts: list[tuple[float, float]] = []
+                for pt in seg.findall('g:trkpt', GPX_NS):
+                    lat_s, lon_s = pt.attrib.get('lat'), pt.attrib.get('lon')
+                    if lat_s and lon_s:
+                        seg_pts.append((float(lat_s), float(lon_s)))
+                if len(seg_pts) >= 2:
+                    raw_segs.append(seg_pts)
+            if not raw_segs:
+                flat_pts: list[tuple[float, float]] = []
+                for pt in gpx.findall('.//g:trkpt', GPX_NS):
+                    lat_s, lon_s = pt.attrib.get('lat'), pt.attrib.get('lon')
+                    if lat_s and lon_s:
+                        flat_pts.append((float(lat_s), float(lon_s)))
+                if len(flat_pts) >= 2:
+                    raw_segs.append(flat_pts)
+            if not raw_segs:
+                rte_pts: list[tuple[float, float]] = []
                 for rp in gpx.findall('.//g:rtept', GPX_NS):
                     lat_s, lon_s = rp.attrib.get('lat'), rp.attrib.get('lon')
                     if lat_s and lon_s:
-                        poly.append((float(lat_s), float(lon_s)))
+                        rte_pts.append((float(lat_s), float(lon_s)))
                     for sub in rp.findall('.//gpxx:rpt', GPXX_NS):
                         slat, slon = sub.attrib.get('lat'), sub.attrib.get('lon')
                         if slat and slon:
-                            poly.append((float(slat), float(slon)))
-            if len(poly) < 2:
+                            rte_pts.append((float(slat), float(slon)))
+                if len(rte_pts) >= 2:
+                    raw_segs.append(rte_pts)
+            is_water = mode in {'ferry', 'motorboat'}
+            chains = split_and_chain_segments(raw_segs, is_water=is_water)
+            if not chains:
                 continue
 
             raw_name = f.stem if is_proper else (meta_name or f.stem)
@@ -285,10 +394,15 @@ def main() -> int:
             while route_id in geometries_out:
                 route_id = f'{route_id}_{len(routes_out)}'
 
-            # Simplify geometry: tighter tolerance for proper local jeepneys & short routes, 25m for long routes
-            tol_m = 12.0 if is_proper else (18.0 if len(poly) < 400 else 30.0)
-            simp = simplify_dp(poly, tol_m)
-            geometries_out[route_id] = simp
+            # Simplify geometry per contiguous chain: tighter tolerance for local jeepneys.
+            total_raw_pts = sum(len(c) for c in chains)
+            tol_m = 12.0 if is_proper else (18.0 if total_raw_pts < 400 else 30.0)
+            simp_chains = [simplify_dp(c, tol_m) for c in chains]
+            simp_chains = [c for c in simp_chains if len(c) >= 2]
+            if not simp_chains:
+                continue
+            geometries_out[route_id] = simp_chains[0] if len(simp_chains) == 1 else simp_chains
+            simp = [p for c in simp_chains for p in c]
 
             r_min_lat = min(p[0] for p in simp)
             r_max_lat = max(p[0] for p in simp)
@@ -386,7 +500,12 @@ def main() -> int:
         if not route['source'].startswith('proper_'):
             continue
         rid = route['id']
-        poly = geometries_out[rid]
+        raw_geom = geometries_out[rid]
+        poly = (
+            raw_geom
+            if isinstance(raw_geom[0][0], (int, float))
+            else [p for seg in raw_geom for p in seg]
+        )
         existing = stops_by_route.get(rid, set())
         extra: list[tuple[int, str, float, float]] = []
         for lp in local_places:
@@ -432,7 +551,7 @@ def main() -> int:
     places_list = sorted(places_by_norm.values(), key=lambda p: p['name'].lower())
 
     meta = {
-        'data_version': '0.3.0-ph-gpx',
+        'data_version': '0.3.1-ph-gpx',
         'bounding_box': {
             'min_lat': round(g_min_lat - 0.05, 4),
             'max_lat': round(g_max_lat + 0.05, 4),

@@ -1,8 +1,11 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakaysaan/core/providers/app_providers.dart';
 import 'package:sakaysaan/core/widgets/vehicle_logo.dart';
+import 'package:sakaysaan/data/services/asset_route_geometry_store.dart';
 import 'package:sakaysaan/domain/models/data_models.dart';
 import 'package:sakaysaan/domain/repositories/transit_repository.dart';
 import 'package:sakaysaan/domain/services/distance_service.dart';
@@ -340,5 +343,36 @@ void main() {
 
     // 120 base for first 4km + (12 - 4) * 8 = 184.00
     expect(find.textContaining('184.00'), findsOneWidget);
+  });
+
+  test('AssetRouteGeometryStore parses both flat and multi-segment GPX routes cleanly', () async {
+    final fakeJson = jsonEncode({
+      'single_route': [
+        [13.90, 121.05],
+        [13.91, 121.06],
+      ],
+      'split_route': [
+        [
+          [13.90, 121.05],
+          [13.91, 121.06],
+        ],
+        [
+          [13.95, 121.10],
+          [13.96, 121.11],
+        ],
+      ],
+    });
+    final store = AssetRouteGeometryStore(
+      loadString: (_) async => fakeJson,
+    );
+
+    final singleSegs = await store.getRouteSegments('single_route');
+    expect(singleSegs, hasLength(1));
+    expect(singleSegs.first, hasLength(2));
+
+    final splitSegs = await store.getRouteSegments('split_route');
+    expect(splitSegs, hasLength(2));
+    expect(splitSegs[0], hasLength(2));
+    expect(splitSegs[1], hasLength(2));
   });
 }

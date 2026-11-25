@@ -694,8 +694,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final metaAsync = ref.watch(metaProvider);
     final routeStopsAsync = ref.watch(selectedMapRouteStopsProvider);
     final selectedMapRouteAsync = ref.watch(selectedMapRouteProvider);
-    final selectedMapRoutePolylineAsync =
-        ref.watch(selectedMapRoutePolylineProvider);
+    final selectedMapRouteSegmentsAsync =
+        ref.watch(selectedMapRouteSegmentsProvider);
     final zonePlacesAsync = ref.watch(selectedMapZonePlacesProvider);
     final customTileProvider = ref.watch(mapTileProviderProvider);
 
@@ -706,8 +706,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final zones = zonesAsync.value ?? const <TricycleZone>[];
     final selectedRouteStops = routeStopsAsync.value ?? const <RouteStop>[];
     final selectedMapRoute = selectedMapRouteAsync.value;
-    final selectedMapRoutePolyline =
-        selectedMapRoutePolylineAsync.value ?? const <LatLng>[];
+    final selectedMapRouteSegments =
+        selectedMapRouteSegmentsAsync.value ?? const <List<LatLng>>[];
     final selectedZonePlaces = zonePlacesAsync.value ?? const <Place>[];
     final boundingBox = metaAsync.value?.boundingBox;
     final hasSample =
@@ -745,12 +745,13 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
       boundingBox,
     );
 
-    final routeStopLatLngs = selectedMapRoutePolyline.length >= 2
-        ? selectedMapRoutePolyline
-        : selectedRouteStops
-            .where((s) => s.hasCoordinates)
-            .map((s) => LatLng(s.latitude!, s.longitude!))
-            .toList();
+    final routeStopLatLngs = selectedRouteStops
+        .where((s) => s.hasCoordinates)
+        .map((s) => LatLng(s.latitude!, s.longitude!))
+        .toList();
+    final routeDisplaySegments = selectedMapRouteSegments.isNotEmpty
+        ? selectedMapRouteSegments
+        : [if (routeStopLatLngs.length >= 2) routeStopLatLngs];
     final selectedRouteStyle = selectedMapRoute != null
         ? styleForTransportMode(selectedMapRoute.mode)
         : null;
@@ -1007,14 +1008,15 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                 // Polylines: selected jeepney route stops + confirmed legs + active preview
                 PolylineLayer(
                   polylines: [
-                    if (routeStopLatLngs.length >= 2)
-                      Polyline(
-                        points: routeStopLatLngs,
-                        strokeWidth: 5.0,
-                        color: selectedRouteStyle?.color ?? AppColors.primary,
-                        borderStrokeWidth: 2.0,
-                        borderColor: Colors.white,
-                      ),
+                    for (final seg in routeDisplaySegments)
+                      if (seg.length >= 2)
+                        Polyline(
+                          points: seg,
+                          strokeWidth: 5.0,
+                          color: selectedRouteStyle?.color ?? AppColors.primary,
+                          borderStrokeWidth: 2.0,
+                          borderColor: Colors.white,
+                        ),
                     ...dimmedLegPolylines,
                     ...normalLegPolylines,
                     ...highlightedLegPolylines,

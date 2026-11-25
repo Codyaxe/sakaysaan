@@ -359,6 +359,20 @@ abstract interface class RouteGeometryStore {
   Future<List<LatLng>> getRoutePolyline(String routeId);
 }
 
+abstract interface class MultiSegmentRouteGeometryStore {
+  Future<List<List<LatLng>>> getRouteSegments(String routeId);
+}
+
+extension RouteGeometrySegmentsX on RouteGeometryStore {
+  Future<List<List<LatLng>>> getRouteSegments(String routeId) async {
+    if (this is MultiSegmentRouteGeometryStore) {
+      return (this as MultiSegmentRouteGeometryStore).getRouteSegments(routeId);
+    }
+    final poly = await getRoutePolyline(routeId);
+    return poly.length >= 2 ? [poly] : const [];
+  }
+}
+
 abstract interface class TripPlannerService {
   Future<TripPlanResult> planTrip(TripPlanRequest request);
 }
@@ -408,18 +422,25 @@ class DefaultTripPlannerService implements TripPlannerService {
         .where((r) => !r.hasBounds || r.intersectsBounds(destBox))
         .toList(growable: false);
     final tricycleZones = await repository.getTricycleZones();
-    final jeepneyFareRule = await repository.getActiveFareRule(
-      TransportMode.jeepney,
-    );
-    final tricycleFareRule = await repository.getActiveFareRule(
-      TransportMode.tricycle,
-    );
-    final jeepneyTimeRule = await repository.getTravelTimeRule(
-      TransportMode.jeepney,
-    );
-    final tricycleTimeRule = await repository.getTravelTimeRule(
-      TransportMode.tricycle,
-    );
+    final modeFareRules = <TransportMode, FareRule?>{
+      TransportMode.jeepney: await repository.getActiveFareRule(
+        TransportMode.jeepney,
+      ),
+      TransportMode.tricycle: await repository.getActiveFareRule(
+        TransportMode.tricycle,
+      ),
+    };
+    final modeTimeRules = <TransportMode, TravelTimeRule?>{
+      TransportMode.jeepney: await repository.getTravelTimeRule(
+        TransportMode.jeepney,
+      ),
+      TransportMode.tricycle: await repository.getTravelTimeRule(
+        TransportMode.tricycle,
+      ),
+    };
+    final jeepneyFareRule = modeFareRules[TransportMode.jeepney];
+    final tricycleFareRule = modeFareRules[TransportMode.tricycle];
+    final tricycleTimeRule = modeTimeRules[TransportMode.tricycle];
 
     final candidates = <TripPlanOption>[];
     var optSeq = 0;
@@ -586,19 +607,36 @@ class DefaultTripPlannerService implements TripPlannerService {
     for (final route in jeepneyRoutes) {
       final rawStops = await repository.getRouteStops(route.id);
       final stops = rawStops.where((s) => s.hasCoordinates).toList();
-      final gpxPolyline =
-          await routeGeometryStore?.getRoutePolyline(route.id) ?? const [];
-      final baseRoadPoints = gpxPolyline.length >= 2
-          ? gpxPolyline
+      final isP2p =
+          route.name.toLowerCase().contains('p2p') ||
+          route.code.toLowerCase().contains('p2p');
+      // Fixed-station / P2P services cannot be hailed mid-highway; require stop/terminal matching.
+      final gpxSegments = isP2p
+          ? const <List<LatLng>>[]
+          : (await routeGeometryStore?.getRouteSegments(route.id) ?? const []);
+      final baseSegments = gpxSegments.isNotEmpty
+          ? gpxSegments
           : [
-              for (final s in stops) LatLng(s.latitude!, s.longitude!),
+              if (stops.length >= 2)
+                [for (final s in stops) LatLng(s.latitude!, s.longitude!)],
             ];
-      if (baseRoadPoints.length < 2) continue;
+      if (baseSegments.isEmpty) continue;
 
-      final hasRealHighwayGeometry = gpxPolyline.length >= 2;
-      // Strictly follow the GPX route's Start -> End direction of travel.
+      final routeFareRule = modeFareRules.containsKey(route.mode)
+          ? modeFareRules[route.mode]
+          : (modeFareRules[route.mode] =
+                await repository.getActiveFareRule(route.mode));
+      final routeTimeRule = modeTimeRules.containsKey(route.mode)
+          ? modeTimeRules[route.mode]
+          : (modeTimeRules[route.mode] =
+                await repository.getTravelTimeRule(route.mode));
+
+      final hasRealHighwayGeometry = gpxSegments.isNotEmpty;
+      // Evaluate each contiguous GPX segment independently so disjoint gaps
+      // never create fake shortcut jumps.
       final variants = <({List<LatLng> roadPoints, bool isReverse})>[
-        (roadPoints: baseRoadPoints, isReverse: false),
+        for (final seg in baseSegments)
+          if (seg.length >= 2) (roadPoints: seg, isReverse: false),
       ];
 
       for (final variant in variants) {
@@ -698,11 +736,11 @@ class DefaultTripPlannerService implements TripPlannerService {
           origin: boardCoord,
           destName: match.alightName,
           dest: alightCoord,
-          mode: TransportMode.jeepney,
+          mode: route.mode,
           passengerType: request.passengerType,
           distanceKm: rideKm,
-          activeFareRule: jeepneyFareRule,
-          travelTimeRule: jeepneyTimeRule,
+          activeFareRule: routeFareRule ?? jeepneyFareRule,
+          travelTimeRule: routeTimeRule,
           originIsSample: route.isSample,
         );
         final rideMins =

@@ -494,6 +494,12 @@ void main() {
           name: r['name'] as String,
           origin: r['origin'] as String,
           destination: r['destination'] as String,
+          mode: TransportMode.tryParse(r['mode'] as String?) ??
+              TransportMode.jeepney,
+          minLat: (r['min_lat'] as num?)?.toDouble(),
+          maxLat: (r['max_lat'] as num?)?.toDouble(),
+          minLng: (r['min_lng'] as num?)?.toDouble(),
+          maxLng: (r['max_lng'] as num?)?.toDouble(),
           notes: r['notes'] as String?,
           source: r['source'] as String,
           lastVerified: r['last_verified'] as String,

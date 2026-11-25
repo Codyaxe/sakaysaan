@@ -3018,26 +3018,37 @@ final selectedMapRouteProvider = FutureProvider<JeepneyRoute?>((ref) async {
   return ref.watch(transitRepositoryProvider).getJeepneyRouteById(routeId);
 });
 
-/// Real GPX/road-following polyline for the selected map route, falling back
-/// to ordered stop coordinates when no dense geometry exists.
-final selectedMapRoutePolylineProvider = FutureProvider<List<LatLng>>((
+/// Real GPX/road-following polylines for the selected map route (grouped per
+/// contiguous segment so disjoint gaps do not draw straight spiderweb lines),
+/// falling back to ordered stop coordinates when no dense geometry exists.
+final selectedMapRouteSegmentsProvider = FutureProvider<List<List<LatLng>>>((
   ref,
 ) async {
   final routeId = ref.watch(
     exploreUiProvider.select((s) => s.selectedMapRouteId),
   );
   if (routeId == null) return const [];
-  final geometryPoints = await ref
+  final segments = await ref
       .watch(routeGeometryStoreProvider)
-      .getRoutePolyline(routeId);
-  if (geometryPoints.length >= 2) {
-    return geometryPoints;
+      .getRouteSegments(routeId);
+  if (segments.isNotEmpty) {
+    return segments;
   }
   final stops = await ref.watch(selectedMapRouteStopsProvider.future);
-  return stops
+  final stopPts = stops
       .where((s) => s.hasCoordinates)
       .map((s) => LatLng(s.latitude!, s.longitude!))
       .toList();
+  return stopPts.length >= 2 ? [stopPts] : const [];
+});
+
+/// Flattened GPX polyline convenience provider.
+final selectedMapRoutePolylineProvider = FutureProvider<List<LatLng>>((
+  ref,
+) async {
+  final segments = await ref.watch(selectedMapRouteSegmentsProvider.future);
+  if (segments.isEmpty) return const [];
+  return [for (final s in segments) ...s];
 });
 
 /// Default Lipa / Batangas fallback camera bounds used before the live map
