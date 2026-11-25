@@ -30,6 +30,8 @@ class OrsDistanceService
   final String _apiKey;
   final Duration requestTimeout;
   final HaversineDistanceService fallback;
+  final Map<String, RoadRouteResult> _roadRouteCache = {};
+  DateTime? _rateLimitedUntil;
 
   @override
   Future<DistanceResult?> getDistance(Place origin, Place destination) async {
@@ -171,6 +173,23 @@ class OrsDistanceService
       );
     }
 
+    final cacheKey =
+        '$profile:${origin.latitude.toStringAsFixed(4)},${origin.longitude.toStringAsFixed(4)}'
+        '->${destination.latitude.toStringAsFixed(4)},${destination.longitude.toStringAsFixed(4)}';
+    final cached = _roadRouteCache[cacheKey];
+    if (cached != null) return cached;
+
+    final cooldownUntil = _rateLimitedUntil;
+    if (cooldownUntil != null && DateTime.now().isBefore(cooldownUntil)) {
+      return RoadRouteResult(
+        points: [origin, destination],
+        isRoadRouted: false,
+        failureKind: RoadRouteFailureKind.rateLimited,
+        statusMessage:
+            'Routing rate-limited (HTTP 429) — showing straight-line fallback.',
+      );
+    }
+
     try {
       var response = await _postDirectionsGeoJson(
         profile: profile,
@@ -180,6 +199,7 @@ class OrsDistanceService
       );
 
       if (response.statusCode == 429) {
+        _rateLimitedUntil = DateTime.now().add(const Duration(seconds: 30));
         return RoadRouteResult(
           points: [origin, destination],
           isRoadRouted: false,
@@ -243,12 +263,17 @@ class OrsDistanceService
           ? parsed.distanceKm! + connected.extraDistanceKm
           : null;
 
-      return RoadRouteResult(
+      final result = RoadRouteResult(
         points: connected.points,
         isRoadRouted: true,
         distanceKm: totalDistanceKm,
         durationMinutes: parsed.durationMinutes,
       );
+      if (_roadRouteCache.length >= 250) {
+        _roadRouteCache.remove(_roadRouteCache.keys.first);
+      }
+      _roadRouteCache[cacheKey] = result;
+      return result;
     } on SocketException {
       return RoadRouteResult(
         points: [origin, destination],

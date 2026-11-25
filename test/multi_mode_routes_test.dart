@@ -1815,4 +1815,102 @@ void main() {
     expect(allowed.success, isTrue);
     expect(allowed.data['applied_max_walking_km'], 1.2);
   });
+
+  test(
+    'Trip planner defers roadRouteService lookups until after top-5 pruning',
+    () async {
+      final countingService = _CountingRoadRouteService();
+      final routes = <JeepneyRoute>[
+        for (var i = 0; i < 12; i++)
+          JeepneyRoute(
+            id: 'fast_r_$i',
+            code: 'BUS-$i',
+            name: 'Corridor Bus $i',
+            origin: 'Start',
+            destination: 'End',
+            notes: null,
+            mode: TransportMode.bus,
+            minLat: 13.93,
+            maxLat: 13.99,
+            minLng: 121.14,
+            maxLng: 121.17,
+            source: 'test',
+            lastVerified: '2026-11-25',
+            isSample: false,
+          ),
+      ];
+      final stopsMap = <String, List<RouteStop>>{
+        for (var i = 0; i < 12; i++)
+          'fast_r_$i': [
+            RouteStop(
+              id: 'fs1_$i',
+              routeId: 'fast_r_$i',
+              stopOrder: 1,
+              stopName: 'Start $i',
+              latitude: 13.940 + i * 0.0002,
+              longitude: 121.150,
+              source: 'test',
+              lastVerified: '2026-11-25',
+              isSample: false,
+            ),
+            RouteStop(
+              id: 'fs2_$i',
+              routeId: 'fast_r_$i',
+              stopOrder: 2,
+              stopName: 'End $i',
+              latitude: 13.980 - i * 0.0002,
+              longitude: 121.150,
+              source: 'test',
+              lastVerified: '2026-11-25',
+              isSample: false,
+            ),
+          ],
+      };
+      final geom = InMemoryRouteGeometryStore({
+        for (var i = 0; i < 12; i++)
+          'fast_r_$i': [
+            LatLng(13.940 + i * 0.0002, 121.150),
+            LatLng(13.980 - i * 0.0002, 121.150),
+          ],
+      });
+      final planner = DefaultTripPlannerService(
+        repository: _MultiModeFakeRepository(routes, stopsByRouteId: stopsMap),
+        roadRouteService: countingService,
+        fareCalculator: const FareCalculator(),
+        routeGeometryStore: geom,
+      );
+
+      final result = await planner.planTrip(
+        const TripPlanRequest(
+          origin: LatLng(13.940, 121.150),
+          destination: LatLng(13.980, 121.150),
+          maxWalkingKm: 1.2,
+          maxTransfers: 2,
+        ),
+      );
+      expect(result.hasOptions, isTrue);
+      // With 12 candidate routes (+ stitched pairs), deferred hydration keeps
+      // getRoadRoute calls strictly bounded to the unique legs of the top <= 5 options.
+      expect(countingService.calls, lessThanOrEqualTo(15));
+    },
+  );
+}
+
+class _CountingRoadRouteService implements RoadRouteService {
+  int calls = 0;
+  final _fallback = const HaversineDistanceService();
+
+  @override
+  Future<RoadRouteResult> getRoadRoute({
+    required LatLng origin,
+    required LatLng destination,
+    String profile = 'driving-car',
+  }) {
+    calls++;
+    return _fallback.getRoadRoute(
+      origin: origin,
+      destination: destination,
+      profile: profile,
+    );
+  }
 }
