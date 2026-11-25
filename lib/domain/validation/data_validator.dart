@@ -553,6 +553,50 @@ class DataValidator {
         );
       }
 
+      final maxBaseFare = _asDouble(record['max_base_fare']);
+      if (record['max_base_fare'] != null && maxBaseFare == null) {
+        issues.add(
+          ValidationIssue(
+            file: file,
+            recordIndex: i,
+            recordId: id,
+            message: 'field "max_base_fare" must be numeric or null',
+          ),
+        );
+      } else if (maxBaseFare != null && maxBaseFare < 0) {
+        issues.add(
+          ValidationIssue(
+            file: file,
+            recordIndex: i,
+            recordId: id,
+            message: 'field "max_base_fare" cannot be negative ($maxBaseFare)',
+          ),
+        );
+      }
+
+      final maxPerAdditional = _asDouble(record['max_per_additional_km']);
+      if (record['max_per_additional_km'] != null &&
+          maxPerAdditional == null) {
+        issues.add(
+          ValidationIssue(
+            file: file,
+            recordIndex: i,
+            recordId: id,
+            message: 'field "max_per_additional_km" must be numeric or null',
+          ),
+        );
+      } else if (maxPerAdditional != null && maxPerAdditional < 0) {
+        issues.add(
+          ValidationIssue(
+            file: file,
+            recordIndex: i,
+            recordId: id,
+            message:
+                'field "max_per_additional_km" cannot be negative ($maxPerAdditional)',
+          ),
+        );
+      }
+
       if (fareType == FareType.distanceBased) {
         if (baseDistance == null) {
           issues.add(

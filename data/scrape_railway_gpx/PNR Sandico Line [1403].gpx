@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>PNR Sandico Line</name>
+    <desc>type=railway, from=Marilao, distance_km=1.16, osm_relation_id=18767521, biyahelink_id=1403</desc>
+  </metadata>
+  <wpt lat="14.754919" lon="120.952794"><name>Marilao</name></wpt>
+  <trk>
+    <name>PNR Sandico Line</name>
+    <type>railway</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>FB8C00</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="14.754919" lon="120.952794"/>
+      <trkpt lat="14.754953" lon="120.953053"/>
+      <trkpt lat="14.754952" lon="120.953251"/>
+      <trkpt lat="14.754904" lon="120.953479"/>
+      <trkpt lat="14.754860" lon="120.953604"/>
+      <trkpt lat="14.754802" lon="120.953769"/>
+      <trkpt lat="14.754733" lon="120.953878"/>
+      <trkpt lat="14.754647" lon="120.954033"/>
+      <trkpt lat="14.754563" lon="120.954147"/>
+      <trkpt lat="14.754082" lon="120.954582"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.754451" lon="120.951592"/>
+      <trkpt lat="14.754137" lon="120.950787"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.756558" lon="120.953388"/>
+      <trkpt lat="14.756388" lon="120.953379"/>
+      <trkpt lat="14.756315" lon="120.953388"/>
+      <trkpt lat="14.756016" lon="120.953397"/>
+      <trkpt lat="14.755947" lon="120.953388"/>
+      <trkpt lat="14.755874" lon="120.953376"/>
+      <trkpt lat="14.755674" lon="120.953346"/>
+      <trkpt lat="14.755405" lon="120.953253"/>
+      <trkpt lat="14.755341" lon="120.953231"/>
+      <trkpt lat="14.755128" lon="120.953095"/>
+      <trkpt lat="14.754981" lon="120.952918"/>
+      <trkpt lat="14.754962" lon="120.952879"/>
+      <trkpt lat="14.754919" lon="120.952794"/>
+      <trkpt lat="14.754622" lon="120.952024"/>
+      <trkpt lat="14.754536" lon="120.951793"/>
+      <trkpt lat="14.754451" lon="120.951592"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.754536" lon="120.951793"/>
+      <trkpt lat="14.754577" lon="120.951952"/>
+      <trkpt lat="14.754585" lon="120.952074"/>
+      <trkpt lat="14.754566" lon="120.952198"/>
+      <trkpt lat="14.754509" lon="120.952421"/>
+      <trkpt lat="14.754410" lon="120.952690"/>
+      <trkpt lat="14.754207" lon="120.952955"/>
+      <trkpt lat="14.753924" lon="120.953167"/>
+      <trkpt lat="14.753694" lon="120.953257"/>
+      <trkpt lat="14.753396" lon="120.953304"/>
+      <trkpt lat="14.753044" lon="120.953250"/>
+      <trkpt lat="14.751183" lon="120.952548"/>
+    </trkseg>
+  </trk>
+</gpx>

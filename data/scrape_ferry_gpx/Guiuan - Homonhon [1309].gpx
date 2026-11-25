@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Guiuan - Homonhon</name>
+    <desc>type=ferry, distance_km=33.62, osm_relation_id=15936663, biyahelink_id=1309</desc>
+  </metadata>
+  <trk>
+    <name>Guiuan - Homonhon</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="10.744014" lon="125.722213"/>
+      <trkpt lat="10.745160" lon="125.722950"/>
+      <trkpt lat="10.745487" lon="125.723160"/>
+      <trkpt lat="10.765827" lon="125.736221"/>
+      <trkpt lat="10.774150" lon="125.741566"/>
+      <trkpt lat="10.790700" lon="125.745562"/>
+      <trkpt lat="10.812470" lon="125.749934"/>
+      <trkpt lat="10.836738" lon="125.747823"/>
+      <trkpt lat="10.910376" lon="125.741416"/>
+      <trkpt lat="10.942380" lon="125.742274"/>
+      <trkpt lat="10.950112" lon="125.739163"/>
+      <trkpt lat="10.960497" lon="125.726588"/>
+      <trkpt lat="10.965785" lon="125.723456"/>
+      <trkpt lat="10.991863" lon="125.722361"/>
+      <trkpt lat="11.006439" lon="125.727211"/>
+      <trkpt lat="11.014464" lon="125.725709"/>
+      <trkpt lat="11.024774" lon="125.717855"/>
+      <trkpt lat="11.028957" lon="125.718191"/>
+    </trkseg>
+  </trk>
+</gpx>

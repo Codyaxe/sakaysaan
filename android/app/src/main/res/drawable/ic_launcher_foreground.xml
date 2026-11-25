@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Location pin silhouette -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,23C39.6,23 28,34.6 28,49C28,67.5 54,87 54,87C54,87 80,67.5 80,49C80,34.6 68.4,23 54,23Z" />
+    <!-- Transit bus/jeepney body cutout in primary blue -->
+    <path
+        android:fillColor="#0D47FF"
+        android:pathData="M40,38C40,35.8 41.8,34 44,34H64C66.2,34 68,35.8 68,38V55C68,56.7 66.7,58 65,58H43C41.3,58 40,56.7 40,55V38Z" />
+    <!-- Windshield -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M43.5,38.5H64.5V47.5H43.5Z" />
+    <!-- Headlights -->
+    <path
+        android:fillColor="#FFD130"
+        android:pathData="M45,53m-2.3,0a2.3,2.3 0 1,0 4.6,0a2.3,2.3 0 1,0 -4.6,0" />
+    <path
+        android:fillColor="#FFD130"
+        android:pathData="M63,53m-2.3,0a2.3,2.3 0 1,0 4.6,0a2.3,2.3 0 1,0 -4.6,0" />
+    <!-- Route accent wheels/stops -->
+    <path
+        android:fillColor="#0D47FF"
+        android:pathData="M44,58H48V62H44Z" />
+    <path
+        android:fillColor="#0D47FF"
+        android:pathData="M60,58H64V62H60Z" />
+</vector>

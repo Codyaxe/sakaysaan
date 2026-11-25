@@ -1,16 +1,31 @@
 enum TransportMode {
   jeepney('jeepney', 'Jeepney'),
-  tricycle('tricycle', 'Tricycle');
+  bus('bus', 'Bus'),
+  ferry('ferry', 'Ferry'),
+  lightRail('light_rail', 'Light Rail'),
+  motorboat('motorboat', 'Motorboat'),
+  railway('railway', 'Railway'),
+  shareTaxi('share_taxi', 'Share Taxi'),
+  subway('subway', 'Subway'),
+  train('train', 'Train'),
+  tricycle('tricycle', 'Tricycle'),
+  van('van', 'Van');
 
   const TransportMode(this.value, this.label);
 
   final String value;
   final String label;
 
+  /// Only jeepneys follow flexible-route boarding along road corridors.
+  /// All other modes board and alight at defined stops, terminals, ports, or stations.
+  bool get isFlexibleCorridor => this == TransportMode.jeepney;
+  bool get isStopBased => !isFlexibleCorridor;
+
   static TransportMode? tryParse(String? raw) {
     if (raw == null) return null;
+    final normalized = raw.trim().toLowerCase().replaceAll(' ', '_');
     for (final mode in TransportMode.values) {
-      if (mode.value == raw) return mode;
+      if (mode.value == normalized) return mode;
     }
     return null;
   }
@@ -34,6 +49,26 @@ enum FareType {
   }
 }
 
+enum FareConfidence {
+  official('official', 'Official'),
+  operatorPublished('operator_published', 'Operator'),
+  estimated('estimated', 'Estimated');
+
+  const FareConfidence(this.value, this.label);
+
+  final String value;
+  final String label;
+
+  static FareConfidence tryParse(String? raw) {
+    if (raw == null) return FareConfidence.estimated;
+    final norm = raw.trim().toLowerCase().replaceAll(' ', '_');
+    for (final c in FareConfidence.values) {
+      if (c.value == norm) return c;
+    }
+    return FareConfidence.estimated;
+  }
+}
+
 enum PassengerType {
   regular('Regular'),
   discounted('Discounted');
@@ -41,6 +76,53 @@ enum PassengerType {
   const PassengerType(this.label);
 
   final String label;
+}
+
+class CommutePreferences {
+  const CommutePreferences({
+    this.maxBudgetPhp,
+    this.preferredModes = const <TransportMode>{},
+    this.moneyVsSpeedRatio = 0.5,
+    this.maxWalkingKm = 1.2,
+  });
+
+  /// Optional maximum fare budget per trip in PHP (null = no cap).
+  final double? maxBudgetPhp;
+
+  /// Preferred vehicle modes (empty = any vehicle type).
+  final Set<TransportMode> preferredModes;
+
+  /// 0.0 = prioritize cheapest fare, 0.5 = balanced, 1.0 = prioritize fastest travel time.
+  final double moneyVsSpeedRatio;
+
+  /// Maximum acceptable walking distance in km before preferring rides/transfers.
+  final double maxWalkingKm;
+
+  int get maxWalkingMinutes => ((maxWalkingKm / 5.0) * 60.0).round();
+
+  String get walkingThresholdLabel =>
+      'Up to ${maxWalkingKm.toStringAsFixed(1)} km (~$maxWalkingMinutes min walk)';
+
+  String get preferenceLabel {
+    if (moneyVsSpeedRatio <= 0.33) return 'Cheapest (Save Money)';
+    if (moneyVsSpeedRatio >= 0.67) return 'Fastest (Save Time)';
+    return 'Balanced (Money & Speed)';
+  }
+
+  CommutePreferences copyWith({
+    double? maxBudgetPhp,
+    bool clearMaxBudget = false,
+    Set<TransportMode>? preferredModes,
+    double? moneyVsSpeedRatio,
+    double? maxWalkingKm,
+  }) {
+    return CommutePreferences(
+      maxBudgetPhp: clearMaxBudget ? null : (maxBudgetPhp ?? this.maxBudgetPhp),
+      preferredModes: preferredModes ?? this.preferredModes,
+      moneyVsSpeedRatio: moneyVsSpeedRatio ?? this.moneyVsSpeedRatio,
+      maxWalkingKm: maxWalkingKm ?? this.maxWalkingKm,
+    );
+  }
 }
 
 class BoundingBox {
@@ -112,6 +194,11 @@ class JeepneyRoute {
     required this.source,
     required this.lastVerified,
     required this.isSample,
+    this.mode = TransportMode.jeepney,
+    this.minLat,
+    this.maxLat,
+    this.minLng,
+    this.maxLng,
   });
 
   final String id;
@@ -123,6 +210,22 @@ class JeepneyRoute {
   final String source;
   final String lastVerified;
   final bool isSample;
+  final TransportMode mode;
+  final double? minLat;
+  final double? maxLat;
+  final double? minLng;
+  final double? maxLng;
+
+  bool get hasBounds =>
+      minLat != null && maxLat != null && minLng != null && maxLng != null;
+
+  bool intersectsBounds(BoundingBox bounds) {
+    if (!hasBounds) return true;
+    return maxLat! >= bounds.minLat &&
+        minLat! <= bounds.maxLat &&
+        maxLng! >= bounds.minLng &&
+        minLng! <= bounds.maxLng;
+  }
 }
 
 class RouteStop {
@@ -202,6 +305,13 @@ class FareRule {
     required this.source,
     required this.lastVerified,
     required this.isSample,
+    this.serviceClass = 'default',
+    this.serviceLabel,
+    this.maxBaseFare,
+    this.maxPerAdditionalKm,
+    this.isDefault = true,
+    this.confidence = FareConfidence.estimated,
+    this.sourceUrl,
   });
 
   final String id;
@@ -215,6 +325,19 @@ class FareRule {
   final String source;
   final String lastVerified;
   final bool isSample;
+  final String serviceClass;
+  final String? serviceLabel;
+  final double? maxBaseFare;
+  final double? maxPerAdditionalKm;
+  final bool isDefault;
+  final FareConfidence confidence;
+  final String? sourceUrl;
+
+  bool get isRange =>
+      (maxBaseFare != null && maxBaseFare! > baseFare) ||
+      (maxPerAdditionalKm != null &&
+          perAdditionalKm != null &&
+          maxPerAdditionalKm! > perAdditionalKm!);
 }
 
 class FixedFare {

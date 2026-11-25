@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Surigao - Cagdianao</name>
+    <desc>type=ferry, distance_km=34.81, osm_relation_id=15926423, biyahelink_id=1308</desc>
+  </metadata>
+  <trk>
+    <name>Surigao - Cagdianao</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="9.923862" lon="125.673604"/>
+      <trkpt lat="9.923923" lon="125.680691"/>
+      <trkpt lat="9.920811" lon="125.690059"/>
+      <trkpt lat="9.914589" lon="125.704513"/>
+      <trkpt lat="9.908332" lon="125.706659"/>
+      <trkpt lat="9.900215" lon="125.710092"/>
+      <trkpt lat="9.890085" lon="125.710040"/>
+      <trkpt lat="9.882053" lon="125.707603"/>
+      <trkpt lat="9.875711" lon="125.707689"/>
+      <trkpt lat="9.869492" lon="125.707515"/>
+      <trkpt lat="9.863324" lon="125.704684"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="9.863324" lon="125.704684"/>
+      <trkpt lat="9.848160" lon="125.693063"/>
+      <trkpt lat="9.829099" lon="125.673425"/>
+      <trkpt lat="9.808167" lon="125.635040"/>
+      <trkpt lat="9.799814" lon="125.618172"/>
+      <trkpt lat="9.790009" lon="125.599040"/>
+      <trkpt lat="9.788980" lon="125.585929"/>
+      <trkpt lat="9.793450" lon="125.564017"/>
+      <trkpt lat="9.794629" lon="125.552973"/>
+      <trkpt lat="9.794004" lon="125.547504"/>
+      <trkpt lat="9.792502" lon="125.539499"/>
+      <trkpt lat="9.790941" lon="125.532066"/>
+      <trkpt lat="9.789329" lon="125.524673"/>
+      <trkpt lat="9.788753" lon="125.522710"/>
+      <trkpt lat="9.784382" lon="125.507709"/>
+      <trkpt lat="9.783327" lon="125.504077"/>
+      <trkpt lat="9.783129" lon="125.503340"/>
+      <trkpt lat="9.782779" lon="125.502592"/>
+      <trkpt lat="9.782332" lon="125.501477"/>
+    </trkseg>
+  </trk>
+</gpx>

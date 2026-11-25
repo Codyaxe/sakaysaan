@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Liloan – Sibulan</name>
+    <desc>type=ferry, from=Liloan, to=Sibulan, distance_km=6.54, osm_relation_id=13930615, biyahelink_id=986</desc>
+  </metadata>
+  <wpt lat="9.361853" lon="123.285430"><name>Liloan</name></wpt>
+  <wpt lat="9.416374" lon="123.307497"><name>Sibulan</name></wpt>
+  <trk>
+    <name>Liloan – Sibulan</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="9.361853" lon="123.285430"/>
+      <trkpt lat="9.388993" lon="123.295077"/>
+      <trkpt lat="9.393347" lon="123.296642"/>
+      <trkpt lat="9.396565" lon="123.298016"/>
+      <trkpt lat="9.416374" lon="123.307497"/>
+    </trkseg>
+  </trk>
+</gpx>

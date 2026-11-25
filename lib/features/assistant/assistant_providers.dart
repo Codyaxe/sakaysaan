@@ -36,7 +36,7 @@ class AssistantChatNotifier extends Notifier<AssistantChatState> {
           id: 'welcome',
           isUser: false,
           text:
-              'Ask about Lipa City jeepney routes, tricycle areas, or fares.',
+              'Ask about routes, stops, terminals, or fares across jeepneys, buses, UV Express, rail, ferries, and tricycles—tailored to your budget and speed preferences.',
           timestamp: DateTime.now(),
         ),
       ],
@@ -88,6 +88,7 @@ final assistantToolboxProvider = Provider<AssistantToolbox>((ref) {
     geocodingService: ref.watch(geocodingServiceProvider),
     tripPlannerService: ref.watch(tripPlannerServiceProvider),
     readPassengerType: () => ref.read(passengerTypeProvider),
+    readCommutePreferences: () => ref.read(commutePreferencesProvider),
     readUserCoordinate: () => ref.read(exploreUiProvider).userCoordinate,
     fetchUserLocation: () =>
         ref.read(exploreUiProvider.notifier).refreshUserLocation(),

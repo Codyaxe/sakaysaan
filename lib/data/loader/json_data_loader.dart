@@ -153,10 +153,15 @@ class JsonDataLoader {
       for (final row in _castList(dataset['jeepney_routes.json'])) {
         batch.insert('jeepney_routes', {
           'id': row['id'] as String,
+          'mode': (row['mode'] as String?) ?? 'jeepney',
           'code': row['code'] as String,
           'name': row['name'] as String,
           'origin': row['origin'] as String,
           'destination': row['destination'] as String,
+          'min_lat': (row['min_lat'] as num?)?.toDouble(),
+          'max_lat': (row['max_lat'] as num?)?.toDouble(),
+          'min_lng': (row['min_lng'] as num?)?.toDouble(),
+          'max_lng': (row['max_lng'] as num?)?.toDouble(),
           'notes': row['notes'] as String?,
           'source': row['source'] as String,
           'last_verified': row['last_verified'] as String,
@@ -205,10 +210,19 @@ class JsonDataLoader {
         batch.insert('fare_rules', {
           'id': row['id'] as String,
           'mode': row['mode'] as String,
+          'service_class': (row['service_class'] as String?) ?? 'default',
+          'service_label': row['service_label'] as String?,
           'fare_type': row['fare_type'] as String,
           'base_fare': (row['base_fare'] as num).toDouble(),
+          'max_base_fare': (row['max_base_fare'] as num?)?.toDouble(),
           'base_distance_km': (row['base_distance_km'] as num?)?.toDouble(),
           'per_additional_km': (row['per_additional_km'] as num?)?.toDouble(),
+          'max_per_additional_km':
+              (row['max_per_additional_km'] as num?)?.toDouble(),
+          'is_default': row['is_default'] == false ? 0 : 1,
+          'confidence': (row['confidence'] as String?) ??
+              (row['is_sample'] == true ? 'estimated' : 'official'),
+          'source_url': row['source_url'] as String?,
           'discount_pct': (row['discount_pct'] as num?)?.toDouble(),
           'effective_date': row['effective_date'] as String,
           'source': row['source'] as String,

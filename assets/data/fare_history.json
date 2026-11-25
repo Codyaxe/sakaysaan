@@ -1,24 +1,24 @@
 [
   {
-    "id": "sample_history_1",
+    "id": "ltfrb_2026_09_jeepney",
     "mode": "jeepney",
-    "old_fare": 9.0,
-    "new_fare": 10.0,
-    "effective_date": "2026-01-01",
-    "announcement_text": "Sample placeholder fare notice (older).",
-    "source": "sample",
-    "last_verified": "2026-01-01",
-    "is_sample": true
+    "old_fare": 13.0,
+    "new_fare": 14.0,
+    "effective_date": "2026-09-28",
+    "announcement_text": "LTFRB Traditional PUJ minimum fare adjustment (first 4 km: PHP 14.00 regular; Modern PUJ PHP 17.00).",
+    "source": "https://ltfrb.gov.ph/",
+    "last_verified": "2026-11-25",
+    "is_sample": false
   },
   {
-    "id": "sample_history_2",
-    "mode": "tricycle",
+    "id": "ltfrb_2026_09_bus",
+    "mode": "bus",
     "old_fare": null,
-    "new_fare": 25.0,
-    "effective_date": "2026-01-15",
-    "announcement_text": "Sample placeholder fare notice (newer).",
-    "source": "sample",
-    "last_verified": "2026-01-15",
-    "is_sample": true
+    "new_fare": 15.0,
+    "effective_date": "2026-09-28",
+    "announcement_text": "LTFRB City & Provincial Bus updated base fare matrix (City Ordinary PHP 15.00; Provincial Aircon PHP 12.25 for first 5 km).",
+    "source": "https://ltfrb.gov.ph/",
+    "last_verified": "2026-11-25",
+    "is_sample": false
   }
 ]

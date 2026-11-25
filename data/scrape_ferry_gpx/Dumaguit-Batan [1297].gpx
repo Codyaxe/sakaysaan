@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Dumaguit-Batan</name>
+    <desc>type=ferry, from=Dumaguit, to=Batan, distance_km=1.78, osm_relation_id=15908108, biyahelink_id=1297</desc>
+  </metadata>
+  <wpt lat="11.586646" lon="122.494260"><name>Dumaguit</name></wpt>
+  <wpt lat="11.596079" lon="122.483211"><name>Batan</name></wpt>
+  <trk>
+    <name>Dumaguit-Batan</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="11.586646" lon="122.494260"/>
+      <trkpt lat="11.586551" lon="122.494214"/>
+      <trkpt lat="11.586448" lon="122.494111"/>
+      <trkpt lat="11.586355" lon="122.493996"/>
+      <trkpt lat="11.586267" lon="122.493844"/>
+      <trkpt lat="11.586199" lon="122.493647"/>
+      <trkpt lat="11.586195" lon="122.493437"/>
+      <trkpt lat="11.586249" lon="122.493157"/>
+      <trkpt lat="11.586392" lon="122.492837"/>
+      <trkpt lat="11.586585" lon="122.492540"/>
+      <trkpt lat="11.589188" lon="122.488943"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="11.589188" lon="122.488943"/>
+      <trkpt lat="11.592558" lon="122.484288"/>
+      <trkpt lat="11.593024" lon="122.483826"/>
+      <trkpt lat="11.593481" lon="122.483479"/>
+      <trkpt lat="11.593691" lon="122.483357"/>
+      <trkpt lat="11.594088" lon="122.483186"/>
+      <trkpt lat="11.594386" lon="122.483149"/>
+      <trkpt lat="11.594606" lon="122.483156"/>
+      <trkpt lat="11.594823" lon="122.483188"/>
+      <trkpt lat="11.595312" lon="122.483313"/>
+      <trkpt lat="11.595673" lon="122.483402"/>
+      <trkpt lat="11.595745" lon="122.483413"/>
+      <trkpt lat="11.595818" lon="122.483416"/>
+      <trkpt lat="11.595872" lon="122.483402"/>
+      <trkpt lat="11.595937" lon="122.483371"/>
+      <trkpt lat="11.595997" lon="122.483310"/>
+      <trkpt lat="11.596079" lon="122.483211"/>
+    </trkseg>
+  </trk>
+</gpx>

@@ -5,6 +5,9 @@ import '../../core/constants/app_strings.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/sample_data_banner.dart';
+import '../../core/widgets/vehicle_logo.dart';
+import '../../domain/models/data_models.dart';
+import '../routes/routes_providers.dart';
 
 /// Child screen of Settings ("About SakaySaan" -> Data Status), styled to
 /// match the Figma Settings & Bookmarks design language.
@@ -14,12 +17,18 @@ class DataStatusScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final statusAsync = ref.watch(dataStatusProvider);
+    final metaAsync = ref.watch(metaProvider);
+    final modeCountsAsync = ref.watch(allRouteCountsByModeProvider);
+    final passengerType = ref.watch(passengerTypeProvider);
+    final commutePrefs = ref.watch(commutePreferencesProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark ? AppColors.darkBackground : AppColors.background;
-    final textColor =
-        isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
-    final dimmerColor =
-        isDark ? AppColors.darkDimmerText : AppColors.dimmerText;
+    final textColor = isDark
+        ? AppColors.darkTextPrimary
+        : AppColors.textPrimary;
+    final dimmerColor = isDark
+        ? AppColors.darkDimmerText
+        : AppColors.dimmerText;
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -30,6 +39,23 @@ class DataStatusScreen extends ConsumerWidget {
           error: (err, _) =>
               Center(child: Text('Error loading data status: $err')),
           data: (summary) {
+            final meta = metaAsync.value;
+            final modeCounts =
+                modeCountsAsync.value ?? const <TransportMode, int>{};
+            final totalRoutes = modeCounts.values.fold<int>(0, (s, v) => s + v);
+            final coverageText = meta == null
+                ? AppStrings.noDataYet
+                : '${meta.boundingBox.minLat.toStringAsFixed(2)}°..${meta.boundingBox.maxLat.toStringAsFixed(2)}°N, '
+                      '${meta.boundingBox.minLng.toStringAsFixed(2)}°..${meta.boundingBox.maxLng.toStringAsFixed(2)}°E';
+            final profileSummary = [
+              passengerType.label,
+              if (commutePrefs.maxBudgetPhp != null)
+                'Budget ₱${commutePrefs.maxBudgetPhp!.toStringAsFixed(0)}'
+              else
+                'No budget cap',
+              commutePrefs.preferenceLabel,
+            ].join(' • ');
+
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -65,7 +91,7 @@ class DataStatusScreen extends ConsumerWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'Local SQLite dataset health, verification dates, and table counts.',
+                              'SakaySaan v1.1.0+2 • Dataset health, mode coverage, and table counts.',
                               style: TextStyle(
                                 fontSize: 14,
                                 height: 20 / 14,
@@ -83,6 +109,13 @@ class DataStatusScreen extends ConsumerWidget {
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(30, 10, 30, 28),
                     children: [
+                      _StatusMetricCard(
+                        icon: Icons.android_rounded,
+                        label: 'App version',
+                        value: '1.1.0+2',
+                        accentBadge: false,
+                      ),
+                      const SizedBox(height: 10),
                       _StatusMetricCard(
                         icon: Icons.tag_rounded,
                         label: 'Data version',
@@ -112,7 +145,75 @@ class DataStatusScreen extends ConsumerWidget {
                         ),
                         accentBadge: false,
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 10),
+                      _StatusMetricCard(
+                        icon: Icons.public_rounded,
+                        label: 'Geographic bounds',
+                        value: coverageText,
+                        accentBadge: false,
+                      ),
+                      const SizedBox(height: 10),
+                      _StatusMetricCard(
+                        icon: Icons.verified_user_outlined,
+                        label: 'Release data state',
+                        value: summary.hasSampleData
+                            ? 'Contains sample rows'
+                            : 'Production ready',
+                        accentBadge: summary.hasSampleData,
+                      ),
+                      const SizedBox(height: 10),
+                      _StatusMetricCard(
+                        icon: Icons.person_pin_circle_outlined,
+                        label: 'Active commute profile',
+                        value: profileSummary,
+                        accentBadge: false,
+                      ),
+                      if (meta?.source != null &&
+                          meta!.source!.trim().isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        _StatusMetricCard(
+                          icon: Icons.source_outlined,
+                          label: 'Primary dataset source',
+                          value: meta.source!,
+                          accentBadge: false,
+                        ),
+                      ],
+                      if (modeCounts.isNotEmpty) ...[
+                        const SizedBox(height: 24),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Routes by Vehicle Type',
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  height: 28 / 20,
+                                  fontWeight: FontWeight.w600,
+                                  color: textColor,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              '$totalRoutes total',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: dimmerColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        for (final mode in TransportMode.values)
+                          if ((modeCounts[mode] ?? 0) > 0) ...[
+                            _ModeCountItem(
+                              mode: mode,
+                              count: modeCounts[mode] ?? 0,
+                            ),
+                            const SizedBox(height: 8),
+                          ],
+                      ],
+                      const SizedBox(height: 16),
                       Text(
                         'Record Counts per Table',
                         style: TextStyle(
@@ -160,12 +261,13 @@ class _StatusMetricCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark ? AppColors.darkSurface : AppColors.surface;
-    final textColor =
-        isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final textColor = isDark
+        ? AppColors.darkTextPrimary
+        : AppColors.textPrimary;
 
     return Container(
-      height: 68,
-      padding: const EdgeInsets.symmetric(horizontal: 18),
+      constraints: const BoxConstraints(minHeight: 68),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
       decoration: BoxDecoration(
         color: cardBg,
         borderRadius: BorderRadius.circular(16),
@@ -186,21 +288,26 @@ class _StatusMetricCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: accentBadge
-                  ? AppColors.accentSurface
-                  : AppColors.primary.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              value,
-              style: TextStyle(
-                fontSize: 14,
-                height: 16 / 14,
-                fontWeight: FontWeight.w700,
-                color: accentBadge ? AppColors.accent : AppColors.primary,
+          Flexible(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: accentBadge
+                    ? AppColors.accentSurface
+                    : AppColors.primary.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                value,
+                textAlign: TextAlign.end,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 16 / 13,
+                  fontWeight: FontWeight.w700,
+                  color: accentBadge ? AppColors.accent : AppColors.primary,
+                ),
               ),
             ),
           ),
@@ -211,10 +318,7 @@ class _StatusMetricCard extends StatelessWidget {
 }
 
 class _TableCountItem extends StatelessWidget {
-  const _TableCountItem({
-    required this.tableName,
-    required this.count,
-  });
+  const _TableCountItem({required this.tableName, required this.count});
 
   final String tableName;
   final int count;
@@ -223,10 +327,12 @@ class _TableCountItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark ? AppColors.darkSurface : AppColors.surface;
-    final textColor =
-        isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
-    final dimmerColor =
-        isDark ? AppColors.darkDimmerText : AppColors.dimmerText;
+    final textColor = isDark
+        ? AppColors.darkTextPrimary
+        : AppColors.textPrimary;
+    final dimmerColor = isDark
+        ? AppColors.darkDimmerText
+        : AppColors.dimmerText;
 
     return Container(
       height: 60,
@@ -263,6 +369,63 @@ class _TableCountItem extends StatelessWidget {
                 height: 16 / 14,
                 fontWeight: FontWeight.w600,
                 color: Colors.white,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ModeCountItem extends StatelessWidget {
+  const _ModeCountItem({required this.mode, required this.count});
+
+  final TransportMode mode;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardBg = isDark ? AppColors.darkSurface : AppColors.surface;
+    final textColor = isDark
+        ? AppColors.darkTextPrimary
+        : AppColors.textPrimary;
+    final style = styleForTransportMode(mode);
+
+    return Container(
+      height: 58,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          VehicleTypeLogo(mode: mode, size: 32),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              mode.label,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: textColor,
+              ),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            decoration: BoxDecoration(
+              color: style.color.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              '$count',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: style.color,
               ),
             ),
           ),

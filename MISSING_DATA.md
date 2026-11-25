@@ -1,42 +1,25 @@
-# Missing Data Checklist (Lipa City, Batangas)
+# Data Coverage & Pending Enhancements (`assets/data/`)
 
-All files currently in `assets/data/` contain **synthetic sample placeholders only** (`"is_sample": true`). No real Lipa City transport data has been invented or inserted.
+Last audited: `2026-11-25` (dataset version `1.0.0`)
 
-Before releasing SakaySaan, replace every file in `assets/data/` with verified real data (`"is_sample": false` or omitted), bump `data_version` in `meta.json`, and run `dart run tool/validate_data.dart --release`.
+All synthetic sample placeholders have been removed (`"is_sample": false` across all files, passing `dart run tool/validate_data.dart --release`).
 
-## Missing Real Data by File
+---
 
-- [ ] **`assets/data/meta.json`**
-  - Real `data_version` (e.g. `"2026.1.0"`).
-  - Verified geographic bounding box (`min_lat`, `max_lat`, `min_lng`, `max_lng`) covering Lipa City, Batangas.
-  - Real `source` and `last_verified` date.
+## 1. Included Production & Reference Data
 
-- [ ] **`assets/data/places.json`**
-  - Verified Lipa City landmarks, terminals, schools, hospitals, malls, barangays, and hubs.
-  - Verified `category`, `latitude`, `longitude` (inside Lipa City bounding box), `source`, and `last_verified` for each place.
+- **`assets/data/meta.json`** — `data_version: "1.0.0"`, nationwide bounding box (`4.5387..22.6694`, `114.3101..126.7288`), `"is_sample": false`.
+- **`assets/data/jeepney_routes.json`** & **`assets/data/route_geometries.json`** — **1,670** stitched road-following GPX routes across 11 modes (`bus`: 1,123, `jeepney`: 338, `ferry`: 107, `share_taxi`: 51, `railway`: 29, `train`: 10, `light_rail`: 6, `subway`: 2, `tricycle`: 2, `motorboat`: 1, `van`: 1).
+- **`assets/data/places.json`** — **1,168** geocoded landmarks and stops.
+- **`assets/data/fare_rules.json`** — **20** tiered rules normalized from [FARE_ESTIMATED.md](file:///c:/Users/Windows%2010/Documents/Coding%20Projects/SakaySaan/FARE_ESTIMATED.md) (Sept 28, 2026 LTFRB official Jeepney/Bus matrices flagged `confidence: "official"`, plus `confidence: "estimated"` range models for UV Express, P2P, Tricycle, Ferry, Motorboat, and Rail distance fallbacks).
+- **`assets/data/travel_time_rules.json`** — Average operating speed profiles for all **11** modes (`"is_sample": false`).
+- **`assets/data/fare_history.json`** — September 28, 2026 LTFRB Jeepney & Bus adjustment notices (`"is_sample": false`).
+- **`assets/data/tricycle_zones.json`** — Cleared (`[]`).
 
-- [ ] **`assets/data/jeepney_routes.json`**
-  - Official/verified Lipa City jeepney routes (`id`, `code`, `name`, `origin`, `destination`, `notes`, `source`, `last_verified`).
+---
 
-- [ ] **`assets/data/route_stops.json`**
-  - Ordered stops (`route_id`, `stop_order`, `stop_name`, optional `latitude`/`longitude`) for every jeepney route.
+## 2. Optional Future Additions (Not Blocking)
 
-- [ ] **`assets/data/tricycle_zones.json`**
-  - Verified Lipa City tricycle TODA / service zones (`id`, `name`, `description`, `boundary_notes`, `source`, `last_verified`).
-
-- [ ] **`assets/data/tricycle_zone_places.json`**
-  - Verified mappings linking each tricycle zone (`zone_id`) to the places (`place_id`) it serves.
-
-- [ ] **`assets/data/fare_rules.json`**
-  - Official/verified fare matrix rules for `jeepney` and `tricycle` (`fare_type`, `base_fare`, `base_distance_km`, `per_additional_km`, `discount_pct`, `effective_date`, `source`, `last_verified`).
-  - Note: Currently there is no sample `fare_rules` entry for `tricycle`.
-
-- [ ] **`assets/data/fixed_fares.json`**
-  - Verified point-to-point fixed fares for `jeepney` and/or `tricycle` (both directions where applicable) with `source` and `last_verified`.
-
-- [ ] **`assets/data/fare_history.json`**
-  - Verified historical fare adjustments and official announcements (`mode`, `old_fare`, `new_fare`, `effective_date`, `announcement_text`, `source`, `last_verified`).
-
-- [ ] **`assets/data/travel_time_rules.json`**
-  - Verified average speed assumptions (`avg_speed_kmh`, `notes`, `source`, `last_verified`) for `jeepney` and `tricycle`.
-  - Note: Currently there is no sample `travel_time_rules` entry for `tricycle`.
+- **Point-to-point Fixed Fares (`assets/data/fixed_fares.json`, currently `[]`)**: Station-to-station rail tables (LRT-1, LRT-2, MRT-3, PNR), P2P express fixed tariffs, and port-to-port ferry fares. Until populated, rail and ferry routes fall back cleanly to distance-based rules in `fare_rules.json`.
+- **Intermediate Named Stops (`assets/data/route_stops.json`)**: Jeepney and bus pickup/drop-off points are dynamic along roads (`route_geometries.json` retains full highway paths); explicit stops are only needed for major terminals, hubs, and key landmarks.
+- **Regional Local GPX Expansion**: Additional municipal jeepney, tricycle (`2` routes), van (`1` route), and pumpboat (`1` route) GPX tracks outside Metro Manila and Lipa/Batangas.

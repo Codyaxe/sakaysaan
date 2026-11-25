@@ -6,7 +6,7 @@ class AppDatabase {
   AppDatabase._();
 
   static const String databaseName = 'sakaysaan.db';
-  static const int databaseVersion = 3;
+  static const int databaseVersion = 5;
 
   static Database? _instance;
 
@@ -34,9 +34,67 @@ class AppDatabase {
         if (oldVersion < 3) {
           await _createSavedTripsTable(db);
         }
+        if (oldVersion < 4) {
+          await _upgradeToMultiModeRoutes(db);
+        }
+        if (oldVersion < 5) {
+          await _upgradeFareRulesServiceClasses(db);
+        }
       },
     );
     return _instance!;
+  }
+
+  static Future<void> _upgradeFareRulesServiceClasses(
+    DatabaseExecutor db,
+  ) async {
+    final cols = await db.rawQuery('PRAGMA table_info(fare_rules)');
+    final names = {for (final c in cols) c['name']?.toString(): true};
+    if (!names.containsKey('service_class')) {
+      await db.execute(
+        "ALTER TABLE fare_rules ADD COLUMN service_class TEXT NOT NULL DEFAULT 'default';",
+      );
+    }
+    if (!names.containsKey('service_label')) {
+      await db.execute('ALTER TABLE fare_rules ADD COLUMN service_label TEXT;');
+    }
+    if (!names.containsKey('max_base_fare')) {
+      await db.execute('ALTER TABLE fare_rules ADD COLUMN max_base_fare REAL;');
+    }
+    if (!names.containsKey('max_per_additional_km')) {
+      await db.execute(
+        'ALTER TABLE fare_rules ADD COLUMN max_per_additional_km REAL;',
+      );
+    }
+    if (!names.containsKey('is_default')) {
+      await db.execute(
+        'ALTER TABLE fare_rules ADD COLUMN is_default INTEGER NOT NULL DEFAULT 1;',
+      );
+    }
+    if (!names.containsKey('confidence')) {
+      await db.execute(
+        "ALTER TABLE fare_rules ADD COLUMN confidence TEXT NOT NULL DEFAULT 'estimated';",
+      );
+    }
+    if (!names.containsKey('source_url')) {
+      await db.execute('ALTER TABLE fare_rules ADD COLUMN source_url TEXT;');
+    }
+  }
+
+  static Future<void> _upgradeToMultiModeRoutes(DatabaseExecutor db) async {
+    final cols = await db.rawQuery('PRAGMA table_info(jeepney_routes)');
+    final names = {for (final c in cols) c['name']?.toString(): true};
+    if (!names.containsKey('mode')) {
+      await db.execute(
+        "ALTER TABLE jeepney_routes ADD COLUMN mode TEXT NOT NULL DEFAULT 'jeepney';",
+      );
+    }
+    if (!names.containsKey('min_lat')) {
+      await db.execute('ALTER TABLE jeepney_routes ADD COLUMN min_lat REAL;');
+      await db.execute('ALTER TABLE jeepney_routes ADD COLUMN max_lat REAL;');
+      await db.execute('ALTER TABLE jeepney_routes ADD COLUMN min_lng REAL;');
+      await db.execute('ALTER TABLE jeepney_routes ADD COLUMN max_lng REAL;');
+    }
   }
 
   static Future<void> _createDistanceCacheTable(DatabaseExecutor db) async {
@@ -98,10 +156,15 @@ class AppDatabase {
     await db.execute('''
       CREATE TABLE jeepney_routes (
         id TEXT PRIMARY KEY,
+        mode TEXT NOT NULL DEFAULT 'jeepney',
         code TEXT NOT NULL,
         name TEXT NOT NULL,
         origin TEXT NOT NULL,
         destination TEXT NOT NULL,
+        min_lat REAL,
+        max_lat REAL,
+        min_lng REAL,
+        max_lng REAL,
         notes TEXT,
         source TEXT NOT NULL,
         last_verified TEXT NOT NULL,
@@ -153,10 +216,17 @@ class AppDatabase {
       CREATE TABLE fare_rules (
         id TEXT PRIMARY KEY,
         mode TEXT NOT NULL,
+        service_class TEXT NOT NULL DEFAULT 'default',
+        service_label TEXT,
         fare_type TEXT NOT NULL,
         base_fare REAL NOT NULL,
+        max_base_fare REAL,
         base_distance_km REAL,
         per_additional_km REAL,
+        max_per_additional_km REAL,
+        is_default INTEGER NOT NULL DEFAULT 1,
+        confidence TEXT NOT NULL DEFAULT 'estimated',
+        source_url TEXT,
         discount_pct REAL,
         effective_date TEXT NOT NULL,
         source TEXT NOT NULL,

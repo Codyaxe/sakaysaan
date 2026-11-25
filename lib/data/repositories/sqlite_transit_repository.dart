@@ -3,7 +3,11 @@ import 'package:sqflite/sqflite.dart';
 import '../../domain/models/data_models.dart';
 import '../../domain/repositories/transit_repository.dart';
 
-class SqliteTransitRepository implements TransitRepository {
+class SqliteTransitRepository
+    implements
+        TransitRepository,
+        RouteQueryableRepository,
+        FareRuleQueryableRepository {
   const SqliteTransitRepository(this._db);
 
   final Database _db;
@@ -75,6 +79,96 @@ class SqliteTransitRepository implements TransitRepository {
     );
     if (rows.isEmpty) return null;
     return _mapJeepneyRoute(rows.first);
+  }
+
+  /// Queries routes directly in SQLite by optional [mode], text [query],
+  /// intersecting map [bounds], and [limit].
+  @override
+  Future<List<JeepneyRoute>> queryRoutes({
+    TransportMode? mode,
+    String? query,
+    BoundingBox? bounds,
+    int? limit,
+  }) async {
+    final whereClauses = <String>[];
+    final whereArgs = <Object?>[];
+
+    if (mode != null) {
+      whereClauses.add('mode = ?');
+      whereArgs.add(mode.value);
+    }
+
+    final trimmed = query?.trim();
+    if (trimmed != null && trimmed.isNotEmpty) {
+      final like = '%$trimmed%';
+      whereClauses.add(
+        '(LOWER(code) LIKE LOWER(?) OR LOWER(name) LIKE LOWER(?) '
+        'OR LOWER(origin) LIKE LOWER(?) OR LOWER(destination) LIKE LOWER(?))',
+      );
+      whereArgs.addAll([like, like, like, like]);
+    }
+
+    if (bounds != null) {
+      whereClauses.add(
+        '(max_lat IS NOT NULL AND min_lat IS NOT NULL AND '
+        'max_lng IS NOT NULL AND min_lng IS NOT NULL AND '
+        'max_lat >= ? AND min_lat <= ? AND max_lng >= ? AND min_lng <= ?)',
+      );
+      whereArgs.addAll([
+        bounds.minLat,
+        bounds.maxLat,
+        bounds.minLng,
+        bounds.maxLng,
+      ]);
+    }
+
+    final rows = await _db.query(
+      'jeepney_routes',
+      where: whereClauses.isEmpty ? null : whereClauses.join(' AND '),
+      whereArgs: whereArgs.isEmpty ? null : whereArgs,
+      orderBy: 'code ASC, name ASC',
+      limit: limit,
+    );
+    return rows.map(_mapJeepneyRoute).toList();
+  }
+
+  /// Counts routes grouped by [TransportMode] using SQL aggregation.
+  @override
+  Future<Map<TransportMode, int>> countRoutesByMode({
+    BoundingBox? bounds,
+  }) async {
+    final counts = <TransportMode, int>{
+      for (final mode in TransportMode.values) mode: 0,
+    };
+    final whereClauses = <String>[];
+    final whereArgs = <Object?>[];
+    if (bounds != null) {
+      whereClauses.add(
+        'max_lat IS NOT NULL AND min_lat IS NOT NULL AND '
+        'max_lng IS NOT NULL AND min_lng IS NOT NULL AND '
+        'max_lat >= ? AND min_lat <= ? AND max_lng >= ? AND min_lng <= ?',
+      );
+      whereArgs.addAll([
+        bounds.minLat,
+        bounds.maxLat,
+        bounds.minLng,
+        bounds.maxLng,
+      ]);
+    }
+    final whereSql = whereClauses.isEmpty
+        ? ''
+        : ' WHERE ${whereClauses.join(' AND ')}';
+    final rows = await _db.rawQuery(
+      'SELECT mode, COUNT(*) AS cnt FROM jeepney_routes$whereSql GROUP BY mode',
+      whereArgs,
+    );
+    for (final row in rows) {
+      final mode = TransportMode.tryParse(row['mode'] as String?);
+      if (mode != null) {
+        counts[mode] = (row['cnt'] as int?) ?? 0;
+      }
+    }
+    return counts;
   }
 
   @override
@@ -157,11 +251,42 @@ class SqliteTransitRepository implements TransitRepository {
       'fare_rules',
       where: 'mode = ?',
       whereArgs: [mode.value],
-      orderBy: 'effective_date DESC',
+      orderBy: 'is_default DESC, effective_date DESC',
       limit: 1,
     );
     if (rows.isEmpty) return null;
     return _mapFareRule(rows.first);
+  }
+
+  @override
+  Future<List<FareRule>> getFareRulesForMode(TransportMode mode) async {
+    final rows = await _db.query(
+      'fare_rules',
+      where: 'mode = ?',
+      whereArgs: [mode.value],
+      orderBy: 'is_default DESC, base_fare ASC',
+    );
+    return rows.map(_mapFareRule).toList();
+  }
+
+  @override
+  Future<FareRule?> getFareRuleForClass(
+    TransportMode mode, {
+    String? serviceClass,
+  }) async {
+    if (serviceClass != null && serviceClass.trim().isNotEmpty) {
+      final rows = await _db.query(
+        'fare_rules',
+        where: 'mode = ? AND service_class = ?',
+        whereArgs: [mode.value, serviceClass],
+        orderBy: 'effective_date DESC',
+        limit: 1,
+      );
+      if (rows.isNotEmpty) {
+        return _mapFareRule(rows.first);
+      }
+    }
+    return getActiveFareRule(mode);
   }
 
   @override
@@ -267,6 +392,12 @@ class SqliteTransitRepository implements TransitRepository {
       name: row['name'] as String,
       origin: row['origin'] as String,
       destination: row['destination'] as String,
+      mode: TransportMode.tryParse(row['mode'] as String?) ??
+          TransportMode.jeepney,
+      minLat: (row['min_lat'] as num?)?.toDouble(),
+      maxLat: (row['max_lat'] as num?)?.toDouble(),
+      minLng: (row['min_lng'] as num?)?.toDouble(),
+      maxLng: (row['max_lng'] as num?)?.toDouble(),
       notes: row['notes'] as String?,
       source: row['source'] as String,
       lastVerified: row['last_verified'] as String,
@@ -317,10 +448,17 @@ class SqliteTransitRepository implements TransitRepository {
     return FareRule(
       id: row['id'] as String,
       mode: TransportMode.tryParse(row['mode'] as String)!,
+      serviceClass: (row['service_class'] as String?) ?? 'default',
+      serviceLabel: row['service_label'] as String?,
       fareType: FareType.tryParse(row['fare_type'] as String)!,
       baseFare: (row['base_fare'] as num).toDouble(),
+      maxBaseFare: (row['max_base_fare'] as num?)?.toDouble(),
       baseDistanceKm: (row['base_distance_km'] as num?)?.toDouble(),
       perAdditionalKm: (row['per_additional_km'] as num?)?.toDouble(),
+      maxPerAdditionalKm: (row['max_per_additional_km'] as num?)?.toDouble(),
+      isDefault: (row['is_default'] as int? ?? 1) == 1,
+      confidence: FareConfidence.tryParse(row['confidence'] as String?),
+      sourceUrl: row['source_url'] as String?,
       discountPct: (row['discount_pct'] as num?)?.toDouble(),
       effectiveDate: row['effective_date'] as String,
       source: row['source'] as String,

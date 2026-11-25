@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Santa Fe - Medellin</name>
+    <desc>type=ferry, distance_km=16.92, osm_relation_id=15902988, biyahelink_id=1288</desc>
+  </metadata>
+  <trk>
+    <name>Santa Fe - Medellin</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="11.170599" lon="123.933514"/>
+      <trkpt lat="11.176205" lon="123.934874"/>
+      <trkpt lat="11.180583" lon="123.934917"/>
+      <trkpt lat="11.182773" lon="123.938500"/>
+      <trkpt lat="11.182770" lon="123.943103"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="11.165974" lon="123.808330"/>
+      <trkpt lat="11.167027" lon="123.809067"/>
+      <trkpt lat="11.167426" lon="123.809754"/>
+      <trkpt lat="11.167237" lon="123.810677"/>
+      <trkpt lat="11.167090" lon="123.811642"/>
+      <trkpt lat="11.158480" lon="123.829388"/>
+      <trkpt lat="11.157132" lon="123.923930"/>
+      <trkpt lat="11.161637" lon="123.930325"/>
+      <trkpt lat="11.168774" lon="123.933071"/>
+      <trkpt lat="11.170599" lon="123.933514"/>
+    </trkseg>
+  </trk>
+</gpx>

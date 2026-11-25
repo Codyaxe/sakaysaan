@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Route 1295</name>
+    <desc>type=ferry, from=Culasi, to=Malalison, distance_km=3.38, osm_relation_id=15908045, biyahelink_id=1295</desc>
+  </metadata>
+  <wpt lat="11.427254" lon="122.052861"><name>Culasi</name></wpt>
+  <wpt lat="11.427254" lon="122.052861"><name>Malalison</name></wpt>
+  <trk>
+    <name>Route 1295</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="11.427254" lon="122.052861"/>
+      <trkpt lat="11.420244" lon="122.041093"/>
+      <trkpt lat="11.417249" lon="122.035587"/>
+      <trkpt lat="11.413986" lon="122.028858"/>
+      <trkpt lat="11.415058" lon="122.026721"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="11.426969" lon="122.053835"/>
+      <trkpt lat="11.427254" lon="122.052861"/>
+    </trkseg>
+  </trk>
+</gpx>

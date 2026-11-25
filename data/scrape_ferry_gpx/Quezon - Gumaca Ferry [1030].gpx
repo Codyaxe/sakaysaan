@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Quezon - Gumaca Ferry</name>
+    <desc>type=ferry, from=Quezon, to=Gumaca, distance_km=13.65, osm_relation_id=14149063, biyahelink_id=1030</desc>
+  </metadata>
+  <wpt lat="13.937117" lon="122.082388"><name>Quezon</name></wpt>
+  <wpt lat="14.004124" lon="122.185036"><name>Gumaca</name></wpt>
+  <trk>
+    <name>Quezon - Gumaca Ferry</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="13.937117" lon="122.082388"/>
+      <trkpt lat="13.953965" lon="122.099471"/>
+      <trkpt lat="13.963128" lon="122.110114"/>
+      <trkpt lat="13.970291" lon="122.118526"/>
+      <trkpt lat="13.973956" lon="122.123160"/>
+      <trkpt lat="13.977454" lon="122.128997"/>
+      <trkpt lat="13.981285" lon="122.137923"/>
+      <trkpt lat="13.983784" lon="122.144961"/>
+      <trkpt lat="13.985283" lon="122.151656"/>
+      <trkpt lat="13.987615" lon="122.159038"/>
+      <trkpt lat="13.993611" lon="122.170196"/>
+      <trkpt lat="13.999025" lon="122.179895"/>
+      <trkpt lat="14.001023" lon="122.183585"/>
+      <trkpt lat="14.002106" lon="122.184873"/>
+      <trkpt lat="14.002939" lon="122.185087"/>
+      <trkpt lat="14.003855" lon="122.185087"/>
+      <trkpt lat="14.004124" lon="122.185036"/>
+    </trkseg>
+  </trk>
+</gpx>

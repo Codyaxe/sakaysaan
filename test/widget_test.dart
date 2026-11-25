@@ -410,7 +410,7 @@ void main() {
 
       await tester.tap(find.text('Settings').last);
       await tester.pumpAndSettle();
-      expect(find.text('Locations'), findsOneWidget);
+      expect(find.text('Vehicle Routes'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('About SakaySaan'),
         150,
@@ -427,24 +427,18 @@ void main() {
   );
 
   testWidgets(
-    'selecting jeepney route & tricycle zone layers updates map polylines & markers',
+    'selecting All Routes layer updates map polylines & badge',
     (tester) async {
       await tester.pumpWidget(_buildTestApp(isSample: true));
       await tester.pumpAndSettle();
 
-      // Select jeepney route layer
-      await tester.tap(find.text('Jeepney Route'));
+      // Select route from All Routes layer
+      await tester.tap(find.text('All Routes'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('TEST-01 • Test Route'));
       await tester.pumpAndSettle();
       expect(find.text('Route: TEST-01'), findsOneWidget);
-
-      // Select tricycle zone layer
-      await tester.tap(find.text('Tricycle Zone'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Test Zone'));
-      await tester.pumpAndSettle();
-      expect(find.text('Zone: Test Zone'), findsOneWidget);
+      expect(find.text('Tricycle Zone'), findsNothing);
     },
   );
 

@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Surigao - Talavera</name>
+    <desc>type=ferry, from=Surigao, to=Talavera, distance_km=23.41, osm_relation_id=15905515, biyahelink_id=1292</desc>
+  </metadata>
+  <wpt lat="9.773073" lon="125.604526"><name>Surigao</name></wpt>
+  <wpt lat="9.754478" lon="125.692431"><name>Talavera</name></wpt>
+  <trk>
+    <name>Surigao - Talavera</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="9.773073" lon="125.604526"/>
+      <trkpt lat="9.773888" lon="125.601770"/>
+      <trkpt lat="9.776984" lon="125.591968"/>
+      <trkpt lat="9.779352" lon="125.578012"/>
+      <trkpt lat="9.778201" lon="125.558872"/>
+      <trkpt lat="9.777728" lon="125.556691"/>
+      <trkpt lat="9.777406" lon="125.555782"/>
+      <trkpt lat="9.776831" lon="125.555352"/>
+      <trkpt lat="9.776747" lon="125.555043"/>
+      <trkpt lat="9.777119" lon="125.554597"/>
+      <trkpt lat="9.777305" lon="125.553773"/>
+      <trkpt lat="9.777542" lon="125.552572"/>
+      <trkpt lat="9.777643" lon="125.551696"/>
+      <trkpt lat="9.777237" lon="125.550992"/>
+      <trkpt lat="9.776578" lon="125.550031"/>
+      <trkpt lat="9.776662" lon="125.549155"/>
+      <trkpt lat="9.777136" lon="125.548057"/>
+      <trkpt lat="9.777389" lon="125.546821"/>
+      <trkpt lat="9.777593" lon="125.545465"/>
+      <trkpt lat="9.777897" lon="125.544006"/>
+      <trkpt lat="9.778303" lon="125.542924"/>
+      <trkpt lat="9.779115" lon="125.541946"/>
+      <trkpt lat="9.780181" lon="125.540950"/>
+      <trkpt lat="9.781027" lon="125.539920"/>
+      <trkpt lat="9.782262" lon="125.538942"/>
+      <trkpt lat="9.783124" lon="125.538427"/>
+      <trkpt lat="9.784562" lon="125.537551"/>
+      <trkpt lat="9.785290" lon="125.536401"/>
+      <trkpt lat="9.786119" lon="125.534187"/>
+      <trkpt lat="9.786998" lon="125.528711"/>
+      <trkpt lat="9.788216" lon="125.524454"/>
+      <trkpt lat="9.788266" lon="125.524136"/>
+      <trkpt lat="9.788278" lon="125.522887"/>
+      <trkpt lat="9.784013" lon="125.507788"/>
+      <trkpt lat="9.783036" lon="125.504232"/>
+      <trkpt lat="9.782808" lon="125.503471"/>
+      <trkpt lat="9.782559" lon="125.502689"/>
+      <trkpt lat="9.782332" lon="125.501477"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="9.748698" lon="125.670229"/>
+      <trkpt lat="9.748798" lon="125.667038"/>
+      <trkpt lat="9.749373" lon="125.661133"/>
+      <trkpt lat="9.749948" lon="125.655004"/>
+      <trkpt lat="9.751285" lon="125.649906"/>
+      <trkpt lat="9.752943" lon="125.646953"/>
+      <trkpt lat="9.758678" lon="125.646971"/>
+      <trkpt lat="9.761909" lon="125.644928"/>
+      <trkpt lat="9.764430" lon="125.643297"/>
+      <trkpt lat="9.765428" lon="125.642919"/>
+      <trkpt lat="9.765902" lon="125.642181"/>
+      <trkpt lat="9.766984" lon="125.640413"/>
+      <trkpt lat="9.768118" lon="125.638714"/>
+      <trkpt lat="9.768913" lon="125.637684"/>
+      <trkpt lat="9.769454" lon="125.636722"/>
+      <trkpt lat="9.769556" lon="125.635795"/>
+      <trkpt lat="9.769167" lon="125.634371"/>
+      <trkpt lat="9.768879" lon="125.632877"/>
+      <trkpt lat="9.769302" lon="125.630731"/>
+      <trkpt lat="9.769793" lon="125.629032"/>
+      <trkpt lat="9.769522" lon="125.627710"/>
+      <trkpt lat="9.768811" lon="125.625564"/>
+      <trkpt lat="9.768845" lon="125.623333"/>
+      <trkpt lat="9.769980" lon="125.617683"/>
+      <trkpt lat="9.773073" lon="125.604526"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="9.754478" lon="125.692431"/>
+      <trkpt lat="9.752841" lon="125.690349"/>
+      <trkpt lat="9.752063" lon="125.686813"/>
+      <trkpt lat="9.750523" lon="125.682659"/>
+      <trkpt lat="9.749187" lon="125.679088"/>
+      <trkpt lat="9.748544" lon="125.675140"/>
+      <trkpt lat="9.748698" lon="125.670229"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="9.752971" lon="125.694266"/>
+      <trkpt lat="9.754478" lon="125.692431"/>
+    </trkseg>
+  </trk>
+</gpx>

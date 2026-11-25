@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Quirino Highway–Santa Lucia</name>
+    <desc>type=bus, ref=T114, from=Quirino Highway, to=Santa Lucia, distance_km=1.99, osm_relation_id=19815168, biyahelink_id=1450</desc>
+  </metadata>
+  <wpt lat="14.705844" lon="121.052819"><name>Quirino Highway</name></wpt>
+  <wpt lat="14.708600" lon="121.039711"><name>Santa Lucia</name></wpt>
+  <trk>
+    <name>Quirino Highway–Santa Lucia</name>
+    <type>bus</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>FBC02D</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="14.705844" lon="121.052819"/>
+      <trkpt lat="14.705816" lon="121.052858"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.705816" lon="121.052858"/>
+      <trkpt lat="14.705747" lon="121.052807"/>
+      <trkpt lat="14.705374" lon="121.052570"/>
+      <trkpt lat="14.705067" lon="121.052357"/>
+      <trkpt lat="14.705023" lon="121.052309"/>
+      <trkpt lat="14.704992" lon="121.052233"/>
+      <trkpt lat="14.704610" lon="121.051105"/>
+      <trkpt lat="14.704512" lon="121.050819"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.704512" lon="121.050819"/>
+      <trkpt lat="14.704473" lon="121.050706"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.704473" lon="121.050706"/>
+      <trkpt lat="14.704456" lon="121.050657"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.704456" lon="121.050657"/>
+      <trkpt lat="14.704407" lon="121.050513"/>
+      <trkpt lat="14.704395" lon="121.050441"/>
+      <trkpt lat="14.704392" lon="121.050283"/>
+      <trkpt lat="14.704380" lon="121.049864"/>
+      <trkpt lat="14.704359" lon="121.049209"/>
+      <trkpt lat="14.704355" lon="121.049029"/>
+      <trkpt lat="14.704351" lon="121.048892"/>
+      <trkpt lat="14.704349" lon="121.048801"/>
+      <trkpt lat="14.704347" lon="121.048736"/>
+      <trkpt lat="14.704339" lon="121.048486"/>
+      <trkpt lat="14.704349" lon="121.048367"/>
+      <trkpt lat="14.704351" lon="121.048345"/>
+      <trkpt lat="14.704387" lon="121.048175"/>
+      <trkpt lat="14.704425" lon="121.048068"/>
+      <trkpt lat="14.704432" lon="121.048023"/>
+      <trkpt lat="14.704444" lon="121.047949"/>
+      <trkpt lat="14.704446" lon="121.047827"/>
+      <trkpt lat="14.704434" lon="121.047297"/>
+      <trkpt lat="14.704432" lon="121.047231"/>
+      <trkpt lat="14.704421" lon="121.047182"/>
+      <trkpt lat="14.704397" lon="121.047143"/>
+      <trkpt lat="14.704372" lon="121.047106"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.705509" lon="121.046074"/>
+      <trkpt lat="14.705183" lon="121.046097"/>
+      <trkpt lat="14.705149" lon="121.046095"/>
+      <trkpt lat="14.705109" lon="121.046103"/>
+      <trkpt lat="14.705069" lon="121.046119"/>
+      <trkpt lat="14.705019" lon="121.046143"/>
+      <trkpt lat="14.704959" lon="121.046181"/>
+      <trkpt lat="14.704726" lon="121.046302"/>
+      <trkpt lat="14.704494" lon="121.046442"/>
+      <trkpt lat="14.704404" lon="121.046517"/>
+      <trkpt lat="14.704342" lon="121.046615"/>
+      <trkpt lat="14.704299" lon="121.046744"/>
+      <trkpt lat="14.704280" lon="121.046868"/>
+      <trkpt lat="14.704282" lon="121.046962"/>
+      <trkpt lat="14.704310" lon="121.047033"/>
+      <trkpt lat="14.704346" lon="121.047078"/>
+      <trkpt lat="14.704372" lon="121.047106"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.705509" lon="121.046074"/>
+      <trkpt lat="14.705494" lon="121.045653"/>
+      <trkpt lat="14.705467" lon="121.045252"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.705467" lon="121.045252"/>
+      <trkpt lat="14.705461" lon="121.044528"/>
+      <trkpt lat="14.705459" lon="121.044368"/>
+      <trkpt lat="14.705457" lon="121.044178"/>
+      <trkpt lat="14.705455" lon="121.043997"/>
+      <trkpt lat="14.705433" lon="121.043160"/>
+      <trkpt lat="14.705422" lon="121.042744"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.707508" lon="121.042750"/>
+      <trkpt lat="14.707202" lon="121.042744"/>
+      <trkpt lat="14.706808" lon="121.042745"/>
+      <trkpt lat="14.706405" lon="121.042746"/>
+      <trkpt lat="14.706018" lon="121.042739"/>
+      <trkpt lat="14.705787" lon="121.042734"/>
+      <trkpt lat="14.705422" lon="121.042744"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.708674" lon="121.042620"/>
+      <trkpt lat="14.708478" lon="121.042655"/>
+      <trkpt lat="14.708283" lon="121.042689"/>
+      <trkpt lat="14.707966" lon="121.042730"/>
+      <trkpt lat="14.707917" lon="121.042735"/>
+      <trkpt lat="14.707865" lon="121.042737"/>
+      <trkpt lat="14.707508" lon="121.042750"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.708674" lon="121.042620"/>
+      <trkpt lat="14.708671" lon="121.042340"/>
+      <trkpt lat="14.708672" lon="121.041954"/>
+      <trkpt lat="14.708673" lon="121.041537"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.708673" lon="121.041537"/>
+      <trkpt lat="14.708277" lon="121.041536"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.708277" lon="121.041536"/>
+      <trkpt lat="14.708284" lon="121.040415"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.708284" lon="121.040415"/>
+      <trkpt lat="14.708349" lon="121.040286"/>
+      <trkpt lat="14.708378" lon="121.040184"/>
+      <trkpt lat="14.708392" lon="121.040083"/>
+      <trkpt lat="14.708425" lon="121.039711"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.708425" lon="121.039711"/>
+      <trkpt lat="14.708600" lon="121.039711"/>
+    </trkseg>
+  </trk>
+</gpx>

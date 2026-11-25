@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Del Monte–Quezon Avenue via Banawe</name>
+    <desc>type=bus, ref=385, from=Del Monte, to=Quezon Avenue, distance_km=2.35, osm_relation_id=20681582, biyahelink_id=1509</desc>
+  </metadata>
+  <wpt lat="14.636969" lon="121.001136"><name>Del Monte</name></wpt>
+  <wpt lat="14.623939" lon="121.007612"><name>Quezon Avenue</name></wpt>
+  <trk>
+    <name>Del Monte–Quezon Avenue via Banawe</name>
+    <type>bus</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>FBC02D</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="14.636969" lon="121.001136"/>
+      <trkpt lat="14.637416" lon="121.001073"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.632708" lon="121.001725"/>
+      <trkpt lat="14.633668" lon="121.001582"/>
+      <trkpt lat="14.635283" lon="121.001358"/>
+      <trkpt lat="14.636969" lon="121.001136"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.632708" lon="121.001725"/>
+      <trkpt lat="14.632120" lon="121.002008"/>
+      <trkpt lat="14.631508" lon="121.002302"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.631508" lon="121.002302"/>
+      <trkpt lat="14.630863" lon="121.002609"/>
+      <trkpt lat="14.630206" lon="121.002929"/>
+      <trkpt lat="14.629513" lon="121.003256"/>
+      <trkpt lat="14.628828" lon="121.003586"/>
+      <trkpt lat="14.628344" lon="121.003813"/>
+      <trkpt lat="14.628127" lon="121.003919"/>
+      <trkpt lat="14.627976" lon="121.003989"/>
+      <trkpt lat="14.627704" lon="121.004126"/>
+      <trkpt lat="14.627459" lon="121.004247"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.625144" lon="121.006449"/>
+      <trkpt lat="14.626041" lon="121.005599"/>
+      <trkpt lat="14.626418" lon="121.005227"/>
+      <trkpt lat="14.626890" lon="121.004776"/>
+      <trkpt lat="14.627459" lon="121.004247"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.624437" lon="121.007123"/>
+      <trkpt lat="14.625144" lon="121.006449"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.624437" lon="121.007123"/>
+      <trkpt lat="14.624571" lon="121.007266"/>
+      <trkpt lat="14.624703" lon="121.007407"/>
+      <trkpt lat="14.624894" lon="121.007617"/>
+      <trkpt lat="14.625049" lon="121.007793"/>
+      <trkpt lat="14.625743" lon="121.008550"/>
+      <trkpt lat="14.626096" lon="121.008950"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.626096" lon="121.008950"/>
+      <trkpt lat="14.625359" lon="121.009662"/>
+      <trkpt lat="14.625235" lon="121.009777"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.625235" lon="121.009777"/>
+      <trkpt lat="14.624878" lon="121.009381"/>
+      <trkpt lat="14.624722" lon="121.009209"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.624722" lon="121.009209"/>
+      <trkpt lat="14.624681" lon="121.009158"/>
+      <trkpt lat="14.624584" lon="121.009055"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.624584" lon="121.009055"/>
+      <trkpt lat="14.624112" lon="121.008527"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.624112" lon="121.008527"/>
+      <trkpt lat="14.623750" lon="121.008140"/>
+      <trkpt lat="14.623580" lon="121.007958"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.623580" lon="121.007958"/>
+      <trkpt lat="14.623647" lon="121.007891"/>
+      <trkpt lat="14.623791" lon="121.007758"/>
+      <trkpt lat="14.623939" lon="121.007612"/>
+    </trkseg>
+  </trk>
+</gpx>

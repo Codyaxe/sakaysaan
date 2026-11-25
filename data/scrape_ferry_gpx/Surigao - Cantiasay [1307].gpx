@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Surigao - Cantiasay</name>
+    <desc>type=ferry, distance_km=13.27, osm_relation_id=15926348, biyahelink_id=1307</desc>
+  </metadata>
+  <trk>
+    <name>Surigao - Cantiasay</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="9.852496" lon="125.586735"/>
+      <trkpt lat="9.852754" lon="125.586284"/>
+      <trkpt lat="9.853176" lon="125.585683"/>
+      <trkpt lat="9.853261" lon="125.585305"/>
+      <trkpt lat="9.853261" lon="125.584619"/>
+      <trkpt lat="9.853261" lon="125.584086"/>
+      <trkpt lat="9.853227" lon="125.583503"/>
+      <trkpt lat="9.852737" lon="125.582649"/>
+      <trkpt lat="9.852229" lon="125.582335"/>
+      <trkpt lat="9.851519" lon="125.582610"/>
+      <trkpt lat="9.851045" lon="125.582765"/>
+      <trkpt lat="9.850352" lon="125.582902"/>
+      <trkpt lat="9.849844" lon="125.582610"/>
+      <trkpt lat="9.848593" lon="125.580808"/>
+      <trkpt lat="9.843976" lon="125.578507"/>
+      <trkpt lat="9.840001" lon="125.576190"/>
+      <trkpt lat="9.834419" lon="125.574473"/>
+      <trkpt lat="9.826368" lon="125.570062"/>
+      <trkpt lat="9.821091" lon="125.567281"/>
+      <trkpt lat="9.815797" lon="125.564517"/>
+      <trkpt lat="9.809299" lon="125.562982"/>
+      <trkpt lat="9.784129" lon="125.505037"/>
+      <trkpt lat="9.783520" lon="125.503973"/>
+      <trkpt lat="9.783193" lon="125.503314"/>
+      <trkpt lat="9.782823" lon="125.502572"/>
+      <trkpt lat="9.782332" lon="125.501477"/>
+    </trkseg>
+  </trk>
+</gpx>

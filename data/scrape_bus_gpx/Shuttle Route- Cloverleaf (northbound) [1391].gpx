@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Shuttle Route: Cloverleaf (northbound)</name>
+    <desc>type=bus, distance_km=0.67, osm_relation_id=18499545, biyahelink_id=1391</desc>
+  </metadata>
+  <trk>
+    <name>Shuttle Route: Cloverleaf (northbound)</name>
+    <type>bus</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>E53935</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="14.654923" lon="121.001412"/>
+      <trkpt lat="14.654763" lon="121.001465"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.654763" lon="121.001465"/>
+      <trkpt lat="14.654873" lon="121.001538"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.654873" lon="121.001538"/>
+      <trkpt lat="14.654868" lon="121.001578"/>
+      <trkpt lat="14.654875" lon="121.001619"/>
+      <trkpt lat="14.654898" lon="121.001676"/>
+      <trkpt lat="14.654933" lon="121.001702"/>
+      <trkpt lat="14.654960" lon="121.001710"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.655226" lon="121.002874"/>
+      <trkpt lat="14.654948" lon="121.001859"/>
+      <trkpt lat="14.654938" lon="121.001788"/>
+      <trkpt lat="14.654944" lon="121.001752"/>
+      <trkpt lat="14.654960" lon="121.001710"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.655252" lon="121.002981"/>
+      <trkpt lat="14.655226" lon="121.002874"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.655535" lon="121.004722"/>
+      <trkpt lat="14.654990" lon="121.004378"/>
+      <trkpt lat="14.654450" lon="121.003921"/>
+      <trkpt lat="14.654424" lon="121.003879"/>
+      <trkpt lat="14.654419" lon="121.003842"/>
+      <trkpt lat="14.654420" lon="121.003804"/>
+      <trkpt lat="14.654435" lon="121.003750"/>
+      <trkpt lat="14.654457" lon="121.003670"/>
+      <trkpt lat="14.654496" lon="121.003616"/>
+      <trkpt lat="14.654551" lon="121.003569"/>
+      <trkpt lat="14.654809" lon="121.003404"/>
+      <trkpt lat="14.655206" lon="121.003194"/>
+      <trkpt lat="14.655243" lon="121.003157"/>
+      <trkpt lat="14.655264" lon="121.003132"/>
+      <trkpt lat="14.655272" lon="121.003086"/>
+      <trkpt lat="14.655267" lon="121.003045"/>
+      <trkpt lat="14.655252" lon="121.002981"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.655535" lon="121.004722"/>
+      <trkpt lat="14.655592" lon="121.004773"/>
+      <trkpt lat="14.655665" lon="121.004811"/>
+      <trkpt lat="14.655722" lon="121.004801"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.655722" lon="121.004801"/>
+      <trkpt lat="14.655746" lon="121.004803"/>
+      <trkpt lat="14.655768" lon="121.004796"/>
+      <trkpt lat="14.655785" lon="121.004780"/>
+      <trkpt lat="14.655796" lon="121.004758"/>
+      <trkpt lat="14.655798" lon="121.004734"/>
+      <trkpt lat="14.655790" lon="121.004711"/>
+      <trkpt lat="14.655775" lon="121.004693"/>
+      <trkpt lat="14.655754" lon="121.004682"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.656670" lon="121.004316"/>
+      <trkpt lat="14.656442" lon="121.004320"/>
+      <trkpt lat="14.656315" lon="121.004322"/>
+      <trkpt lat="14.656099" lon="121.004334"/>
+      <trkpt lat="14.655934" lon="121.004373"/>
+      <trkpt lat="14.655866" lon="121.004405"/>
+      <trkpt lat="14.655817" lon="121.004441"/>
+      <trkpt lat="14.655794" lon="121.004482"/>
+      <trkpt lat="14.655776" lon="121.004545"/>
+      <trkpt lat="14.655756" lon="121.004628"/>
+      <trkpt lat="14.655754" lon="121.004682"/>
+    </trkseg>
+  </trk>
+</gpx>

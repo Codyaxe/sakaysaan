@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Cebu - Surigao</name>
+    <desc>type=ferry, ref=CEBSUG, distance_km=196.07, osm_relation_id=8203296, biyahelink_id=226</desc>
+  </metadata>
+  <trk>
+    <name>Cebu - Surigao</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="9.782332" lon="125.501477"/>
+      <trkpt lat="9.782691" lon="125.502630"/>
+      <trkpt lat="9.783001" lon="125.503393"/>
+      <trkpt lat="9.783210" lon="125.504139"/>
+      <trkpt lat="9.783485" lon="125.505247"/>
+      <trkpt lat="9.795339" lon="125.497942"/>
+      <trkpt lat="9.842827" lon="125.438068"/>
+      <trkpt lat="9.874394" lon="125.058429"/>
+      <trkpt lat="9.876378" lon="125.038540"/>
+      <trkpt lat="10.117302" lon="124.775424"/>
+      <trkpt lat="10.174163" lon="124.681065"/>
+      <trkpt lat="10.213768" lon="124.612844"/>
+      <trkpt lat="10.256113" lon="124.521032"/>
+      <trkpt lat="10.276967" lon="124.433971"/>
+      <trkpt lat="10.289487" lon="124.308228"/>
+      <trkpt lat="10.320348" lon="124.259078"/>
+      <trkpt lat="10.353381" lon="124.106683"/>
+      <trkpt lat="10.351953" lon="124.014582"/>
+      <trkpt lat="10.343156" lon="123.998891"/>
+      <trkpt lat="10.338754" lon="123.990946"/>
+      <trkpt lat="10.334430" lon="123.983037"/>
+      <trkpt lat="10.330160" lon="123.975238"/>
+      <trkpt lat="10.325357" lon="123.967091"/>
+      <trkpt lat="10.323202" lon="123.964714"/>
+      <trkpt lat="10.321165" lon="123.962228"/>
+      <trkpt lat="10.318666" lon="123.955864"/>
+      <trkpt lat="10.315376" lon="123.948744"/>
+      <trkpt lat="10.312448" lon="123.942035"/>
+      <trkpt lat="10.306258" lon="123.932817"/>
+      <trkpt lat="10.299926" lon="123.923798"/>
+      <trkpt lat="10.296109" lon="123.917907"/>
+      <trkpt lat="10.294308" lon="123.913989"/>
+      <trkpt lat="10.292951" lon="123.910473"/>
+      <trkpt lat="10.292709" lon="123.909180"/>
+      <trkpt lat="10.292540" lon="123.908901"/>
+    </trkseg>
+  </trk>
+</gpx>

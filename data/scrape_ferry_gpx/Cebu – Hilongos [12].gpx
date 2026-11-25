@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Cebu – Hilongos</name>
+    <desc>type=ferry, from=Cebu, to=Hilongos, distance_km=92.47, osm_relation_id=1236439, biyahelink_id=12</desc>
+  </metadata>
+  <wpt lat="10.368498" lon="124.740775"><name>Cebu</name></wpt>
+  <wpt lat="10.296726" lon="123.911675"><name>Hilongos</name></wpt>
+  <trk>
+    <name>Cebu – Hilongos</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="10.368498" lon="124.740775"/>
+      <trkpt lat="10.365947" lon="124.656230"/>
+      <trkpt lat="10.356091" lon="124.106746"/>
+      <trkpt lat="10.352694" lon="124.014115"/>
+      <trkpt lat="10.343720" lon="123.998504"/>
+      <trkpt lat="10.339223" lon="123.990598"/>
+      <trkpt lat="10.334820" lon="123.982769"/>
+      <trkpt lat="10.330472" lon="123.975037"/>
+      <trkpt lat="10.325597" lon="123.966919"/>
+      <trkpt lat="10.323433" lon="123.964525"/>
+      <trkpt lat="10.321393" lon="123.962066"/>
+      <trkpt lat="10.318868" lon="123.955750"/>
+      <trkpt lat="10.315730" lon="123.948552"/>
+      <trkpt lat="10.312874" lon="123.941751"/>
+      <trkpt lat="10.306668" lon="123.932524"/>
+      <trkpt lat="10.300313" lon="123.923500"/>
+      <trkpt lat="10.296526" lon="123.917628"/>
+      <trkpt lat="10.296397" lon="123.913483"/>
+      <trkpt lat="10.296726" lon="123.911675"/>
+    </trkseg>
+  </trk>
+</gpx>

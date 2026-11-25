@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Cuatro Islas Tour</name>
+    <desc>type=ferry, distance_km=24.83, osm_relation_id=15899713, biyahelink_id=1285</desc>
+  </metadata>
+  <trk>
+    <name>Cuatro Islas Tour</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="10.499474" lon="124.734343"/>
+      <trkpt lat="10.502739" lon="124.732047"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="10.502739" lon="124.732047"/>
+      <trkpt lat="10.492353" lon="124.677889"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="10.492353" lon="124.677889"/>
+      <trkpt lat="10.535381" lon="124.642530"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="10.535381" lon="124.642530"/>
+      <trkpt lat="10.542799" lon="124.657981"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="10.542799" lon="124.657981"/>
+      <trkpt lat="10.545101" lon="124.659473"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="10.542799" lon="124.657981"/>
+      <trkpt lat="10.525145" lon="124.670151"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="10.525145" lon="124.670151"/>
+      <trkpt lat="10.517432" lon="124.675468"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="10.517432" lon="124.675468"/>
+      <trkpt lat="10.516937" lon="124.673542"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="10.517432" lon="124.675468"/>
+      <trkpt lat="10.502739" lon="124.732047"/>
+    </trkseg>
+  </trk>
+</gpx>

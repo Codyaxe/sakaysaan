@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Batangas – Abra de Ilog</name>
+    <desc>type=ferry, from=Batangas, to=Abra de Ilog, distance_km=43.42, osm_relation_id=13914954, biyahelink_id=982</desc>
+  </metadata>
+  <wpt lat="13.469012" lon="120.770859"><name>Batangas</name></wpt>
+  <wpt lat="13.754454" lon="121.041306"><name>Abra de Ilog</name></wpt>
+  <trk>
+    <name>Batangas – Abra de Ilog</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="13.469012" lon="120.770859"/>
+      <trkpt lat="13.469640" lon="120.770750"/>
+      <trkpt lat="13.470700" lon="120.771240"/>
+      <trkpt lat="13.532460" lon="120.841298"/>
+      <trkpt lat="13.570220" lon="120.883813"/>
+      <trkpt lat="13.624610" lon="120.941677"/>
+      <trkpt lat="13.631033" lon="120.945883"/>
+      <trkpt lat="13.658647" lon="120.968075"/>
+      <trkpt lat="13.675570" lon="120.985407"/>
+      <trkpt lat="13.747725" lon="121.034783"/>
+      <trkpt lat="13.753126" lon="121.039140"/>
+      <trkpt lat="13.753528" lon="121.039563"/>
+      <trkpt lat="13.753818" lon="121.040045"/>
+      <trkpt lat="13.754454" lon="121.041306"/>
+    </trkseg>
+  </trk>
+</gpx>

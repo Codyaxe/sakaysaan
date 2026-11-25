@@ -46,6 +46,44 @@ final passengerTypeProvider =
       PassengerTypeNotifier.new,
     );
 
+class CommutePreferencesNotifier extends Notifier<CommutePreferences> {
+  @override
+  CommutePreferences build() => const CommutePreferences();
+
+  void setMaxBudgetPhp(double? budget) {
+    if (budget == null || budget <= 0) {
+      state = state.copyWith(clearMaxBudget: true);
+    } else {
+      state = state.copyWith(maxBudgetPhp: budget);
+    }
+  }
+
+  void togglePreferredMode(TransportMode mode) {
+    final next = Set<TransportMode>.from(state.preferredModes);
+    if (!next.add(mode)) {
+      next.remove(mode);
+    }
+    state = state.copyWith(preferredModes: next);
+  }
+
+  void clearPreferredModes() {
+    state = state.copyWith(preferredModes: const <TransportMode>{});
+  }
+
+  void setMoneyVsSpeedRatio(double ratio) {
+    state = state.copyWith(moneyVsSpeedRatio: ratio.clamp(0.0, 1.0).toDouble());
+  }
+
+  void setMaxWalkingKm(double km) {
+    state = state.copyWith(maxWalkingKm: km.clamp(0.2, 5.0).toDouble());
+  }
+}
+
+final commutePreferencesProvider =
+    NotifierProvider<CommutePreferencesNotifier, CommutePreferences>(
+      CommutePreferencesNotifier.new,
+    );
+
 class SelectedTabNotifier extends Notifier<int> {
   @override
   int build() => 0;

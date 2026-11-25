@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Surigao - Talisay</name>
+    <desc>type=ferry, distance_km=15.75, osm_relation_id=12449457, biyahelink_id=875</desc>
+  </metadata>
+  <trk>
+    <name>Surigao - Talisay</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="9.782332" lon="125.501477"/>
+      <trkpt lat="9.782735" lon="125.502611"/>
+      <trkpt lat="9.783065" lon="125.503366"/>
+      <trkpt lat="9.783268" lon="125.504108"/>
+      <trkpt lat="9.783492" lon="125.505065"/>
+      <trkpt lat="9.784259" lon="125.507735"/>
+      <trkpt lat="9.786909" lon="125.516832"/>
+      <trkpt lat="9.788595" lon="125.522769"/>
+      <trkpt lat="9.789157" lon="125.524688"/>
+      <trkpt lat="9.790653" lon="125.532130"/>
+      <trkpt lat="9.792154" lon="125.539547"/>
+      <trkpt lat="9.793328" lon="125.547592"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="9.793328" lon="125.547592"/>
+      <trkpt lat="9.793792" lon="125.552987"/>
+      <trkpt lat="9.792661" lon="125.563896"/>
+      <trkpt lat="9.788034" lon="125.585939"/>
+      <trkpt lat="9.789098" lon="125.599222"/>
+      <trkpt lat="9.799003" lon="125.618608"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="9.799003" lon="125.618608"/>
+      <trkpt lat="9.807662" lon="125.619316"/>
+      <trkpt lat="9.812305" lon="125.619024"/>
+      <trkpt lat="9.816271" lon="125.618002"/>
+      <trkpt lat="9.820365" lon="125.616432"/>
+    </trkseg>
+  </trk>
+</gpx>

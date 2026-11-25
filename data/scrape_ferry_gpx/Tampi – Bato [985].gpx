@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Tampi – Bato</name>
+    <desc>type=ferry, from=Tampi, to=Bato, distance_km=7.35, osm_relation_id=13930439, biyahelink_id=985</desc>
+  </metadata>
+  <wpt lat="9.459175" lon="123.300986"><name>Tampi</name></wpt>
+  <wpt lat="9.441304" lon="123.236503"><name>Bato</name></wpt>
+  <trk>
+    <name>Tampi – Bato</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="9.459175" lon="123.300986"/>
+      <trkpt lat="9.459066" lon="123.300218"/>
+      <trkpt lat="9.441301" lon="123.237611"/>
+      <trkpt lat="9.441304" lon="123.236503"/>
+    </trkseg>
+  </trk>
+</gpx>

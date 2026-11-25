@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>高雄港-太平島</name>
+    <desc>type=ferry, from=高雄港, to=太平島, distance_km=1508.21, osm_relation_id=14021695, biyahelink_id=1003</desc>
+  </metadata>
+  <wpt lat="10.372781" lon="114.360141"><name>高雄港</name></wpt>
+  <wpt lat="22.619359" lon="120.281330"><name>太平島</name></wpt>
+  <trk>
+    <name>高雄港-太平島</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="10.372781" lon="114.360141"/>
+      <trkpt lat="10.370912" lon="114.365078"/>
+      <trkpt lat="10.370307" lon="114.367388"/>
+      <trkpt lat="10.369937" lon="114.369672"/>
+      <trkpt lat="10.369834" lon="114.371860"/>
+      <trkpt lat="10.369964" lon="114.374081"/>
+      <trkpt lat="10.370493" lon="114.376654"/>
+      <trkpt lat="10.371304" lon="114.379066"/>
+      <trkpt lat="10.372343" lon="114.381043"/>
+      <trkpt lat="10.675224" lon="114.667320"/>
+      <trkpt lat="10.695757" lon="114.684292"/>
+      <trkpt lat="10.709411" lon="114.694840"/>
+      <trkpt lat="10.723402" lon="114.704174"/>
+      <trkpt lat="10.737005" lon="114.711707"/>
+      <trkpt lat="11.117605" lon="114.904730"/>
+      <trkpt lat="22.614748" lon="120.250143"/>
+      <trkpt lat="22.615922" lon="120.250995"/>
+      <trkpt lat="22.616789" lon="120.251900"/>
+      <trkpt lat="22.617636" lon="120.253017"/>
+      <trkpt lat="22.618169" lon="120.254214"/>
+      <trkpt lat="22.618502" lon="120.255629"/>
+      <trkpt lat="22.618480" lon="120.256995"/>
+      <trkpt lat="22.618268" lon="120.258644"/>
+      <trkpt lat="22.617967" lon="120.260079"/>
+      <trkpt lat="22.615985" lon="120.266661"/>
+      <trkpt lat="22.615719" lon="120.267764"/>
+      <trkpt lat="22.615432" lon="120.269074"/>
+      <trkpt lat="22.614964" lon="120.271347"/>
+      <trkpt lat="22.614338" lon="120.274774"/>
+      <trkpt lat="22.613530" lon="120.279408"/>
+      <trkpt lat="22.612981" lon="120.282774"/>
+      <trkpt lat="22.612745" lon="120.284604"/>
+      <trkpt lat="22.612644" lon="120.285600"/>
+      <trkpt lat="22.612574" lon="120.286705"/>
+      <trkpt lat="22.612621" lon="120.287310"/>
+      <trkpt lat="22.612755" lon="120.287811"/>
+      <trkpt lat="22.613041" lon="120.288241"/>
+      <trkpt lat="22.613314" lon="120.288469"/>
+      <trkpt lat="22.614478" lon="120.289079"/>
+      <trkpt lat="22.614728" lon="120.289163"/>
+      <trkpt lat="22.614946" lon="120.289175"/>
+      <trkpt lat="22.615146" lon="120.289107"/>
+      <trkpt lat="22.615327" lon="120.288933"/>
+      <trkpt lat="22.615477" lon="120.288641"/>
+      <trkpt lat="22.618745" lon="120.281410"/>
+      <trkpt lat="22.618846" lon="120.281281"/>
+      <trkpt lat="22.618975" lon="120.281212"/>
+      <trkpt lat="22.619106" lon="120.281196"/>
+      <trkpt lat="22.619239" lon="120.281240"/>
+      <trkpt lat="22.619359" lon="120.281330"/>
+    </trkseg>
+  </trk>
+</gpx>

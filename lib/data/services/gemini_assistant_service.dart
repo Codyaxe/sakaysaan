@@ -34,6 +34,8 @@ class GeminiAssistantService implements AssistantService {
   GeminiAssistantService({
     required this.repository,
     this.toolbox,
+    this.readCommutePreferences,
+    this.readPassengerType,
     http.Client? httpClient,
     String? apiKey,
     String? model,
@@ -62,8 +64,13 @@ class GeminiAssistantService implements AssistantService {
       '2) If a place is missing coordinates, call search_place. '
       '3) Call plan_trip with origin and destination coordinates to find valid route options and fares. '
       '4) When plan_trip succeeds and the user asked to go, route, navigate, or show a trip, call load_trip_on_map with the chosen option_id to put the route onto the map. '
-      'Describe jeepney commuting naturally: passengers walk to the nearest highway/roadside point where the jeepney passes, hail the passing jeepney, and alight at the closest point along the road to their destination (do not tell them to walk to a distant stop when the route passes closer). '
-      'Keep answers concise, factual, and cite the route codes, places, zones, or fare rules used.';
+      '5) Always respect the USER_PERSONALIZATION settings when provided (maximum budget, walking threshold, preferred transport modes, discounted fare, and money-vs-speed priority). '
+      '6) Follow vehicle boarding rules strictly: '
+      'Stop-based vehicles (Bus, UV Express/Share Taxi, Ferry, Motorboat, Light Rail, Subway, Railway, Train, Tricycle, Van, and P2P routes) board and alight ONLY at defined stops, stations, terminals, or ports—never tell commuters to hail or drop off at arbitrary coordinates along the polyline. '
+      'Flexible-route vehicles (Jeepneys, excluding P2P) may board or alight along permitted passing road/highway corridors near their destination or origin. '
+      '7) Avoid recommending long walks (around 30+ minutes or over 1.2 km): prefer multi-route stitched rides, transfers at connecting stops, or tricycle feeders returned by plan_trip. '
+      '8) When many route options exist, prioritize options matching the user\'s preferred transport modes first and present at most 5 route options. '
+      'Keep answers concise, factual, and cite the route codes, stops/places, zones, or fare rules used.';
 
   static const Set<String> _stopWords = {
     'a', 'an', 'the', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'from',
@@ -88,6 +95,8 @@ class GeminiAssistantService implements AssistantService {
 
   final TransitRepository repository;
   final AssistantToolbox? toolbox;
+  final CommutePreferences Function()? readCommutePreferences;
+  final PassengerType Function()? readPassengerType;
   final http.Client _httpClient;
   final String _apiKey;
   final String model;
@@ -123,6 +132,37 @@ class GeminiAssistantService implements AssistantService {
       '/v1beta/models/$model:generateContent',
     );
 
+    final personalizationBuffer = StringBuffer();
+    final prefs =
+        readCommutePreferences?.call() ??
+        toolbox?.readCommutePreferences?.call();
+    final passenger =
+        readPassengerType?.call() ?? toolbox?.readPassengerType?.call();
+    if (prefs != null || passenger == PassengerType.discounted) {
+      personalizationBuffer.writeln('USER_PERSONALIZATION:');
+      if (passenger == PassengerType.discounted) {
+        personalizationBuffer.writeln('- passenger_type=Discounted (20%)');
+      }
+      if (prefs?.maxBudgetPhp != null) {
+        personalizationBuffer.writeln(
+          '- max_budget_php=PHP ${prefs!.maxBudgetPhp!.toStringAsFixed(2)}',
+        );
+      }
+      if (prefs != null && prefs.preferredModes.isNotEmpty) {
+        personalizationBuffer.writeln(
+          '- preferred_modes=${prefs.preferredModes.map((m) => m.label).join(', ')}',
+        );
+      }
+      if (prefs != null) {
+        personalizationBuffer.writeln(
+          '- money_vs_speed_priority=${prefs.preferenceLabel} (ratio=${prefs.moneyVsSpeedRatio.toStringAsFixed(2)})',
+        );
+        personalizationBuffer.writeln(
+          '- walking_threshold=${prefs.maxWalkingKm.toStringAsFixed(1)} km (~${prefs.maxWalkingMinutes} min max walk)',
+        );
+      }
+    }
+
     final contents = <Map<String, dynamic>>[
       {
         'role': 'user',
@@ -130,6 +170,7 @@ class GeminiAssistantService implements AssistantService {
           {
             'text':
                 'User question: $trimmed\n\n'
+                '${personalizationBuffer.isNotEmpty ? '${personalizationBuffer.toString()}\n' : ''}'
                 'Matching SQLite transit records (ONLY source of truth):\n'
                 '${grounding.recordsContext}',
           },
@@ -346,9 +387,10 @@ class GeminiAssistantService implements AssistantService {
     final allRoutes = await repository.getJeepneyRoutes();
     final matchedRoutes = <JeepneyRoute>[];
     final matchedStopsByRouteId = <String, List<RouteStop>>{};
+    final inspectAllStopsForText = allRoutes.length <= 50;
 
     for (final route in allRoutes) {
-      final stops = await repository.getRouteStops(route.id);
+      final modeToken = route.mode.label.toLowerCase();
       final routeMatched =
           matchesFields([
             route.code,
@@ -357,16 +399,30 @@ class GeminiAssistantService implements AssistantService {
             route.destination,
             route.notes,
           ]) ||
-          (entityTokens.isEmpty && wantsJeepney);
+          (entityTokens.isEmpty &&
+              (wantsJeepney || tokens.any((t) => modeToken.contains(t))));
 
-      final stopMatches = <RouteStop>[
-        for (final stop in stops)
-          if (matchesFields([stop.stopName])) stop,
-      ];
-
-      if (routeMatched || stopMatches.isNotEmpty) {
+      if (routeMatched) {
         matchedRoutes.add(route);
-        matchedStopsByRouteId[route.id] = routeMatched ? stops : stopMatches;
+      } else if (inspectAllStopsForText) {
+        final stops = await repository.getRouteStops(route.id);
+        final stopMatches = <RouteStop>[
+          for (final stop in stops)
+            if (matchesFields([stop.stopName])) stop,
+        ];
+        if (stopMatches.isNotEmpty) {
+          matchedRoutes.add(route);
+          matchedStopsByRouteId[route.id] = stopMatches;
+        }
+      }
+    }
+
+    // Fetch stops only for the top matched routes instead of scanning 1,600+ routes sequentially.
+    for (final route in matchedRoutes.take(8)) {
+      if (!matchedStopsByRouteId.containsKey(route.id)) {
+        matchedStopsByRouteId[route.id] = await repository.getRouteStops(
+          route.id,
+        );
       }
     }
 
@@ -427,25 +483,32 @@ class GeminiAssistantService implements AssistantService {
 
     final matchedFareRules = <FareRule>[];
     final matchedTravelTimeRules = <TravelTimeRule>[];
-    final includeJeepneyRule =
-        wantsJeepney ||
-        matchedRoutes.isNotEmpty ||
-        (entityTokens.isEmpty && wantsFareOrTime && !wantsTricycle);
-    final includeTricycleRule =
-        wantsTricycle ||
-        matchedZones.isNotEmpty ||
-        (entityTokens.isEmpty && wantsFareOrTime && !wantsJeepney);
-
-    if (includeJeepneyRule) {
-      final r = await repository.getActiveFareRule(TransportMode.jeepney);
-      if (r != null) matchedFareRules.add(r);
-      final tt = await repository.getTravelTimeRule(TransportMode.jeepney);
-      if (tt != null) matchedTravelTimeRules.add(tt);
+    final modesToInclude = <TransportMode>{};
+    for (final route in matchedRoutes.take(8)) {
+      modesToInclude.add(route.mode);
     }
-    if (includeTricycleRule) {
-      final r = await repository.getActiveFareRule(TransportMode.tricycle);
+    for (final mode in TransportMode.values) {
+      final labelTokens = mode.label.toLowerCase().split(' ');
+      if (tokens.any(
+        (t) => t == mode.value || labelTokens.contains(t),
+      )) {
+        modesToInclude.add(mode);
+      }
+    }
+    if (wantsJeepney ||
+        (entityTokens.isEmpty && wantsFareOrTime && !wantsTricycle)) {
+      modesToInclude.add(TransportMode.jeepney);
+    }
+    if (wantsTricycle ||
+        matchedZones.isNotEmpty ||
+        (entityTokens.isEmpty && wantsFareOrTime && !wantsJeepney)) {
+      modesToInclude.add(TransportMode.tricycle);
+    }
+
+    for (final mode in modesToInclude) {
+      final r = await repository.getActiveFareRule(mode);
       if (r != null) matchedFareRules.add(r);
-      final tt = await repository.getTravelTimeRule(TransportMode.tricycle);
+      final tt = await repository.getTravelTimeRule(mode);
       if (tt != null) matchedTravelTimeRules.add(tt);
     }
 
@@ -479,15 +542,22 @@ class GeminiAssistantService implements AssistantService {
     }
 
     if (matchedRoutes.isNotEmpty) {
-      buffer.writeln('JEEPNEY_ROUTES:');
+      buffer.writeln('TRANSIT_ROUTES:');
       for (final r in matchedRoutes.take(8)) {
+        final boardingBasis = r.mode.isFlexibleCorridor
+            ? 'flexible_corridor'
+            : 'stop_based';
         buffer.writeln(
           '- id=${r.id} | code=${r.code} | name=${r.name} | '
+          'mode=${r.mode.label} | boarding_basis=$boardingBasis | '
           'origin=${r.origin} | destination=${r.destination} | '
           'notes=${r.notes ?? 'none'} | source=${r.source} | '
           'last_verified=${r.lastVerified}',
         );
-        citations.add('Jeepney Route: ${r.code} (${r.name})');
+        final citationPrefix = r.mode == TransportMode.jeepney
+            ? 'Jeepney Route'
+            : '${r.mode.label} Route';
+        citations.add('$citationPrefix: ${r.code} (${r.name})');
         final stops = matchedStopsByRouteId[r.id] ?? const <RouteStop>[];
         if (stops.isNotEmpty) {
           buffer.writeln('  STOPS:');

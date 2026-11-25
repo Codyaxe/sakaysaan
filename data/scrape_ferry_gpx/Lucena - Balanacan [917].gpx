@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Lucena - Balanacan</name>
+    <desc>type=ferry, distance_km=50.79, osm_relation_id=13487182, biyahelink_id=917</desc>
+  </metadata>
+  <trk>
+    <name>Lucena - Balanacan</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="13.905447" lon="121.626848"/>
+      <trkpt lat="13.903476" lon="121.627635"/>
+      <trkpt lat="13.903106" lon="121.627720"/>
+      <trkpt lat="13.900460" lon="121.627575"/>
+      <trkpt lat="13.899794" lon="121.627636"/>
+      <trkpt lat="13.898851" lon="121.627707"/>
+      <trkpt lat="13.897739" lon="121.628360"/>
+      <trkpt lat="13.892677" lon="121.631030"/>
+      <trkpt lat="13.889575" lon="121.632882"/>
+      <trkpt lat="13.884160" lon="121.636114"/>
+      <trkpt lat="13.878030" lon="121.639773"/>
+      <trkpt lat="13.854187" lon="121.654002"/>
+      <trkpt lat="13.817019" lon="121.676181"/>
+      <trkpt lat="13.528837" lon="121.848024"/>
+      <trkpt lat="13.526799" lon="121.849624"/>
+      <trkpt lat="13.525411" lon="121.851841"/>
+      <trkpt lat="13.524878" lon="121.853934"/>
+      <trkpt lat="13.524937" lon="121.856098"/>
+      <trkpt lat="13.525583" lon="121.858157"/>
+      <trkpt lat="13.526765" lon="121.859947"/>
+      <trkpt lat="13.528388" lon="121.861325"/>
+      <trkpt lat="13.533718" lon="121.864380"/>
+      <trkpt lat="13.533907" lon="121.864552"/>
+      <trkpt lat="13.533994" lon="121.864763"/>
+      <trkpt lat="13.534011" lon="121.865083"/>
+    </trkseg>
+  </trk>
+</gpx>

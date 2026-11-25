@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Masbate – Calbayog</name>
+    <desc>type=ferry, from=Masbate, to=Calbayog, distance_km=126.04, osm_relation_id=14029541, biyahelink_id=1005</desc>
+  </metadata>
+  <wpt lat="12.368604" lon="123.616169"><name>Masbate</name></wpt>
+  <wpt lat="12.059511" lon="124.593055"><name>Calbayog</name></wpt>
+  <trk>
+    <name>Masbate – Calbayog</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="12.368604" lon="123.616169"/>
+      <trkpt lat="12.368270" lon="123.614256"/>
+      <trkpt lat="12.368203" lon="123.613460"/>
+      <trkpt lat="12.368376" lon="123.612759"/>
+      <trkpt lat="12.368724" lon="123.612248"/>
+      <trkpt lat="12.369383" lon="123.611960"/>
+      <trkpt lat="12.372898" lon="123.611420"/>
+      <trkpt lat="12.375674" lon="123.611127"/>
+      <trkpt lat="12.377956" lon="123.611605"/>
+      <trkpt lat="12.382803" lon="123.614345"/>
+      <trkpt lat="12.387372" lon="123.701298"/>
+      <trkpt lat="12.386667" lon="123.702139"/>
+      <trkpt lat="12.306203" lon="123.798809"/>
+      <trkpt lat="12.297831" lon="123.813307"/>
+      <trkpt lat="12.251176" lon="123.929625"/>
+      <trkpt lat="12.233465" lon="123.955703"/>
+      <trkpt lat="12.044368" lon="124.136131"/>
+      <trkpt lat="11.979461" lon="124.243778"/>
+      <trkpt lat="12.048345" lon="124.556171"/>
+      <trkpt lat="12.058238" lon="124.592782"/>
+      <trkpt lat="12.058282" lon="124.592897"/>
+      <trkpt lat="12.058384" lon="124.592954"/>
+      <trkpt lat="12.059511" lon="124.593055"/>
+    </trkseg>
+  </trk>
+</gpx>

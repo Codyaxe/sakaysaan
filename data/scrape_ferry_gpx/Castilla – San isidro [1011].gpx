@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Castilla – San isidro</name>
+    <desc>type=ferry, distance_km=116.91, osm_relation_id=14081230, biyahelink_id=1011</desc>
+  </metadata>
+  <trk>
+    <name>Castilla – San isidro</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="12.370729" lon="124.325378"/>
+      <trkpt lat="12.350064" lon="124.275970"/>
+      <trkpt lat="12.355094" lon="124.154777"/>
+      <trkpt lat="12.455352" lon="124.039764"/>
+      <trkpt lat="12.526413" lon="123.863296"/>
+      <trkpt lat="12.707330" lon="123.753433"/>
+      <trkpt lat="12.847453" lon="123.783045"/>
+      <trkpt lat="12.860841" lon="123.837719"/>
+      <trkpt lat="12.886947" lon="123.857975"/>
+      <trkpt lat="12.929447" lon="123.895912"/>
+      <trkpt lat="12.953790" lon="123.892393"/>
+      <trkpt lat="12.955099" lon="123.884338"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="12.370729" lon="124.325378"/>
+      <trkpt lat="12.370839" lon="124.337704"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="12.371146" lon="124.338881"/>
+      <trkpt lat="12.371310" lon="124.339010"/>
+      <trkpt lat="12.370978" lon="124.339452"/>
+      <trkpt lat="12.370813" lon="124.339323"/>
+      <trkpt lat="12.371146" lon="124.338881"/>
+    </trkseg>
+  </trk>
+</gpx>

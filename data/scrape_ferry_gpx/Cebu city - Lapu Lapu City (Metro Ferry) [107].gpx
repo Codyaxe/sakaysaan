@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Cebu city - Lapu Lapu City (Metro Ferry)</name>
+    <desc>type=ferry, distance_km=4.89, osm_relation_id=5276076, biyahelink_id=107</desc>
+  </metadata>
+  <trk>
+    <name>Cebu city - Lapu Lapu City (Metro Ferry)</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="10.297130" lon="123.910278"/>
+      <trkpt lat="10.294070" lon="123.914156"/>
+      <trkpt lat="10.295693" lon="123.918185"/>
+      <trkpt lat="10.299539" lon="123.924097"/>
+      <trkpt lat="10.305848" lon="123.933111"/>
+      <trkpt lat="10.312023" lon="123.942319"/>
+      <trkpt lat="10.313951" lon="123.946621"/>
+      <trkpt lat="10.313788" lon="123.947837"/>
+      <trkpt lat="10.313742" lon="123.947907"/>
+    </trkseg>
+  </trk>
+</gpx>

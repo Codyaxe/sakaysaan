@@ -19,3 +19,110 @@ abstract interface class TransitRepository {
   Future<List<FareHistoryItem>> getFareHistoryNewestFirst();
   Future<DataStatusSummary> getDataStatusSummary();
 }
+
+abstract interface class FareRuleQueryableRepository {
+  Future<List<FareRule>> getFareRulesForMode(TransportMode mode);
+  Future<FareRule?> getFareRuleForClass(
+    TransportMode mode, {
+    String? serviceClass,
+  });
+}
+
+extension TransitRepositoryFareQueryX on TransitRepository {
+  Future<List<FareRule>> getFareRulesForMode(TransportMode mode) async {
+    if (this is FareRuleQueryableRepository) {
+      return (this as FareRuleQueryableRepository).getFareRulesForMode(mode);
+    }
+    final single = await getActiveFareRule(mode);
+    return single != null ? [single] : const [];
+  }
+
+  Future<FareRule?> getFareRuleForClass(
+    TransportMode mode, {
+    String? serviceClass,
+  }) async {
+    if (this is FareRuleQueryableRepository) {
+      return (this as FareRuleQueryableRepository).getFareRuleForClass(
+        mode,
+        serviceClass: serviceClass,
+      );
+    }
+    return getActiveFareRule(mode);
+  }
+}
+
+abstract interface class RouteQueryableRepository {
+  Future<List<JeepneyRoute>> queryRoutes({
+    TransportMode? mode,
+    String? query,
+    BoundingBox? bounds,
+    int? limit,
+  });
+
+  Future<Map<TransportMode, int>> countRoutesByMode({BoundingBox? bounds});
+}
+
+extension TransitRepositoryRouteQueryX on TransitRepository {
+  /// Returns routes optionally filtered by [mode], [query], and visible map
+  /// [bounds] (plus optional [limit]), avoiding UI overload when thousands of
+  /// nationwide routes are loaded.
+  Future<List<JeepneyRoute>> queryRoutes({
+    TransportMode? mode,
+    String? query,
+    BoundingBox? bounds,
+    int? limit,
+  }) async {
+    if (this is RouteQueryableRepository) {
+      return (this as RouteQueryableRepository).queryRoutes(
+        mode: mode,
+        query: query,
+        bounds: bounds,
+        limit: limit,
+      );
+    }
+    final all = await getJeepneyRoutes(query: query);
+    final anyHasBounds = all.any((r) => r.hasBounds);
+    final filtered = <JeepneyRoute>[];
+    for (final route in all) {
+      if (mode != null && route.mode != mode) continue;
+      if (bounds != null) {
+        if (route.hasBounds) {
+          if (!route.intersectsBounds(bounds)) continue;
+        } else if (anyHasBounds) {
+          continue;
+        }
+      }
+      filtered.add(route);
+      if (limit != null && filtered.length >= limit) break;
+    }
+    return filtered;
+  }
+
+  /// Counts routes grouped by [TransportMode], optionally restricted to
+  /// routes intersecting [bounds].
+  Future<Map<TransportMode, int>> countRoutesByMode({
+    BoundingBox? bounds,
+  }) async {
+    if (this is RouteQueryableRepository) {
+      return (this as RouteQueryableRepository).countRoutesByMode(
+        bounds: bounds,
+      );
+    }
+    final all = await getJeepneyRoutes();
+    final anyHasBounds = all.any((r) => r.hasBounds);
+    final counts = <TransportMode, int>{
+      for (final mode in TransportMode.values) mode: 0,
+    };
+    for (final route in all) {
+      if (bounds != null) {
+        if (route.hasBounds) {
+          if (!route.intersectsBounds(bounds)) continue;
+        } else if (anyHasBounds) {
+          continue;
+        }
+      }
+      counts[route.mode] = (counts[route.mode] ?? 0) + 1;
+    }
+    return counts;
+  }
+}

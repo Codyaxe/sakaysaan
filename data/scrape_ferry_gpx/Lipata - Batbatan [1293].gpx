@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Lipata - Batbatan</name>
+    <desc>type=ferry, from=Lipata, to=Batbatan, distance_km=19.32, osm_relation_id=15908043, biyahelink_id=1293</desc>
+  </metadata>
+  <wpt lat="11.464158" lon="121.912268"><name>Lipata</name></wpt>
+  <wpt lat="11.469720" lon="122.057165"><name>Batbatan</name></wpt>
+  <trk>
+    <name>Lipata - Batbatan</name>
+    <type>ferry</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>00897B</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="11.464158" lon="121.912268"/>
+      <trkpt lat="11.444435" lon="121.913930"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="11.444435" lon="121.913930"/>
+      <trkpt lat="11.444047" lon="121.959092"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="11.444047" lon="121.959092"/>
+      <trkpt lat="11.478091" lon="122.056434"/>
+      <trkpt lat="11.469720" lon="122.057165"/>
+    </trkseg>
+  </trk>
+</gpx>

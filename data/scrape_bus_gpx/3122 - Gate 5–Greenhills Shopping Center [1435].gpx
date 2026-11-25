@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="SakaySaan BiyaheLink Scraper" version="1.1"
+  xmlns="http://www.topografix.com/GPX/1/1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd">
+  <metadata>
+    <name>Gate 5–Greenhills Shopping Center</name>
+    <desc>type=bus, ref=3122, from=Greenhills Shopping Center, to=EDSA/Annapolis, distance_km=0.87, osm_relation_id=19463820, biyahelink_id=1435</desc>
+  </metadata>
+  <wpt lat="14.602785" lon="121.050064"><name>Greenhills Shopping Center</name></wpt>
+  <wpt lat="14.606047" lon="121.056823"><name>EDSA/Annapolis</name></wpt>
+  <trk>
+    <name>Gate 5–Greenhills Shopping Center</name>
+    <type>bus</type>
+    <extensions>
+      <gpx_style:line>
+        <gpx_style:color>FBC02D</gpx_style:color>
+        <gpx_style:opacity>0.9</gpx_style:opacity>
+        <gpx_style:width>4</gpx_style:width>
+      </gpx_style:line>
+    </extensions>
+    <trkseg>
+      <trkpt lat="14.602785" lon="121.050064"/>
+      <trkpt lat="14.602905" lon="121.049914"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.602905" lon="121.049914"/>
+      <trkpt lat="14.602994" lon="121.049854"/>
+      <trkpt lat="14.603051" lon="121.049859"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.603071" lon="121.049903"/>
+      <trkpt lat="14.603060" lon="121.049879"/>
+      <trkpt lat="14.603051" lon="121.049859"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.603316" lon="121.050466"/>
+      <trkpt lat="14.603071" lon="121.049903"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.603969" lon="121.051922"/>
+      <trkpt lat="14.603940" lon="121.051853"/>
+      <trkpt lat="14.603391" lon="121.050636"/>
+      <trkpt lat="14.603356" lon="121.050556"/>
+      <trkpt lat="14.603316" lon="121.050466"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.605795" lon="121.056049"/>
+      <trkpt lat="14.605778" lon="121.056014"/>
+      <trkpt lat="14.605515" lon="121.055437"/>
+      <trkpt lat="14.605503" lon="121.055410"/>
+      <trkpt lat="14.605491" lon="121.055384"/>
+      <trkpt lat="14.605442" lon="121.055275"/>
+      <trkpt lat="14.605225" lon="121.054770"/>
+      <trkpt lat="14.605194" lon="121.054696"/>
+      <trkpt lat="14.605129" lon="121.054544"/>
+      <trkpt lat="14.605033" lon="121.054330"/>
+      <trkpt lat="14.604907" lon="121.054047"/>
+      <trkpt lat="14.604900" lon="121.054029"/>
+      <trkpt lat="14.604838" lon="121.053891"/>
+      <trkpt lat="14.604713" lon="121.053605"/>
+      <trkpt lat="14.604551" lon="121.053234"/>
+      <trkpt lat="14.604516" lon="121.053153"/>
+      <trkpt lat="14.604435" lon="121.052966"/>
+      <trkpt lat="14.604307" lon="121.052671"/>
+      <trkpt lat="14.604270" lon="121.052585"/>
+      <trkpt lat="14.604216" lon="121.052462"/>
+      <trkpt lat="14.604176" lon="121.052373"/>
+      <trkpt lat="14.604110" lon="121.052233"/>
+      <trkpt lat="14.604031" lon="121.052056"/>
+      <trkpt lat="14.603969" lon="121.051922"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.606144" lon="121.056796"/>
+      <trkpt lat="14.606026" lon="121.056515"/>
+      <trkpt lat="14.605923" lon="121.056298"/>
+      <trkpt lat="14.605881" lon="121.056213"/>
+      <trkpt lat="14.605795" lon="121.056049"/>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="14.606144" lon="121.056796"/>
+      <trkpt lat="14.606106" lon="121.056814"/>
+      <trkpt lat="14.606047" lon="121.056823"/>
+    </trkseg>
+  </trk>
+</gpx>
