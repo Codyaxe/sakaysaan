@@ -17,6 +17,7 @@ import 'package:sakaysaan/domain/services/trip_planner_service.dart';
 import 'package:sakaysaan/features/explore/explore_providers.dart';
 import 'package:sakaysaan/features/fare_estimator/fare_estimator_screen.dart';
 import 'package:sakaysaan/features/routes/routes_providers.dart';
+import 'package:sakaysaan/features/settings/data_status_screen.dart';
 import 'package:sakaysaan/features/settings/settings_screen.dart';
 
 class _MultiModeFakeRepository
@@ -635,7 +636,10 @@ void main() {
     final opts = res.data['options'] as List<dynamic>;
     final top = opts.first as Map<String, dynamic>;
     final legs = top['legs'] as List<dynamic>;
-    expect((legs.first as Map<String, dynamic>)['jeepney_route_code'], 'BUS-1');
+    final routeMap =
+        (legs.first as Map<String, dynamic>)['jeepney_route']
+            as Map<String, dynamic>;
+    expect(routeMap['code'], 'BUS-1');
 
     // Too tight personal budget rejects 15-PHP transit options cleanly
     final tightToolbox = AssistantToolbox(
@@ -651,5 +655,56 @@ void main() {
     );
     expect(blocked.success, isFalse);
     expect(blocked.errorMessage, contains('budget'));
+  });
+
+  testWidgets('DataStatusScreen shows app version, bounds, and vehicle breakdown, and Settings Help opens commuter guide', (
+    tester,
+  ) async {
+    final repo = _MultiModeFakeRepository([
+      _makeRoute(
+        id: 'bus_1',
+        mode: TransportMode.bus,
+        lat: 13.94,
+        lng: 121.16,
+      ),
+    ]);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [transitRepositoryProvider.overrideWithValue(repo)],
+        child: const MaterialApp(home: DataStatusScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('App version'), findsOneWidget);
+    expect(find.text('1.1.0+2'), findsOneWidget);
+    expect(find.text('Geographic bounds'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Routes by Vehicle Type'),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Routes by Vehicle Type'), findsOneWidget);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [transitRepositoryProvider.overrideWithValue(repo)],
+        child: const MaterialApp(home: Scaffold(body: SettingsScreen())),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Help'),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Help'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Drop a Pin or Search Places'), findsOneWidget);
+    expect(find.text('Dynamic Jeepney & Bus Hail Points'), findsOneWidget);
+    expect(find.text('Personalize Budget, Modes & AI'), findsOneWidget);
   });
 }

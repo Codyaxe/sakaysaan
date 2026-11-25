@@ -947,7 +947,10 @@ class DefaultTripPlannerService implements TripPlannerService {
       );
     }
 
-    final pareto = _pruneDominatedOptions(feasible);
+    final pareto = _pruneDominatedOptions(
+      feasible,
+      preferredModes: request.preferredModes,
+    );
     final labeled = _assignLabelsAndSort(
       pareto,
       request.preference,
@@ -1263,13 +1266,22 @@ class DefaultTripPlannerService implements TripPlannerService {
   }
 
   static List<TripPlanOption> _pruneDominatedOptions(
-    List<TripPlanOption> options,
-  ) {
+    List<TripPlanOption> options, {
+    Set<TransportMode> preferredModes = const <TransportMode>{},
+  }) {
     final kept = <TripPlanOption>[];
     for (final candidate in options) {
+      final candPreferred =
+          preferredModes.isNotEmpty &&
+          _matchesPreferredModes(candidate, preferredModes);
       var dominated = false;
       for (final other in options) {
         if (identical(candidate, other)) continue;
+        // Never allow a non-preferred mode to prune out an option in the
+        // user's preferred transport modes.
+        if (candPreferred && !_matchesPreferredModes(other, preferredModes)) {
+          continue;
+        }
         final otherFare = other.totalFarePhp ?? double.infinity;
         final candFare = candidate.totalFarePhp ?? double.infinity;
         final noWorse =

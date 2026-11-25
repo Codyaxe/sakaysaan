@@ -61,6 +61,13 @@ final visibleRouteCountsByModeProvider =
   return repo.countRoutesByMode(bounds: effectiveBounds);
 });
 
+/// Nationwide route counts per vehicle mode across the entire local database.
+final allRouteCountsByModeProvider =
+    FutureProvider<Map<TransportMode, int>>((ref) async {
+  final repo = ref.watch(transitRepositoryProvider);
+  return repo.countRoutesByMode();
+});
+
 class RouteDetailData {
   const RouteDetailData({
     required this.route,

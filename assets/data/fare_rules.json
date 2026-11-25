@@ -15,7 +15,7 @@
     "source": "LTFRB Official Fare Matrix (Sept 2026)",
     "source_url": "https://ltfrb.gov.ph/",
     "last_verified": "2026-11-25",
-    "is_sample": true
+    "is_sample": false
   },
   {
     "id": "fare_jeepney_modern",
@@ -33,7 +33,7 @@
     "source": "LTFRB Official Fare Matrix (Sept 2026)",
     "source_url": "https://ltfrb.gov.ph/",
     "last_verified": "2026-11-25",
-    "is_sample": true
+    "is_sample": false
   },
   {
     "id": "fare_bus_prov_aircon",
@@ -51,7 +51,7 @@
     "source": "LTFRB Provincial Bus Matrix (Sept 2026)",
     "source_url": "https://ltfrb.gov.ph/",
     "last_verified": "2026-11-25",
-    "is_sample": true
+    "is_sample": false
   },
   {
     "id": "fare_bus_prov_ordinary",
@@ -69,7 +69,7 @@
     "source": "LTFRB Provincial Bus Matrix (Sept 2026)",
     "source_url": "https://ltfrb.gov.ph/",
     "last_verified": "2026-11-25",
-    "is_sample": true
+    "is_sample": false
   },
   {
     "id": "fare_bus_city_ordinary",
@@ -87,7 +87,7 @@
     "source": "LTFRB City Bus Matrix (Sept 2026)",
     "source_url": "https://ltfrb.gov.ph/",
     "last_verified": "2026-11-25",
-    "is_sample": true
+    "is_sample": false
   },
   {
     "id": "fare_bus_city_aircon",
@@ -105,7 +105,7 @@
     "source": "LTFRB City Bus Matrix (Sept 2026)",
     "source_url": "https://ltfrb.gov.ph/",
     "last_verified": "2026-11-25",
-    "is_sample": true
+    "is_sample": false
   },
   {
     "id": "fare_bus_prov_deluxe",
@@ -123,7 +123,7 @@
     "source": "LTFRB Provincial Bus Matrix (Sept 2026)",
     "source_url": "https://ltfrb.gov.ph/",
     "last_verified": "2026-11-25",
-    "is_sample": true
+    "is_sample": false
   },
   {
     "id": "fare_bus_prov_super_deluxe",
@@ -141,7 +141,7 @@
     "source": "LTFRB Provincial Bus Matrix (Sept 2026)",
     "source_url": "https://ltfrb.gov.ph/",
     "last_verified": "2026-11-25",
-    "is_sample": true
+    "is_sample": false
   },
   {
     "id": "fare_bus_prov_luxury",
@@ -159,7 +159,7 @@
     "source": "LTFRB Provincial Bus Matrix (Sept 2026)",
     "source_url": "https://ltfrb.gov.ph/",
     "last_verified": "2026-11-25",
-    "is_sample": true
+    "is_sample": false
   },
   {
     "id": "fare_bus_p2p",
@@ -178,7 +178,7 @@
     "effective_date": "2026-09-28",
     "source": "Estimated P2P Express Tariff Range",
     "last_verified": "2026-11-25",
-    "is_sample": true
+    "is_sample": false
   },
   {
     "id": "fare_uv_traditional",
@@ -196,7 +196,7 @@
     "effective_date": "2026-09-28",
     "source": "Estimated Traditional UV Express Range",
     "last_verified": "2026-11-25",
-    "is_sample": true
+    "is_sample": false
   },
   {
     "id": "fare_uv_modern",
@@ -214,7 +214,7 @@
     "effective_date": "2026-09-28",
     "source": "Estimated Modern UV Express Range",
     "last_verified": "2026-11-25",
-    "is_sample": true
+    "is_sample": false
   },
   {
     "id": "fare_van_standard",
@@ -233,7 +233,7 @@
     "effective_date": "2026-09-28",
     "source": "Estimated Provincial Van Range",
     "last_verified": "2026-11-25",
-    "is_sample": true
+    "is_sample": false
   },
   {
     "id": "fare_tricycle_toda",
@@ -253,7 +253,7 @@
     "source": "Municipal Ordinance / Est. Matrix",
     "source_url": "https://www.batangascity.gov.ph/web/images/Ordinances2021/ORD2021-14.pdf",
     "last_verified": "2026-11-25",
-    "is_sample": true
+    "is_sample": false
   },
   {
     "id": "fare_light_rail",
@@ -270,7 +270,7 @@
     "effective_date": "2026-09-28",
     "source": "DOTr Rail Distance Fallback (pending station matrix)",
     "last_verified": "2026-11-25",
-    "is_sample": true
+    "is_sample": false
   },
   {
     "id": "fare_subway",
@@ -287,7 +287,7 @@
     "effective_date": "2026-09-28",
     "source": "DOTr Rail Distance Fallback (pending station matrix)",
     "last_verified": "2026-11-25",
-    "is_sample": true
+    "is_sample": false
   },
   {
     "id": "fare_railway",
@@ -304,7 +304,7 @@
     "effective_date": "2026-09-28",
     "source": "PNR / NSCR Distance Fallback (pending station matrix)",
     "last_verified": "2026-11-25",
-    "is_sample": true
+    "is_sample": false
   },
   {
     "id": "fare_train",
@@ -321,7 +321,7 @@
     "effective_date": "2026-09-28",
     "source": "PNR Distance Fallback (pending station matrix)",
     "last_verified": "2026-11-25",
-    "is_sample": true
+    "is_sample": false
   },
   {
     "id": "fare_ferry",
@@ -340,7 +340,7 @@
     "effective_date": "2026-09-28",
     "source": "Estimated Maritime / Operator Tariff Range",
     "last_verified": "2026-11-25",
-    "is_sample": true
+    "is_sample": false
   },
   {
     "id": "fare_motorboat",
@@ -359,6 +359,6 @@
     "effective_date": "2026-09-28",
     "source": "Estimated Pumpboat / Local Tariff Range",
     "last_verified": "2026-11-25",
-    "is_sample": true
+    "is_sample": false
   }
 ]

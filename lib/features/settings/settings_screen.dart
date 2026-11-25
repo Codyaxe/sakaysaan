@@ -11,6 +11,7 @@ import '../fare_estimator/fare_estimator_screen.dart';
 import '../routes/routes_providers.dart';
 import '../routes/routes_screen.dart';
 import 'data_status_screen.dart';
+import 'help_screen.dart';
 
 /// Implements Figma node 21:675 (Settings) with consistent app styling across
 /// all Settings modals, dialogs, and child views.
@@ -20,10 +21,12 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor =
-        isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
-    final dimmerColor =
-        isDark ? AppColors.darkDimmerText : AppColors.dimmerText;
+    final textColor = isDark
+        ? AppColors.darkTextPrimary
+        : AppColors.textPrimary;
+    final dimmerColor = isDark
+        ? AppColors.darkDimmerText
+        : AppColors.dimmerText;
     final statusAsync = ref.watch(dataStatusProvider);
     final hasSample = statusAsync.value?.hasSampleData ?? false;
 
@@ -77,8 +80,7 @@ class SettingsScreen extends ConsumerWidget {
                     MaterialPageRoute<void>(
                       builder: (_) => const _SettingsChildShell(
                         title: 'Fare Alerts',
-                        subtitle:
-                            'Official fare history and notification preferences.',
+                        subtitle: 'Official fare history and notification preferences.',
                         child: AlertsScreen(),
                       ),
                     ),
@@ -113,10 +115,9 @@ class SettingsScreen extends ConsumerWidget {
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => const _SettingsChildShell(
-                        title: 'Fare Estimator',
-                        subtitle:
-                            'Estimate jeepney and tricycle fares and travel times.',
-                        child: FareEstimatorScreen(),
+                        title: 'Help',
+                        subtitle: 'Commuter guide for routes, fares, and SakaySaan AI.',
+                        child: HelpScreen(),
                       ),
                     ),
                   ),
@@ -132,10 +133,12 @@ class SettingsScreen extends ConsumerWidget {
   void _showPersonalSheet(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final sheetBg = isDark ? AppColors.darkBackground : AppColors.background;
-    final textColor =
-        isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
-    final dimmerColor =
-        isDark ? AppColors.darkDimmerText : AppColors.dimmerText;
+    final textColor = isDark
+        ? AppColors.darkTextPrimary
+        : AppColors.textPrimary;
+    final dimmerColor = isDark
+        ? AppColors.darkDimmerText
+        : AppColors.dimmerText;
 
     showModalBottomSheet<void>(
       context: context,
@@ -172,361 +175,376 @@ class SettingsScreen extends ConsumerWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                  Center(
-                    child: Container(
-                      width: 57,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: textColor,
-                        borderRadius: BorderRadius.circular(2),
+                    Center(
+                      child: Container(
+                        width: 57,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: textColor,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 18),
-                  Text(
-                    'Personal',
-                    style: TextStyle(
-                      fontSize: 24,
-                      height: 32 / 24,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.24,
-                      color: textColor,
+                    const SizedBox(height: 18),
+                    Text(
+                      'Personal',
+                      style: TextStyle(
+                        fontSize: 24,
+                        height: 32 / 24,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.24,
+                        color: textColor,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Personalize fare discounts, trip budget, preferred vehicles, and speed priority for AI routing.',
-                    style: TextStyle(
-                      fontSize: 14,
-                      height: 20 / 14,
-                      fontWeight: FontWeight.w500,
-                      color: dimmerColor,
+                    const SizedBox(height: 2),
+                    Text(
+                      'Personalize fare discounts, trip budget, preferred vehicles, and speed priority for AI routing.',
+                      style: TextStyle(
+                        fontSize: 14,
+                        height: 20 / 14,
+                        fontWeight: FontWeight.w500,
+                        color: dimmerColor,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  Material(
-                    color: isDiscounted
-                        ? AppColors.accentSurface
-                        : cardColor,
-                    borderRadius: BorderRadius.circular(16),
-                    child: InkWell(
+                    const SizedBox(height: 16),
+                    Material(
+                      color: isDiscounted ? AppColors.accentSurface : cardColor,
                       borderRadius: BorderRadius.circular(16),
-                      onTap: () => ref
-                          .read(passengerTypeProvider.notifier)
-                          .toggleDiscounted(),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 14,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () => ref
+                            .read(passengerTypeProvider.notifier)
+                            .toggleDiscounted(),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.discount_outlined,
+                                size: 28,
+                                color: isDiscounted
+                                    ? AppColors.accent
+                                    : AppColors.primary,
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'PWD/Senior/Student Fare',
+                                      style: TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w700,
+                                        color: isDiscounted
+                                            ? AppColors.textPrimary
+                                            : textColor,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      isDiscounted
+                                          ? '20% Discount Active (₱11.20 first 4 km + ₱1.60/km)'
+                                          : 'Regular Fare (₱14.00 first 4 km + ₱2.00/km)',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w500,
+                                        color: isDiscounted
+                                            ? AppColors.textPrimary
+                                            : dimmerColor,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Switch(
+                                key: const ValueKey(
+                                  'pwd_senior_student_fare_switch',
+                                ),
+                                value: isDiscounted,
+                                activeThumbColor: AppColors.accent,
+                                onChanged: (_) => ref
+                                    .read(passengerTypeProvider.notifier)
+                                    .toggleDiscounted(),
+                              ),
+                            ],
+                          ),
                         ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.discount_outlined,
-                              size: 28,
-                              color: isDiscounted
-                                  ? AppColors.accent
-                                  : AppColors.primary,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _PersonalBudgetCard(
+                      budget: prefs.maxBudgetPhp,
+                      cardColor: cardColor,
+                      strokeColor: strokeColor,
+                      textColor: textColor,
+                      dimmerColor: dimmerColor,
+                      onChanged: (val) => ref
+                          .read(commutePreferencesProvider.notifier)
+                          .setMaxBudgetPhp(val),
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: cardColor,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.directions_transit_outlined,
+                                size: 24,
+                                color: AppColors.primary,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  'Preferred Transport',
+                                  style: TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w700,
+                                    color: textColor,
+                                  ),
+                                ),
+                              ),
+                              if (prefs.preferredModes.isNotEmpty)
+                                TextButton(
+                                  onPressed: () => ref
+                                      .read(commutePreferencesProvider.notifier)
+                                      .clearPreferredModes(),
+                                  child: const Text('Any'),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            prefs.preferredModes.isEmpty
+                                ? 'All vehicle types considered.'
+                                : 'Prioritizing: ${prefs.preferredModes.map((m) => m.label).join(', ')}',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: dimmerColor,
                             ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'PWD/Senior/Student Fare',
+                          ),
+                          const SizedBox(height: 10),
+                          SizedBox(
+                            height: 36,
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: TransportMode.values.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(width: 8),
+                              itemBuilder: (context, index) {
+                                final mode = TransportMode.values[index];
+                                final selected = prefs.preferredModes.contains(
+                                  mode,
+                                );
+                                final style = styleForTransportMode(mode);
+                                return FilterChip(
+                                  avatar: VehicleTypeLogo(
+                                    mode: mode,
+                                    size: 18,
+                                    showTag: false,
+                                  ),
+                                  label: Text(
+                                    mode.label,
                                     style: TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w700,
-                                      color: isDiscounted
-                                          ? AppColors.textPrimary
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: selected
+                                          ? Colors.white
                                           : textColor,
                                     ),
                                   ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    isDiscounted
-                                        ? '20% Discount Active (₱11.20 first 4 km + ₱1.60/km)'
-                                        : 'Regular Fare (₱14.00 first 4 km + ₱2.00/km)',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w500,
-                                      color: isDiscounted
-                                          ? AppColors.textPrimary
-                                          : dimmerColor,
-                                    ),
+                                  selected: selected,
+                                  showCheckmark: false,
+                                  selectedColor: style.color,
+                                  backgroundColor: sheetBg,
+                                  side: BorderSide(
+                                    color: selected ? style.color : strokeColor,
                                   ),
-                                ],
-                              ),
+                                  onSelected: (_) => ref
+                                      .read(commutePreferencesProvider.notifier)
+                                      .togglePreferredMode(mode),
+                                );
+                              },
                             ),
-                            Switch(
-                              key: const ValueKey(
-                                'pwd_senior_student_fare_switch',
-                              ),
-                              value: isDiscounted,
-                              activeThumbColor: AppColors.accent,
-                              onChanged: (_) => ref
-                                  .read(passengerTypeProvider.notifier)
-                                  .toggleDiscounted(),
-                            ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  _PersonalBudgetCard(
-                    budget: prefs.maxBudgetPhp,
-                    cardColor: cardColor,
-                    strokeColor: strokeColor,
-                    textColor: textColor,
-                    dimmerColor: dimmerColor,
-                    onChanged: (val) => ref
-                        .read(commutePreferencesProvider.notifier)
-                        .setMaxBudgetPhp(val),
-                  ),
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: cardColor,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.directions_transit_outlined,
-                              size: 24,
-                              color: AppColors.primary,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                'Preferred Transport',
-                                style: TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w700,
-                                  color: textColor,
-                                ),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: cardColor,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.tune_rounded,
+                                size: 24,
+                                color: AppColors.primary,
                               ),
-                            ),
-                            if (prefs.preferredModes.isNotEmpty)
-                              TextButton(
-                                onPressed: () => ref
-                                    .read(commutePreferencesProvider.notifier)
-                                    .clearPreferredModes(),
-                                child: const Text('Any'),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          prefs.preferredModes.isEmpty
-                              ? 'All vehicle types considered.'
-                              : 'Prioritizing: ${prefs.preferredModes.map((m) => m.label).join(', ')}',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                            color: dimmerColor,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        SizedBox(
-                          height: 36,
-                          child: ListView.separated(
-                            scrollDirection: Axis.horizontal,
-                            itemCount: TransportMode.values.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(width: 8),
-                            itemBuilder: (context, index) {
-                              final mode = TransportMode.values[index];
-                              final selected =
-                                  prefs.preferredModes.contains(mode);
-                              final style = styleForTransportMode(mode);
-                              return FilterChip(
-                                avatar: VehicleTypeLogo(
-                                  mode: mode,
-                                  size: 18,
-                                  showTag: false,
-                                ),
-                                label: Text(
-                                  mode.label,
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  'Money vs. Speed Priority',
                                   style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w700,
+                                    color: textColor,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            prefs.preferenceLabel,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                          Slider(
+                            key: const ValueKey('money_speed_ratio_slider'),
+                            value: prefs.moneyVsSpeedRatio,
+                            divisions: 10,
+                            activeColor: AppColors.primary,
+                            label:
+                                '${(prefs.moneyVsSpeedRatio * 100).round()}% speed',
+                            onChanged: (value) => ref
+                                .read(commutePreferencesProvider.notifier)
+                                .setMoneyVsSpeedRatio(value),
+                          ),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  'Save Money',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
                                     fontWeight: FontWeight.w600,
-                                    color: selected ? Colors.white : textColor,
+                                    color: dimmerColor,
                                   ),
                                 ),
-                                selected: selected,
-                                showCheckmark: false,
-                                selectedColor: style.color,
-                                backgroundColor: sheetBg,
-                                side: BorderSide(
-                                  color: selected ? style.color : strokeColor,
+                              ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  'Balanced',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w500,
+                                    color: dimmerColor,
+                                  ),
                                 ),
-                                onSelected: (_) => ref
-                                    .read(commutePreferencesProvider.notifier)
-                                    .togglePreferredMode(mode),
-                              );
-                            },
+                              ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  'Save Time',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: dimmerColor,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: cardColor,
+                    const SizedBox(height: 12),
+                    Material(
+                      color: isDark ? AppColors.darkSurface : AppColors.surface,
                       borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.tune_rounded,
-                              size: 24,
-                              color: AppColors.primary,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const _SettingsChildShell(
+                                title: 'Fare Estimator',
+                                subtitle: 'Calculate fares and travel times across all modes.',
+                                child: FareEstimatorScreen(),
+                              ),
                             ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                'Money vs. Speed Priority',
-                                style: TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w700,
-                                  color: textColor,
+                          );
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.calculate_outlined,
+                                size: 28,
+                                color: AppColors.primary,
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Fare Estimator',
+                                      style: TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w700,
+                                        color: textColor,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'Calculate fares and travel times across all modes.',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w500,
+                                        color: dimmerColor,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          prefs.preferenceLabel,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.primary,
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                size: 28,
+                                color: textColor,
+                              ),
+                            ],
                           ),
-                        ),
-                        Slider(
-                          key: const ValueKey('money_speed_ratio_slider'),
-                          value: prefs.moneyVsSpeedRatio,
-                          divisions: 10,
-                          activeColor: AppColors.primary,
-                          label: '${(prefs.moneyVsSpeedRatio * 100).round()}% speed',
-                          onChanged: (value) => ref
-                              .read(commutePreferencesProvider.notifier)
-                              .setMoneyVsSpeedRatio(value),
-                        ),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Save Money',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: dimmerColor,
-                              ),
-                            ),
-                            Text(
-                              'Balanced',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
-                                color: dimmerColor,
-                              ),
-                            ),
-                            Text(
-                              'Save Time',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: dimmerColor,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Material(
-                    color: isDark ? AppColors.darkSurface : AppColors.surface,
-                    borderRadius: BorderRadius.circular(16),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(16),
-                      onTap: () {
-                        Navigator.pop(ctx);
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const _SettingsChildShell(
-                              title: 'Fare Estimator',
-                              subtitle:
-                                  'Calculate fares and travel times across all modes.',
-                              child: FareEstimatorScreen(),
-                            ),
-                          ),
-                        );
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 14,
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.calculate_outlined,
-                              size: 28,
-                              color: AppColors.primary,
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Fare Estimator',
-                                    style: TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w700,
-                                      color: textColor,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    'Calculate fares and travel times across all modes.',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w500,
-                                      color: dimmerColor,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Icon(
-                              Icons.chevron_right_rounded,
-                              size: 28,
-                              color: textColor,
-                            ),
-                          ],
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
             ),
           );
         },
@@ -537,10 +555,12 @@ class SettingsScreen extends ConsumerWidget {
   void _openTransitDirectory(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final sheetBg = isDark ? AppColors.darkBackground : AppColors.background;
-    final textColor =
-        isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
-    final dimmerColor =
-        isDark ? AppColors.darkDimmerText : AppColors.dimmerText;
+    final textColor = isDark
+        ? AppColors.darkTextPrimary
+        : AppColors.textPrimary;
+    final dimmerColor = isDark
+        ? AppColors.darkDimmerText
+        : AppColors.dimmerText;
 
     showModalBottomSheet<void>(
       context: context,
@@ -616,8 +636,7 @@ class SettingsScreen extends ConsumerWidget {
                                   MaterialPageRoute<void>(
                                     builder: (_) => _SettingsChildShell(
                                       title: style.routeDirectoryTitle,
-                                      subtitle:
-                                          'Routes intersecting your current map view.',
+                                      subtitle: 'Routes intersecting your current map view.',
                                       child: RoutesScreen(modeFilter: mode),
                                     ),
                                   ),
@@ -643,10 +662,12 @@ class SettingsScreen extends ConsumerWidget {
     final current = ref.read(themeModeProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final sheetBg = isDark ? AppColors.darkBackground : AppColors.background;
-    final textColor =
-        isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
-    final dimmerColor =
-        isDark ? AppColors.darkDimmerText : AppColors.dimmerText;
+    final textColor = isDark
+        ? AppColors.darkTextPrimary
+        : AppColors.textPrimary;
+    final dimmerColor = isDark
+        ? AppColors.darkDimmerText
+        : AppColors.dimmerText;
 
     showModalBottomSheet<void>(
       context: context,
@@ -741,10 +762,12 @@ class SettingsScreen extends ConsumerWidget {
   void _showLanguageSheet(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final sheetBg = isDark ? AppColors.darkBackground : AppColors.background;
-    final textColor =
-        isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
-    final dimmerColor =
-        isDark ? AppColors.darkDimmerText : AppColors.dimmerText;
+    final textColor = isDark
+        ? AppColors.darkTextPrimary
+        : AppColors.textPrimary;
+    final dimmerColor = isDark
+        ? AppColors.darkDimmerText
+        : AppColors.dimmerText;
 
     showModalBottomSheet<void>(
       context: context,
@@ -975,10 +998,12 @@ class _VehicleDirectoryTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final tileColor = isDark ? AppColors.darkSurface : AppColors.surface;
-    final textColor =
-        isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
-    final dimmerColor =
-        isDark ? AppColors.darkDimmerText : AppColors.dimmerText;
+    final textColor = isDark
+        ? AppColors.darkTextPrimary
+        : AppColors.textPrimary;
+    final dimmerColor = isDark
+        ? AppColors.darkDimmerText
+        : AppColors.dimmerText;
     final style = styleForTransportMode(mode);
     final subtitleText = visibleCount == null
         ? 'Browse in map view'
@@ -1071,8 +1096,9 @@ class _SettingsMenuItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bg = isDark ? AppColors.darkSurface : AppColors.surface;
-    final textColor =
-        isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final textColor = isDark
+        ? AppColors.darkTextPrimary
+        : AppColors.textPrimary;
 
     return Material(
       color: bg,
@@ -1207,10 +1233,12 @@ class _SettingsChildShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark ? AppColors.darkBackground : AppColors.background;
-    final textColor =
-        isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
-    final dimmerColor =
-        isDark ? AppColors.darkDimmerText : AppColors.dimmerText;
+    final textColor = isDark
+        ? AppColors.darkTextPrimary
+        : AppColors.textPrimary;
+    final dimmerColor = isDark
+        ? AppColors.darkDimmerText
+        : AppColors.dimmerText;
 
     return Scaffold(
       backgroundColor: bgColor,

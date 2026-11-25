@@ -541,7 +541,7 @@ class AssistantToolbox {
         'origin_name': originName,
         'destination_name': destinationName,
         'passenger_type': resolvedPassenger.label,
-        if (resolvedBudget != null) 'applied_budget_php': resolvedBudget,
+        'applied_budget_php': ?resolvedBudget,
         if (resolvedModes.isNotEmpty)
           'preferred_modes': [for (final m in resolvedModes) m.label],
         'money_vs_speed_ratio': ratio,

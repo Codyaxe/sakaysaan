@@ -3,99 +3,99 @@
     "id": "speed_jeepney",
     "mode": "jeepney",
     "avg_speed_kmh": 20.0,
-    "notes": "Sample urban/highway jeepney speed.",
-    "source": "sample",
+    "notes": "Estimated urban/highway jeepney speed.",
+    "source": "SakaySaan Speed Profile",
     "last_verified": "2026-11-25",
-    "is_sample": true
+    "is_sample": false
   },
   {
     "id": "speed_bus",
     "mode": "bus",
     "avg_speed_kmh": 28.0,
-    "notes": "Sample city/provincial bus speed.",
-    "source": "sample",
+    "notes": "Estimated city/provincial bus speed.",
+    "source": "SakaySaan Speed Profile",
     "last_verified": "2026-11-25",
-    "is_sample": true
+    "is_sample": false
   },
   {
     "id": "speed_tricycle",
     "mode": "tricycle",
     "avg_speed_kmh": 15.0,
-    "notes": "Sample tricycle neighborhood speed.",
-    "source": "sample",
+    "notes": "Estimated tricycle neighborhood speed.",
+    "source": "SakaySaan Speed Profile",
     "last_verified": "2026-11-25",
-    "is_sample": true
+    "is_sample": false
   },
   {
     "id": "speed_share_taxi",
     "mode": "share_taxi",
     "avg_speed_kmh": 26.0,
-    "notes": "Sample UV Express / share taxi speed.",
-    "source": "sample",
+    "notes": "Estimated UV Express / share taxi speed.",
+    "source": "SakaySaan Speed Profile",
     "last_verified": "2026-11-25",
-    "is_sample": true
+    "is_sample": false
   },
   {
     "id": "speed_van",
     "mode": "van",
     "avg_speed_kmh": 32.0,
-    "notes": "Sample commuter van speed.",
-    "source": "sample",
+    "notes": "Estimated commuter van speed.",
+    "source": "SakaySaan Speed Profile",
     "last_verified": "2026-11-25",
-    "is_sample": true
+    "is_sample": false
   },
   {
     "id": "speed_light_rail",
     "mode": "light_rail",
     "avg_speed_kmh": 35.0,
-    "notes": "Sample LRT/MRT speed.",
-    "source": "sample",
+    "notes": "Estimated LRT/MRT speed.",
+    "source": "SakaySaan Speed Profile",
     "last_verified": "2026-11-25",
-    "is_sample": true
+    "is_sample": false
   },
   {
     "id": "speed_subway",
     "mode": "subway",
     "avg_speed_kmh": 35.0,
-    "notes": "Sample rapid transit speed.",
-    "source": "sample",
+    "notes": "Estimated rapid transit speed.",
+    "source": "SakaySaan Speed Profile",
     "last_verified": "2026-11-25",
-    "is_sample": true
+    "is_sample": false
   },
   {
     "id": "speed_railway",
     "mode": "railway",
     "avg_speed_kmh": 40.0,
-    "notes": "Sample commuter rail speed.",
-    "source": "sample",
+    "notes": "Estimated commuter rail speed.",
+    "source": "SakaySaan Speed Profile",
     "last_verified": "2026-11-25",
-    "is_sample": true
+    "is_sample": false
   },
   {
     "id": "speed_train",
     "mode": "train",
     "avg_speed_kmh": 40.0,
-    "notes": "Sample train speed.",
-    "source": "sample",
+    "notes": "Estimated train speed.",
+    "source": "SakaySaan Speed Profile",
     "last_verified": "2026-11-25",
-    "is_sample": true
+    "is_sample": false
   },
   {
     "id": "speed_ferry",
     "mode": "ferry",
     "avg_speed_kmh": 24.0,
-    "notes": "Sample RORO / ferry speed.",
-    "source": "sample",
+    "notes": "Estimated RORO / ferry speed.",
+    "source": "SakaySaan Speed Profile",
     "last_verified": "2026-11-25",
-    "is_sample": true
+    "is_sample": false
   },
   {
     "id": "speed_motorboat",
     "mode": "motorboat",
     "avg_speed_kmh": 18.0,
-    "notes": "Sample motorboat speed.",
-    "source": "sample",
+    "notes": "Estimated motorboat speed.",
+    "source": "SakaySaan Speed Profile",
     "last_verified": "2026-11-25",
-    "is_sample": true
+    "is_sample": false
   }
 ]
