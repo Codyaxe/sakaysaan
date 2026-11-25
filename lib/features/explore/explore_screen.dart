@@ -813,15 +813,26 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             (uiState.selectionKind == TripSelectionKind.leg &&
                 uiState.selectedLegIndex != i);
 
+        final legBrandColor = switch (uiState.createdStops[i].mode) {
+          ExploreOptionMode.walk => walkBrandColor,
+          ExploreOptionMode.tricycle =>
+            styleForTransportMode(TransportMode.tricycle).color,
+          ExploreOptionMode.jeepney =>
+            styleForTransportMode(
+              uiState.createdStops[i].jeepneyRoute?.mode ??
+                  TransportMode.jeepney,
+            ).color,
+        };
+
         final Color lineColor;
         if (isOneOffPinNavigation) {
           lineColor = const Color(0xFF9AA3B2);
         } else if (isHighlighted) {
-          lineColor = AppColors.primary;
+          lineColor = legBrandColor;
         } else if (isDimmed) {
-          lineColor = AppColors.accent.withAlpha(90);
+          lineColor = legBrandColor.withAlpha(90);
         } else {
-          lineColor = AppColors.accent;
+          lineColor = legBrandColor;
         }
 
         final polyline = Polyline(
@@ -865,13 +876,23 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             navState.isShowingSummary || navState.currentLegIndex == i;
         final isWalk = navState.legs[i].mode == ExploreOptionMode.walk;
 
+        final navLegBrandColor = switch (navState.legs[i].mode) {
+          ExploreOptionMode.walk => walkBrandColor,
+          ExploreOptionMode.tricycle =>
+            styleForTransportMode(TransportMode.tricycle).color,
+          ExploreOptionMode.jeepney =>
+            styleForTransportMode(
+              navState.legs[i].jeepneyRoute?.mode ?? TransportMode.jeepney,
+            ).color,
+        };
+
         final Color lineColor;
         if (isUpcomingNavLeg) {
           lineColor = const Color(0xFF757575);
         } else if (isCompletedNavLeg) {
           lineColor = const Color(0xFFA5ADBA);
         } else {
-          lineColor = AppColors.primary;
+          lineColor = navLegBrandColor;
         }
 
         final polyline = Polyline(
@@ -1031,7 +1052,14 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                         pattern: uiState.optionMode == ExploreOptionMode.walk
                             ? const StrokePattern.dotted(spacingFactor: 2.0)
                             : const StrokePattern.solid(),
-                        color: AppColors.primary,
+                        color: switch (uiState.optionMode) {
+                          ExploreOptionMode.walk => walkBrandColor,
+                          ExploreOptionMode.tricycle =>
+                            styleForTransportMode(TransportMode.tricycle).color,
+                          ExploreOptionMode.jeepney =>
+                            selectedRouteStyle?.color ??
+                            styleForTransportMode(TransportMode.jeepney).color,
+                        },
                         borderStrokeWidth:
                             uiState.optionMode == ExploreOptionMode.walk
                             ? 1.5
@@ -2882,7 +2910,8 @@ class _ModeAndRouteSelector extends StatelessWidget {
             Expanded(
               child: _ModeOptionChip(
                 label: 'Jeepney',
-                icon: Icons.directions_bus_outlined,
+                icon: styleForTransportMode(TransportMode.jeepney).icon,
+                brandColor: styleForTransportMode(TransportMode.jeepney).color,
                 selected: optionMode == ExploreOptionMode.jeepney,
                 onTap: () => onSelectMode(ExploreOptionMode.jeepney),
               ),
@@ -2891,7 +2920,8 @@ class _ModeAndRouteSelector extends StatelessWidget {
             Expanded(
               child: _ModeOptionChip(
                 label: 'Tricycle',
-                icon: Icons.electric_rickshaw_outlined,
+                icon: styleForTransportMode(TransportMode.tricycle).icon,
+                brandColor: styleForTransportMode(TransportMode.tricycle).color,
                 selected: optionMode == ExploreOptionMode.tricycle,
                 onTap: () => onSelectMode(ExploreOptionMode.tricycle),
               ),
@@ -2900,7 +2930,8 @@ class _ModeAndRouteSelector extends StatelessWidget {
             Expanded(
               child: _ModeOptionChip(
                 label: 'Walk',
-                icon: Icons.directions_walk,
+                icon: walkBrandIcon,
+                brandColor: walkBrandColor,
                 selected: optionMode == ExploreOptionMode.walk,
                 onTap: () => onSelectMode(ExploreOptionMode.walk),
               ),
@@ -4649,7 +4680,8 @@ class _DestinationSelectedSheet extends ConsumerWidget {
               Expanded(
                 child: _ModeOptionChip(
                   label: 'Jeepney',
-                  icon: Icons.directions_bus_outlined,
+                  icon: styleForTransportMode(TransportMode.jeepney).icon,
+                  brandColor: styleForTransportMode(TransportMode.jeepney).color,
                   selected: optionMode == ExploreOptionMode.jeepney,
                   onTap: () => onSelectMode(ExploreOptionMode.jeepney),
                 ),
@@ -4658,7 +4690,9 @@ class _DestinationSelectedSheet extends ConsumerWidget {
               Expanded(
                 child: _ModeOptionChip(
                   label: 'Tricycle',
-                  icon: Icons.electric_rickshaw_outlined,
+                  icon: styleForTransportMode(TransportMode.tricycle).icon,
+                  brandColor:
+                      styleForTransportMode(TransportMode.tricycle).color,
                   selected: optionMode == ExploreOptionMode.tricycle,
                   onTap: () => onSelectMode(ExploreOptionMode.tricycle),
                 ),
@@ -4667,7 +4701,8 @@ class _DestinationSelectedSheet extends ConsumerWidget {
               Expanded(
                 child: _ModeOptionChip(
                   label: 'Walk',
-                  icon: Icons.directions_walk,
+                  icon: walkBrandIcon,
+                  brandColor: walkBrandColor,
                   selected: optionMode == ExploreOptionMode.walk,
                   onTap: () => onSelectMode(ExploreOptionMode.walk),
                 ),
@@ -4740,17 +4775,20 @@ class _ModeOptionChip extends StatelessWidget {
     required this.icon,
     required this.selected,
     required this.onTap,
+    this.brandColor,
   });
 
   final String label;
   final IconData icon;
   final bool selected;
   final VoidCallback onTap;
+  final Color? brandColor;
 
   @override
   Widget build(BuildContext context) {
+    final baseColor = brandColor ?? AppColors.accent;
     return Material(
-      color: selected ? AppColors.accent : AppColors.accentSurface,
+      color: selected ? baseColor : baseColor.withValues(alpha: 0.14),
       borderRadius: BorderRadius.circular(21),
       child: InkWell(
         onTap: onTap,
@@ -4769,14 +4807,14 @@ class _ModeOptionChip extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: selected ? Colors.white : AppColors.accent,
+                      color: selected ? Colors.white : baseColor,
                     ),
                   ),
                   const SizedBox(width: 6),
                   Icon(
                     icon,
                     size: 18,
-                    color: selected ? Colors.white : AppColors.accent,
+                    color: selected ? Colors.white : baseColor,
                   ),
                 ],
               ),

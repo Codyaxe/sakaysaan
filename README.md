@@ -48,6 +48,11 @@ Android-first Flutter (Dart) app that helps commuters in Lipa City, Batangas fin
    ```powershell
    & "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -avd Medium_Phone_API_37.0 -no-snapshot-load
    ```
+6. **Build a release APK (with `.env.json` API keys):**
+   ```powershell
+   flutter build apk --release --dart-define-from-file=.env.json
+   ```
+   The release APK is written to `build\app\outputs\flutter-apk\app-release.apk`.
 
 ## Data Integrity Policy
 

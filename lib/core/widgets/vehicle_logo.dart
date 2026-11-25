@@ -101,6 +101,11 @@ const Map<TransportMode, VehicleModeStyle> vehicleModeStyles = {
 VehicleModeStyle styleForTransportMode(TransportMode mode) =>
     vehicleModeStyles[mode] ?? vehicleModeStyles[TransportMode.jeepney]!;
 
+/// Dedicated branding for walking legs/options (distinct teal-green + dotted map line).
+const Color walkBrandColor = Color(0xFF00897B);
+const IconData walkBrandIcon = Icons.directions_walk_rounded;
+const String walkBrandTag = 'WLK';
+
 /// Branded logo badge for each of the 11 Philippine transit modes.
 class VehicleTypeLogo extends StatelessWidget {
   const VehicleTypeLogo({
