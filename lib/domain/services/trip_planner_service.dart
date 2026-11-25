@@ -552,196 +552,223 @@ class DefaultTripPlannerService implements TripPlannerService {
       );
     }
 
-    // 3. Jeepney options (walk-to-jeepney and tricycle-to-jeepney when zone serves origin).
+    // 3. Jeepney options: match any passing corridor (point-to-polyline distance
+    // along ordered route segments) in forward travel order, plus return direction
+    // for unpaired single-corridor routes (e.g. Lemery, Bauan, Batangas, MNK).
     for (final route in jeepneyRoutes) {
       final rawStops = await repository.getRouteStops(route.id);
       final stops = rawStops.where((s) => s.hasCoordinates).toList();
       if (stops.length < 2) continue;
 
-      final pair = _bestForwardStopPair(
-        origin: request.origin,
-        destination: request.destination,
-        stops: stops,
-      );
-      if (pair == null) continue;
-
-      final boardStop = stops[pair.boardIdx];
-      final alightStop = stops[pair.alightIdx];
-      final boardCoord = LatLng(boardStop.latitude!, boardStop.longitude!);
-      final alightCoord = LatLng(alightStop.latitude!, alightStop.longitude!);
-
-      final boardWalkKm = HaversineDistanceService.computeHaversineKm(
-        request.origin.latitude,
-        request.origin.longitude,
-        boardCoord.latitude,
-        boardCoord.longitude,
-      );
-      final alightWalkKm = HaversineDistanceService.computeHaversineKm(
-        alightCoord.latitude,
-        alightCoord.longitude,
-        request.destination.latitude,
-        request.destination.longitude,
-      );
-
-      final rideResult = await roadRouteService.getRoadRoute(
-        origin: boardCoord,
-        destination: alightCoord,
-        profile: 'driving-car',
-      );
-      final stopSegmentPts = [
-        for (var i = pair.boardIdx; i <= pair.alightIdx; i++)
-          LatLng(stops[i].latitude!, stops[i].longitude!),
-      ];
-      final ridePolyline = rideResult.isRoadRouted && rideResult.points.length >= 2
-          ? rideResult.points
-          : stopSegmentPts;
-      final rideKm =
-          rideResult.distanceKm ??
-          _polylineDistanceKm(
-            ridePolyline,
-            fallbackStart: boardCoord,
-            fallbackEnd: alightCoord,
-          );
-      final jeepEstimate = _estimateLegFare(
-        originName: boardStop.stopName,
-        origin: boardCoord,
-        destName: alightStop.stopName,
-        dest: alightCoord,
-        mode: TransportMode.jeepney,
-        passengerType: request.passengerType,
-        distanceKm: rideKm,
-        activeFareRule: jeepneyFareRule,
-        travelTimeRule: jeepneyTimeRule,
-        originIsSample: route.isSample,
-      );
-      final rideMins =
-          jeepEstimate.travelTimeMinutes ??
-          rideResult.durationMinutes ??
-          _minutesFromDistance(rideKm, _jeepneySpeedKmh);
-
-      final jeepLeg = TripPlanLeg(
-        mode: PlannedLegMode.jeepney,
-        fromName: boardStop.stopName,
-        toName: alightStop.stopName,
-        from: boardCoord,
-        to: alightCoord,
-        distanceKm: rideKm,
-        durationMinutes: rideMins,
-        fare: jeepEstimate.fare,
-        isEstimate: !rideResult.isRoadRouted || jeepEstimate.pricingSource == FarePricingSource.fareRule,
-        polyline: ridePolyline,
-        jeepneyRoute: route,
-        fareNote: jeepEstimate.fareMessage ?? jeepEstimate.discountNote,
-        source: route.source,
-        lastVerified: route.lastVerified,
-        isSample: route.isSample,
-      );
-
-      final alightLegs = <TripPlanLeg>[
-        if (alightWalkKm > 0.02)
-          TripPlanLeg(
-            mode: PlannedLegMode.walk,
-            fromName: alightStop.stopName,
-            toName: request.destinationName,
-            from: alightCoord,
-            to: request.destination,
-            distanceKm: alightWalkKm,
-            durationMinutes: _minutesFromDistance(alightWalkKm, _walkSpeedKmh),
-            fare: 0.0,
-            isEstimate: false,
-            polyline: [alightCoord, request.destination],
-          ),
+      final allowReverse = !_hasDirectionalPair(route, jeepneyRoutes);
+      final stopListsToCheck = <({List<RouteStop> stops, bool isReverse})>[
+        (stops: stops, isReverse: false),
+        if (allowReverse) (stops: stops.reversed.toList(), isReverse: true),
       ];
 
-      // Variant 3a: Walk to boarding stop -> Jeepney -> Walk to destination
-      final walkAccessLegs = <TripPlanLeg>[
-        if (boardWalkKm > 0.02)
-          TripPlanLeg(
-            mode: PlannedLegMode.walk,
-            fromName: request.originName,
-            toName: boardStop.stopName,
-            from: request.origin,
-            to: boardCoord,
-            distanceKm: boardWalkKm,
-            durationMinutes: _minutesFromDistance(boardWalkKm, _walkSpeedKmh),
-            fare: 0.0,
-            isEstimate: false,
-            polyline: [request.origin, boardCoord],
-          ),
-      ];
-      final walkJeepLegs = [...walkAccessLegs, jeepLeg, ...alightLegs];
-      candidates.add(
-        _assembleOption(
-          optionId: 'opt_${++optSeq}',
-          originName: request.originName,
+      for (final variant in stopListsToCheck) {
+        final match = _bestPassByCorridorMatch(
           origin: request.origin,
-          destinationName: request.destinationName,
           destination: request.destination,
-          legs: walkJeepLegs,
-          citations: [
-            'Jeepney route ${route.code}: ${route.name}',
-            'Stops: ${boardStop.stopName} -> ${alightStop.stopName}',
-            if (jeepEstimate.fareSource != null) jeepEstimate.fareSource!,
-          ],
-        ),
-      );
+          stops: variant.stops,
+          routeName: route.name,
+        );
+        if (match == null) continue;
+        if (match.boardWalkKm > request.maxWalkingKm ||
+            match.alightWalkKm > request.maxWalkingKm) {
+          continue;
+        }
 
-      // Variant 3b: Tricycle to boarding stop -> Jeepney -> Walk (if origin is in a tricycle zone and walk > 0.25 km)
-      if (boardWalkKm > 0.25) {
-        for (final zone in tricycleZones) {
-          final places = zonePlaceMap[zone.id];
-          if (places == null) continue;
-          if (_nearestPlaceWithin(request.origin, places, _zoneMatchRadiusKm) ==
-              null) {
-            continue;
-          }
-          final trikeEstimate = _estimateLegFare(
+        final boardCoord = match.boardCoord;
+        final alightCoord = match.alightCoord;
+        final boardWalkKm = match.boardWalkKm;
+        final alightWalkKm = match.alightWalkKm;
+
+        final rideResult = await roadRouteService.getRoadRoute(
+          origin: boardCoord,
+          destination: alightCoord,
+          profile: 'driving-car',
+        );
+        final stopSegmentPts = <LatLng>[
+          boardCoord,
+          for (var i = match.firstIntermediateIdx;
+              i <= match.lastIntermediateIdx;
+              i++)
+            LatLng(variant.stops[i].latitude!, variant.stops[i].longitude!),
+          alightCoord,
+        ];
+        final ridePolyline =
+            rideResult.isRoadRouted && rideResult.points.length >= 2
+                ? rideResult.points
+                : stopSegmentPts;
+        final rideKm =
+            rideResult.distanceKm ??
+            _polylineDistanceKm(
+              ridePolyline,
+              fallbackStart: boardCoord,
+              fallbackEnd: alightCoord,
+            );
+        final jeepEstimate = _estimateLegFare(
+          originName: match.boardName,
+          origin: boardCoord,
+          destName: match.alightName,
+          dest: alightCoord,
+          mode: TransportMode.jeepney,
+          passengerType: request.passengerType,
+          distanceKm: rideKm,
+          activeFareRule: jeepneyFareRule,
+          travelTimeRule: jeepneyTimeRule,
+          originIsSample: route.isSample,
+        );
+        final rideMins =
+            jeepEstimate.travelTimeMinutes ??
+            rideResult.durationMinutes ??
+            _minutesFromDistance(rideKm, _jeepneySpeedKmh);
+
+        final effectiveRoute = variant.isReverse
+            ? JeepneyRoute(
+                id: route.id,
+                code: route.code,
+                name: '${route.name} (Inbound)',
+                origin: route.destination,
+                destination: route.origin,
+                notes: route.notes,
+                source: route.source,
+                lastVerified: route.lastVerified,
+                isSample: route.isSample,
+              )
+            : route;
+
+        final jeepLeg = TripPlanLeg(
+          mode: PlannedLegMode.jeepney,
+          fromName: match.boardName,
+          toName: match.alightName,
+          from: boardCoord,
+          to: alightCoord,
+          distanceKm: rideKm,
+          durationMinutes: rideMins,
+          fare: jeepEstimate.fare,
+          isEstimate:
+              !rideResult.isRoadRouted ||
+              jeepEstimate.pricingSource == FarePricingSource.fareRule,
+          polyline: ridePolyline,
+          jeepneyRoute: effectiveRoute,
+          fareNote: jeepEstimate.fareMessage ?? jeepEstimate.discountNote,
+          source: route.source,
+          lastVerified: route.lastVerified,
+          isSample: route.isSample,
+        );
+
+        final alightLegs = <TripPlanLeg>[
+          if (alightWalkKm > 0.02)
+            TripPlanLeg(
+              mode: PlannedLegMode.walk,
+              fromName: match.alightName,
+              toName: request.destinationName,
+              from: alightCoord,
+              to: request.destination,
+              distanceKm: alightWalkKm,
+              durationMinutes: _minutesFromDistance(alightWalkKm, _walkSpeedKmh),
+              fare: 0.0,
+              isEstimate: false,
+              polyline: [alightCoord, request.destination],
+            ),
+        ];
+
+        // Variant 3a: Walk to passing route -> Jeepney -> Walk to destination
+        final walkAccessLegs = <TripPlanLeg>[
+          if (boardWalkKm > 0.02)
+            TripPlanLeg(
+              mode: PlannedLegMode.walk,
+              fromName: request.originName,
+              toName: match.boardName,
+              from: request.origin,
+              to: boardCoord,
+              distanceKm: boardWalkKm,
+              durationMinutes: _minutesFromDistance(boardWalkKm, _walkSpeedKmh),
+              fare: 0.0,
+              isEstimate: false,
+              polyline: [request.origin, boardCoord],
+            ),
+        ];
+        final walkJeepLegs = [...walkAccessLegs, jeepLeg, ...alightLegs];
+        candidates.add(
+          _assembleOption(
+            optionId: 'opt_${++optSeq}',
             originName: request.originName,
             origin: request.origin,
-            destName: boardStop.stopName,
-            dest: boardCoord,
-            mode: TransportMode.tricycle,
-            passengerType: request.passengerType,
-            distanceKm: boardWalkKm,
-            activeFareRule: tricycleFareRule,
-            travelTimeRule: tricycleTimeRule,
-            originIsSample: zone.isSample,
-          );
-          final trikeMins =
-              trikeEstimate.travelTimeMinutes ??
-              _minutesFromDistance(boardWalkKm, _tricycleSpeedKmh);
-          final trikeToBoard = TripPlanLeg(
-            mode: PlannedLegMode.tricycle,
-            fromName: request.originName,
-            toName: boardStop.stopName,
-            from: request.origin,
-            to: boardCoord,
-            distanceKm: boardWalkKm,
-            durationMinutes: trikeMins,
-            fare: trikeEstimate.fare,
-            isEstimate: true,
-            polyline: [request.origin, boardCoord],
-            tricycleZoneName: zone.name,
-            fareNote: trikeEstimate.fareMessage ?? trikeEstimate.discountNote,
-            source: zone.source,
-            lastVerified: zone.lastVerified,
-            isSample: zone.isSample,
-          );
-          candidates.add(
-            _assembleOption(
-              optionId: 'opt_${++optSeq}',
+            destinationName: request.destinationName,
+            destination: request.destination,
+            legs: walkJeepLegs,
+            citations: [
+              'Jeepney route ${effectiveRoute.code}: ${effectiveRoute.name}',
+              'Stops: ${match.boardName} -> ${match.alightName}',
+              if (jeepEstimate.fareSource != null) jeepEstimate.fareSource!,
+            ],
+          ),
+        );
+
+        // Variant 3b: Tricycle to boarding point -> Jeepney -> Walk
+        if (boardWalkKm > 0.25) {
+          for (final zone in tricycleZones) {
+            final places = zonePlaceMap[zone.id];
+            if (places == null) continue;
+            if (_nearestPlaceWithin(
+                  request.origin,
+                  places,
+                  _zoneMatchRadiusKm,
+                ) ==
+                null) {
+              continue;
+            }
+            final trikeEstimate = _estimateLegFare(
               originName: request.originName,
               origin: request.origin,
-              destinationName: request.destinationName,
-              destination: request.destination,
-              legs: [trikeToBoard, jeepLeg, ...alightLegs],
-              citations: [
-                'Tricycle zone: ${zone.name}',
-                'Jeepney route ${route.code}: ${route.name}',
-                if (jeepEstimate.fareSource != null) jeepEstimate.fareSource!,
-              ],
-            ),
-          );
+              destName: match.boardName,
+              dest: boardCoord,
+              mode: TransportMode.tricycle,
+              passengerType: request.passengerType,
+              distanceKm: boardWalkKm,
+              activeFareRule: tricycleFareRule,
+              travelTimeRule: tricycleTimeRule,
+              originIsSample: zone.isSample,
+            );
+            final trikeMins =
+                trikeEstimate.travelTimeMinutes ??
+                _minutesFromDistance(boardWalkKm, _tricycleSpeedKmh);
+            final trikeToBoard = TripPlanLeg(
+              mode: PlannedLegMode.tricycle,
+              fromName: request.originName,
+              toName: match.boardName,
+              from: request.origin,
+              to: boardCoord,
+              distanceKm: boardWalkKm,
+              durationMinutes: trikeMins,
+              fare: trikeEstimate.fare,
+              isEstimate: true,
+              polyline: [request.origin, boardCoord],
+              tricycleZoneName: zone.name,
+              fareNote: trikeEstimate.fareMessage ?? trikeEstimate.discountNote,
+              source: zone.source,
+              lastVerified: zone.lastVerified,
+              isSample: zone.isSample,
+            );
+            candidates.add(
+              _assembleOption(
+                optionId: 'opt_${++optSeq}',
+                originName: request.originName,
+                origin: request.origin,
+                destinationName: request.destinationName,
+                destination: request.destination,
+                legs: [trikeToBoard, jeepLeg, ...alightLegs],
+                citations: [
+                  'Tricycle zone: ${zone.name}',
+                  'Jeepney route ${effectiveRoute.code}: ${effectiveRoute.name}',
+                  if (jeepEstimate.fareSource != null) jeepEstimate.fareSource!,
+                ],
+              ),
+            );
+          }
         }
       }
     }
@@ -900,35 +927,160 @@ class DefaultTripPlannerService implements TripPlannerService {
     );
   }
 
-  static ({int boardIdx, int alightIdx})? _bestForwardStopPair({
+  static bool _hasDirectionalPair(
+    JeepneyRoute route,
+    List<JeepneyRoute> allRoutes,
+  ) {
+    final code = route.code.trim().toUpperCase();
+    if (code.endsWith('-1')) {
+      final pair = '${code.substring(0, code.length - 2)}-2';
+      return allRoutes.any((r) => r.code.trim().toUpperCase() == pair);
+    }
+    if (code.endsWith('-2')) {
+      final pair = '${code.substring(0, code.length - 2)}-1';
+      return allRoutes.any((r) => r.code.trim().toUpperCase() == pair);
+    }
+    return false;
+  }
+
+  static ({
+    LatLng boardCoord,
+    LatLng alightCoord,
+    String boardName,
+    String alightName,
+    double boardWalkKm,
+    double alightWalkKm,
+    int firstIntermediateIdx,
+    int lastIntermediateIdx,
+  })? _bestPassByCorridorMatch({
     required LatLng origin,
     required LatLng destination,
     required List<RouteStop> stops,
+    required String routeName,
   }) {
+    if (stops.length < 2) return null;
+
+    final originHits = _projectCandidatesOntoPolyline(origin, stops);
+    final destHits = _projectCandidatesOntoPolyline(destination, stops);
+
     double bestScore = double.infinity;
-    ({int boardIdx, int alightIdx})? bestPair;
-    for (var i = 0; i < stops.length - 1; i++) {
-      final boardWalk = HaversineDistanceService.computeHaversineKm(
-        origin.latitude,
-        origin.longitude,
-        stops[i].latitude!,
-        stops[i].longitude!,
-      );
-      for (var j = i + 1; j < stops.length; j++) {
-        final alightWalk = HaversineDistanceService.computeHaversineKm(
-          stops[j].latitude!,
-          stops[j].longitude!,
-          destination.latitude,
-          destination.longitude,
+    ({
+      LatLng boardCoord,
+      LatLng alightCoord,
+      String boardName,
+      String alightName,
+      double boardWalkKm,
+      double alightWalkKm,
+      int firstIntermediateIdx,
+      int lastIntermediateIdx,
+    })? best;
+
+    for (final b in originHits) {
+      for (final a in destHits) {
+        if (b.progress >= a.progress - 1e-4) continue;
+        final rideDist = HaversineDistanceService.computeHaversineKm(
+          b.coord.latitude,
+          b.coord.longitude,
+          a.coord.latitude,
+          a.coord.longitude,
         );
-        final score = boardWalk + alightWalk;
-        if (score < bestScore) {
-          bestScore = score;
-          bestPair = (boardIdx: i, alightIdx: j);
+        if (rideDist < 0.05) continue;
+        final walkSum = b.distanceKm + a.distanceKm;
+        if (walkSum < bestScore) {
+          bestScore = walkSum;
+          final firstInter = b.segmentIdx + 1;
+          final lastInter = a.segmentIdx;
+          best = (
+            boardCoord: b.coord,
+            alightCoord: a.coord,
+            boardName: b.nearStopName ?? '$routeName (boarding point)',
+            alightName: a.nearStopName ?? '$routeName (drop-off point)',
+            boardWalkKm: b.distanceKm,
+            alightWalkKm: a.distanceKm,
+            firstIntermediateIdx: firstInter,
+            lastIntermediateIdx: lastInter >= firstInter ? lastInter : firstInter - 1,
+          );
         }
       }
     }
-    return bestPair;
+    return best;
+  }
+
+  static List<({
+    int segmentIdx,
+    double progress,
+    LatLng coord,
+    double distanceKm,
+    String? nearStopName,
+  })> _projectCandidatesOntoPolyline(LatLng target, List<RouteStop> stops) {
+    final hits = <({
+      int segmentIdx,
+      double progress,
+      LatLng coord,
+      double distanceKm,
+      String? nearStopName,
+    })>[];
+
+    // Project target onto each consecutive segment (stops[i] -> stops[i+1]).
+    for (var i = 0; i < stops.length - 1; i++) {
+      final a = stops[i];
+      final b = stops[i + 1];
+      final ax = a.longitude!;
+      final ay = a.latitude!;
+      final bx = b.longitude!;
+      final by = b.latitude!;
+
+      final latScale = 111.0;
+      final cosLat = math.cos(target.latitude * math.pi / 180.0);
+      final lngScale = 111.0 * cosLat;
+
+      final vx = (bx - ax) * lngScale;
+      final vy = (by - ay) * latScale;
+      final wx = (target.longitude - ax) * lngScale;
+      final wy = (target.latitude - ay) * latScale;
+
+      final lenSq = vx * vx + vy * vy;
+      final t = lenSq > 1e-10 ? ((wx * vx + wy * vy) / lenSq).clamp(0.0, 1.0) : 0.0;
+      final projLat = ay + (by - ay) * t;
+      final projLng = ax + (bx - ax) * t;
+      final projCoord = LatLng(projLat, projLng);
+      final distKm = HaversineDistanceService.computeHaversineKm(
+        target.latitude,
+        target.longitude,
+        projLat,
+        projLng,
+      );
+
+      final distToA = HaversineDistanceService.computeHaversineKm(
+        projLat,
+        projLng,
+        ay,
+        ax,
+      );
+      final distToB = HaversineDistanceService.computeHaversineKm(
+        projLat,
+        projLng,
+        by,
+        bx,
+      );
+      String? nearName;
+      if (distToA <= 0.18 && distToA <= distToB) {
+        nearName = a.stopName;
+      } else if (distToB <= 0.18) {
+        nearName = b.stopName;
+      } else {
+        nearName = 'Near ${t < 0.5 ? a.stopName : b.stopName}';
+      }
+
+      hits.add((
+        segmentIdx: i,
+        progress: i + t,
+        coord: projCoord,
+        distanceKm: distKm,
+        nearStopName: nearName,
+      ));
+    }
+    return hits;
   }
 
   static Place? _nearestPlaceWithin(
@@ -1020,15 +1172,35 @@ class DefaultTripPlannerService implements TripPlannerService {
 
     labeled.sort((a, b) {
       return switch (preference) {
-        TripPreference.cheapest => (a.totalFarePhp ?? double.infinity)
-            .compareTo(b.totalFarePhp ?? double.infinity),
-        TripPreference.fastest => a.totalDurationMinutes.compareTo(
-          b.totalDurationMinutes,
-        ),
+        TripPreference.cheapest => (() {
+          final fareA = a.totalFarePhp ?? double.infinity;
+          final fareB = b.totalFarePhp ?? double.infinity;
+          final fareCmp = fareA.compareTo(fareB);
+          if (fareCmp != 0) return fareCmp;
+          final walkCmp = a.walkingDistanceKm.compareTo(b.walkingDistanceKm);
+          if ((a.walkingDistanceKm - b.walkingDistanceKm).abs() > 0.05) {
+            return walkCmp;
+          }
+          return a.totalDurationMinutes.compareTo(b.totalDurationMinutes);
+        })(),
+        TripPreference.fastest => (() {
+          final timeCmp = a.totalDurationMinutes.compareTo(
+            b.totalDurationMinutes,
+          );
+          if ((a.totalDurationMinutes - b.totalDurationMinutes).abs() > 0.5) {
+            return timeCmp;
+          }
+          return a.walkingDistanceKm.compareTo(b.walkingDistanceKm);
+        })(),
         TripPreference.balanced =>
-          ((a.totalFarePhp ?? 25.0) + a.totalDurationMinutes * 0.7).compareTo(
-            (b.totalFarePhp ?? 25.0) + b.totalDurationMinutes * 0.7,
-          ),
+          ((a.totalFarePhp ?? 25.0) +
+                  a.totalDurationMinutes * 0.7 +
+                  a.walkingDistanceKm * 6.0)
+              .compareTo(
+                (b.totalFarePhp ?? 25.0) +
+                    b.totalDurationMinutes * 0.7 +
+                    b.walkingDistanceKm * 6.0,
+              ),
       };
     });
     return labeled;

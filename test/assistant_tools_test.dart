@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
@@ -473,4 +476,96 @@ void main() {
     expect(saved, isNotNull);
     expect(saved!.stops, hasLength(uiState.createdStops.length));
   });
+
+  test('pass-by corridor algorithm picks passing jeepney near Tambo to SM City Lipa instead of walking to Robinsons -> Calamba', () async {
+    final routesRaw =
+        jsonDecode(File('assets/data/jeepney_routes.json').readAsStringSync())
+            as List<dynamic>;
+    final stopsRaw =
+        jsonDecode(File('assets/data/route_stops.json').readAsStringSync())
+            as List<dynamic>;
+
+    final routes = [
+      for (final r in routesRaw.cast<Map<String, dynamic>>())
+        JeepneyRoute(
+          id: r['id'] as String,
+          code: r['code'] as String,
+          name: r['name'] as String,
+          origin: r['origin'] as String,
+          destination: r['destination'] as String,
+          notes: r['notes'] as String?,
+          source: r['source'] as String,
+          lastVerified: r['last_verified'] as String,
+          isSample: r['is_sample'] == true,
+        ),
+    ];
+    final stops = [
+      for (final s in stopsRaw.cast<Map<String, dynamic>>())
+        RouteStop(
+          id: s['id'] as String,
+          routeId: s['route_id'] as String,
+          stopOrder: (s['stop_order'] as num).toInt(),
+          stopName: s['stop_name'] as String,
+          latitude: (s['latitude'] as num?)?.toDouble(),
+          longitude: (s['longitude'] as num?)?.toDouble(),
+          source: s['source'] as String?,
+          lastVerified: s['last_verified'] as String?,
+          isSample: s['is_sample'] == true,
+        ),
+    ];
+
+    final repo = _AssetsBackedRepo(routes: routes, stops: stops);
+    final planner = DefaultTripPlannerService(
+      repository: repo,
+      roadRouteService: const HaversineDistanceService(),
+      fareCalculator: const FareCalculator(),
+    );
+
+    // Tambo Exit area -> SM City Lipa
+    final result = await planner.planTrip(
+      const TripPlanRequest(
+        origin: LatLng(13.941588, 121.140318),
+        originName: 'Tambo',
+        destination: LatLng(13.953345, 121.162789),
+        destinationName: 'SM City Lipa',
+        preference: TripPreference.balanced,
+      ),
+    );
+
+    expect(result.hasOptions, isTrue);
+    final top = result.options.first;
+    expect(top.walkingDistanceKm, lessThan(0.25));
+    final jeepLegs =
+        top.legs.where((l) => l.mode == PlannedLegMode.jeepney).toList();
+    expect(jeepLegs, isNotEmpty);
+    expect(jeepLegs.first.jeepneyRoute!.code, isNot(contains('CALAMBA')));
+
+    // Mid-segment point along Ayala Highway between Tambo & De La Salle (not on an exact vertex)
+    final midResult = await planner.planTrip(
+      const TripPlanRequest(
+        origin: LatLng(13.9414, 121.1438),
+        originName: 'Mid-Tambo Highway',
+        destination: LatLng(13.953345, 121.162789),
+        destinationName: 'SM City Lipa',
+      ),
+    );
+    expect(midResult.hasOptions, isTrue);
+    expect(midResult.options.first.walkingDistanceKm, lessThan(0.2));
+  });
+}
+
+class _AssetsBackedRepo extends _TestTransitRepository {
+  _AssetsBackedRepo({required this.routes, required this.stops});
+
+  final List<JeepneyRoute> routes;
+  final List<RouteStop> stops;
+
+  @override
+  Future<List<JeepneyRoute>> getJeepneyRoutes({String? query}) async => routes;
+
+  @override
+  Future<List<RouteStop>> getRouteStops(String routeId) async {
+    return stops.where((s) => s.routeId == routeId).toList()
+      ..sort((a, b) => a.stopOrder.compareTo(b.stopOrder));
+  }
 }

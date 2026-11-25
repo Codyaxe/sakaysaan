@@ -20,16 +20,6 @@
         "longitude":  121.156463
     },
     {
-        "id":  "place_big_ben",
-        "latitude":  13.942684,
-        "last_verified":  "2026-11-25",
-        "category":  "Jeepney Stop",
-        "source":  "GPX Route Import",
-        "name":  "Big Ben",
-        "is_sample":  false,
-        "longitude":  121.152875
-    },
-    {
         "id":  "place_mary_mediatrix_medical_center",
         "latitude":  13.942266,
         "last_verified":  "2026-11-25",
@@ -38,6 +28,16 @@
         "name":  "Mary Mediatrix Medical Center",
         "is_sample":  false,
         "longitude":  121.152331
+    },
+    {
+        "id":  "place_big_ben",
+        "latitude":  13.942684,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Big Ben",
+        "is_sample":  false,
+        "longitude":  121.152875
     },
     {
         "id":  "place_robinsons_place_lipa",
@@ -140,44 +140,74 @@
         "longitude":  121.0085
     },
     {
-        "id":  "place_san_sebastian_cathedral",
-        "latitude":  13.940853,
+        "id":  "place_calamba_city",
+        "latitude":  14.205662,
         "last_verified":  "2026-11-25",
         "category":  "Jeepney Stop",
         "source":  "GPX Route Import",
-        "name":  "San Sebastian Cathedral",
+        "name":  "Calamba City",
         "is_sample":  false,
-        "longitude":  121.163396
+        "longitude":  121.155478
     },
     {
-        "id":  "place_palengke_lipa_public_market",
-        "latitude":  13.943133,
+        "id":  "place_sto_tomas",
+        "latitude":  14.110079,
         "last_verified":  "2026-11-25",
         "category":  "Jeepney Stop",
         "source":  "GPX Route Import",
-        "name":  "Palengke (Lipa Public Market)",
+        "name":  "Sto. Tomas",
         "is_sample":  false,
-        "longitude":  121.160984
+        "longitude":  121.144379
     },
     {
-        "id":  "place_puregold_lipa",
-        "latitude":  13.944144,
+        "id":  "place_tanauan",
+        "latitude":  14.08627,
         "last_verified":  "2026-11-25",
         "category":  "Jeepney Stop",
         "source":  "GPX Route Import",
-        "name":  "Puregold Lipa",
+        "name":  "Tanauan",
         "is_sample":  false,
-        "longitude":  121.167091
+        "longitude":  121.14975
     },
     {
-        "id":  "place_nu_lipa",
-        "latitude":  13.955443,
+        "id":  "place_malvar",
+        "latitude":  14.04472,
         "last_verified":  "2026-11-25",
         "category":  "Jeepney Stop",
         "source":  "GPX Route Import",
-        "name":  "NU Lipa",
+        "name":  "Malvar",
         "is_sample":  false,
-        "longitude":  121.162033
+        "longitude":  121.15861
+    },
+    {
+        "id":  "place_lima",
+        "latitude":  14.009168,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "LIMA",
+        "is_sample":  false,
+        "longitude":  121.166366
+    },
+    {
+        "id":  "place_levitown",
+        "latitude":  13.970176,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Levitown",
+        "is_sample":  false,
+        "longitude":  121.166157
+    },
+    {
+        "id":  "place_fiesta_mall",
+        "latitude":  13.960358,
+        "last_verified":  "2026-11-25",
+        "category":  "Jeepney Stop",
+        "source":  "GPX Route Import",
+        "name":  "Fiesta Mall",
+        "is_sample":  false,
+        "longitude":  121.165805
     },
     {
         "id":  "place_batstateu_lipa",
@@ -200,74 +230,44 @@
         "longitude":  121.165581
     },
     {
-        "id":  "place_fiesta_mall",
-        "latitude":  13.960358,
+        "id":  "place_nu_lipa",
+        "latitude":  13.955443,
         "last_verified":  "2026-11-25",
         "category":  "Jeepney Stop",
         "source":  "GPX Route Import",
-        "name":  "Fiesta Mall",
+        "name":  "NU Lipa",
         "is_sample":  false,
-        "longitude":  121.165805
+        "longitude":  121.162033
     },
     {
-        "id":  "place_levitown",
-        "latitude":  13.970176,
+        "id":  "place_palengke_lipa_public_market",
+        "latitude":  13.943133,
         "last_verified":  "2026-11-25",
         "category":  "Jeepney Stop",
         "source":  "GPX Route Import",
-        "name":  "Levitown",
+        "name":  "Palengke (Lipa Public Market)",
         "is_sample":  false,
-        "longitude":  121.166157
+        "longitude":  121.160984
     },
     {
-        "id":  "place_lima",
-        "latitude":  14.009168,
+        "id":  "place_san_sebastian_cathedral",
+        "latitude":  13.940853,
         "last_verified":  "2026-11-25",
         "category":  "Jeepney Stop",
         "source":  "GPX Route Import",
-        "name":  "LIMA",
+        "name":  "San Sebastian Cathedral",
         "is_sample":  false,
-        "longitude":  121.166366
+        "longitude":  121.163396
     },
     {
-        "id":  "place_malvar",
-        "latitude":  14.04472,
+        "id":  "place_puregold_lipa",
+        "latitude":  13.944144,
         "last_verified":  "2026-11-25",
         "category":  "Jeepney Stop",
         "source":  "GPX Route Import",
-        "name":  "Malvar",
+        "name":  "Puregold Lipa",
         "is_sample":  false,
-        "longitude":  121.15861
-    },
-    {
-        "id":  "place_tanauan",
-        "latitude":  14.08627,
-        "last_verified":  "2026-11-25",
-        "category":  "Jeepney Stop",
-        "source":  "GPX Route Import",
-        "name":  "Tanauan",
-        "is_sample":  false,
-        "longitude":  121.14975
-    },
-    {
-        "id":  "place_sto_tomas",
-        "latitude":  14.110079,
-        "last_verified":  "2026-11-25",
-        "category":  "Jeepney Stop",
-        "source":  "GPX Route Import",
-        "name":  "Sto. Tomas",
-        "is_sample":  false,
-        "longitude":  121.144379
-    },
-    {
-        "id":  "place_calamba_city",
-        "latitude":  14.205662,
-        "last_verified":  "2026-11-25",
-        "category":  "Jeepney Stop",
-        "source":  "GPX Route Import",
-        "name":  "Calamba City",
-        "is_sample":  false,
-        "longitude":  121.155478
+        "longitude":  121.167091
     },
     {
         "id":  "place_cuenca",
@@ -340,14 +340,14 @@
         "longitude":  121.211562
     },
     {
-        "id":  "place_s_r_lipa",
-        "latitude":  13.969936,
+        "id":  "place_malabanan_balete",
+        "latitude":  14.01983,
         "last_verified":  "2026-11-25",
         "category":  "Jeepney Stop",
         "source":  "GPX Route Import",
-        "name":  "S\u0026R Lipa",
+        "name":  "Malabanan (Balete)",
         "is_sample":  false,
-        "longitude":  121.16465
+        "longitude":  121.09506
     },
     {
         "id":  "place_ub_lipa",
@@ -360,14 +360,14 @@
         "longitude":  121.159337
     },
     {
-        "id":  "place_malabanan_balete",
-        "latitude":  14.01983,
+        "id":  "place_s_r_lipa",
+        "latitude":  13.969936,
         "last_verified":  "2026-11-25",
         "category":  "Jeepney Stop",
         "source":  "GPX Route Import",
-        "name":  "Malabanan (Balete)",
+        "name":  "S\u0026R Lipa",
         "is_sample":  false,
-        "longitude":  121.09506
+        "longitude":  121.16465
     },
     {
         "id":  "place_mataas_na_kahoy",
