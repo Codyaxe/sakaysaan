@@ -713,7 +713,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('Personalize Budget, Modes & AI'),
       150,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Personalize Budget, Modes & AI'), findsOneWidget);
   });
