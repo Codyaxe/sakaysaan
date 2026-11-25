@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakaysaan/core/providers/app_providers.dart';
+import 'package:sakaysaan/core/theme/app_theme.dart';
 import 'package:sakaysaan/core/widgets/vehicle_logo.dart';
 import 'package:sakaysaan/data/services/asset_route_geometry_store.dart';
 import 'package:sakaysaan/domain/models/data_models.dart';
@@ -374,5 +375,28 @@ void main() {
     expect(splitSegs, hasLength(2));
     expect(splitSegs[0], hasLength(2));
     expect(splitSegs[1], hasLength(2));
+  });
+
+  testWidgets('Settings Personal includes Fare Estimator with primary-colored icon', (
+    tester,
+  ) async {
+    final repo = _MultiModeFakeRepository(const []);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [transitRepositoryProvider.overrideWithValue(repo)],
+        child: const MaterialApp(home: Scaffold(body: SettingsScreen())),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Personal'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Fare Estimator'), findsOneWidget);
+    final iconWidget = tester.widget<Icon>(
+      find.byIcon(Icons.calculate_outlined),
+    );
+    expect(iconWidget.color, AppColors.primary);
   });
 }

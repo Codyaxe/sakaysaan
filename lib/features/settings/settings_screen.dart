@@ -183,7 +183,7 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Customize passenger fare discounts for navigation and estimates.',
+                    'Customize passenger fare discounts and estimate trip fares.',
                     style: TextStyle(
                       fontSize: 14,
                       height: 20 / 14,
@@ -256,6 +256,72 @@ class SettingsScreen extends ConsumerWidget {
                               onChanged: (_) => ref
                                   .read(passengerTypeProvider.notifier)
                                   .toggleDiscounted(),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Material(
+                    color: isDark ? AppColors.darkSurface : AppColors.surface,
+                    borderRadius: BorderRadius.circular(16),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const _SettingsChildShell(
+                              title: 'Fare Estimator',
+                              subtitle:
+                                  'Calculate fares and travel times across all modes.',
+                              child: FareEstimatorScreen(),
+                            ),
+                          ),
+                        );
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.calculate_outlined,
+                              size: 28,
+                              color: AppColors.primary,
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Fare Estimator',
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w700,
+                                      color: textColor,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Calculate fares and travel times across all modes.',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w500,
+                                      color: dimmerColor,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 28,
+                              color: textColor,
                             ),
                           ],
                         ),
@@ -364,23 +430,6 @@ class SettingsScreen extends ConsumerWidget {
                             ),
                             const SizedBox(height: 10),
                           ],
-                          _SettingsMenuItem(
-                            icon: Icons.calculate_outlined,
-                            label: 'Fare Estimator',
-                            onTap: () {
-                              Navigator.pop(ctx);
-                              Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => const _SettingsChildShell(
-                                    title: 'Fare Estimator',
-                                    subtitle:
-                                        'Calculate fares and travel times across all modes.',
-                                    child: FareEstimatorScreen(),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
                         ],
                       ),
                     ),
