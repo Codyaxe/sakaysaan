@@ -139,13 +139,25 @@ class SettingsScreen extends ConsumerWidget {
 
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Consumer(
         builder: (context, ref, _) {
           final isDiscounted =
               ref.watch(passengerTypeProvider) == PassengerType.discounted;
+          final prefs = ref.watch(commutePreferencesProvider);
+          final cardColor = isDark ? AppColors.darkSurface : AppColors.surface;
+          final strokeColor = isDark ? AppColors.darkStroke : AppColors.stroke;
+          final maxHeight = MediaQuery.sizeOf(ctx).height * 0.85;
+
           return Container(
-            padding: const EdgeInsets.fromLTRB(30, 11, 30, 28),
+            constraints: BoxConstraints(maxHeight: maxHeight),
+            padding: EdgeInsets.fromLTRB(
+              30,
+              11,
+              30,
+              20 + MediaQuery.viewInsetsOf(ctx).bottom,
+            ),
             decoration: BoxDecoration(
               color: sheetBg,
               borderRadius: const BorderRadius.vertical(
@@ -183,7 +195,7 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Customize passenger fare discounts and estimate trip fares.',
+                    'Personalize fare discounts, trip budget, preferred vehicles, and speed priority for AI routing.',
                     style: TextStyle(
                       fontSize: 14,
                       height: 20 / 14,
@@ -195,7 +207,7 @@ class SettingsScreen extends ConsumerWidget {
                   Material(
                     color: isDiscounted
                         ? AppColors.accentSurface
-                        : (isDark ? AppColors.darkSurface : AppColors.surface),
+                        : cardColor,
                     borderRadius: BorderRadius.circular(16),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(16),
@@ -260,6 +272,190 @@ class SettingsScreen extends ConsumerWidget {
                           ],
                         ),
                       ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  _PersonalBudgetCard(
+                    budget: prefs.maxBudgetPhp,
+                    cardColor: cardColor,
+                    strokeColor: strokeColor,
+                    textColor: textColor,
+                    dimmerColor: dimmerColor,
+                    onChanged: (val) => ref
+                        .read(commutePreferencesProvider.notifier)
+                        .setMaxBudgetPhp(val),
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: cardColor,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.directions_transit_outlined,
+                              size: 24,
+                              color: AppColors.primary,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'Preferred Transport',
+                                style: TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w700,
+                                  color: textColor,
+                                ),
+                              ),
+                            ),
+                            if (prefs.preferredModes.isNotEmpty)
+                              TextButton(
+                                onPressed: () => ref
+                                    .read(commutePreferencesProvider.notifier)
+                                    .clearPreferredModes(),
+                                child: const Text('Any'),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          prefs.preferredModes.isEmpty
+                              ? 'All vehicle types considered.'
+                              : 'Prioritizing: ${prefs.preferredModes.map((m) => m.label).join(', ')}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: dimmerColor,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          height: 36,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: TransportMode.values.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(width: 8),
+                            itemBuilder: (context, index) {
+                              final mode = TransportMode.values[index];
+                              final selected =
+                                  prefs.preferredModes.contains(mode);
+                              final style = styleForTransportMode(mode);
+                              return FilterChip(
+                                avatar: VehicleTypeLogo(
+                                  mode: mode,
+                                  size: 18,
+                                  showTag: false,
+                                ),
+                                label: Text(
+                                  mode.label,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: selected ? Colors.white : textColor,
+                                  ),
+                                ),
+                                selected: selected,
+                                showCheckmark: false,
+                                selectedColor: style.color,
+                                backgroundColor: sheetBg,
+                                side: BorderSide(
+                                  color: selected ? style.color : strokeColor,
+                                ),
+                                onSelected: (_) => ref
+                                    .read(commutePreferencesProvider.notifier)
+                                    .togglePreferredMode(mode),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: cardColor,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.tune_rounded,
+                              size: 24,
+                              color: AppColors.primary,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'Money vs. Speed Priority',
+                                style: TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w700,
+                                  color: textColor,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          prefs.preferenceLabel,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        Slider(
+                          key: const ValueKey('money_speed_ratio_slider'),
+                          value: prefs.moneyVsSpeedRatio,
+                          divisions: 10,
+                          activeColor: AppColors.primary,
+                          label: '${(prefs.moneyVsSpeedRatio * 100).round()}% speed',
+                          onChanged: (value) => ref
+                              .read(commutePreferencesProvider.notifier)
+                              .setMoneyVsSpeedRatio(value),
+                        ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Save Money',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: dimmerColor,
+                              ),
+                            ),
+                            Text(
+                              'Balanced',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: dimmerColor,
+                              ),
+                            ),
+                            Text(
+                              'Save Time',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: dimmerColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -607,6 +803,158 @@ class SettingsScreen extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _PersonalBudgetCard extends StatefulWidget {
+  const _PersonalBudgetCard({
+    required this.budget,
+    required this.cardColor,
+    required this.strokeColor,
+    required this.textColor,
+    required this.dimmerColor,
+    required this.onChanged,
+  });
+
+  final double? budget;
+  final Color cardColor;
+  final Color strokeColor;
+  final Color textColor;
+  final Color dimmerColor;
+  final ValueChanged<double?> onChanged;
+
+  @override
+  State<_PersonalBudgetCard> createState() => _PersonalBudgetCardState();
+}
+
+class _PersonalBudgetCardState extends State<_PersonalBudgetCard> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(
+      text: widget.budget != null ? widget.budget!.toStringAsFixed(0) : '',
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant _PersonalBudgetCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.budget != widget.budget) {
+      final parsedCurrent = double.tryParse(_controller.text.trim());
+      if (widget.budget == null && _controller.text.isNotEmpty) {
+        _controller.clear();
+      } else if (widget.budget != null && parsedCurrent != widget.budget) {
+        _controller.text = widget.budget!.toStringAsFixed(0);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const presets = <double?>[null, 20.0, 50.0, 100.0, 200.0];
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: widget.cardColor,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.account_balance_wallet_outlined,
+                size: 24,
+                color: AppColors.primary,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Max Trip Budget (PHP)',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: widget.textColor,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final preset in presets)
+                ChoiceChip(
+                  label: Text(
+                    preset == null ? 'No limit' : '₱${preset.toInt()}',
+                  ),
+                  selected: widget.budget == preset,
+                  onSelected: (_) {
+                    if (preset == null) {
+                      _controller.clear();
+                    } else {
+                      _controller.text = preset.toInt().toString();
+                    }
+                    widget.onChanged(preset);
+                  },
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            key: const ValueKey('personal_budget_input'),
+            controller: _controller,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: widget.textColor,
+            ),
+            decoration: InputDecoration(
+              prefixText: '₱ ',
+              hintText: 'Custom max budget (e.g. 75)',
+              hintStyle: TextStyle(color: widget.dimmerColor, fontSize: 14),
+              isDense: true,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: widget.strokeColor),
+              ),
+              suffixIcon: _controller.text.isNotEmpty
+                  ? IconButton(
+                      icon: const Icon(Icons.close, size: 18),
+                      onPressed: () {
+                        _controller.clear();
+                        widget.onChanged(null);
+                      },
+                    )
+                  : null,
+            ),
+            onChanged: (raw) {
+              final trimmed = raw.trim();
+              if (trimmed.isEmpty) {
+                widget.onChanged(null);
+                return;
+              }
+              final parsed = double.tryParse(trimmed);
+              if (parsed != null && parsed > 0) {
+                widget.onChanged(parsed);
+              }
+            },
+          ),
+        ],
       ),
     );
   }

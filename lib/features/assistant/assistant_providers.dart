@@ -88,6 +88,7 @@ final assistantToolboxProvider = Provider<AssistantToolbox>((ref) {
     geocodingService: ref.watch(geocodingServiceProvider),
     tripPlannerService: ref.watch(tripPlannerServiceProvider),
     readPassengerType: () => ref.read(passengerTypeProvider),
+    readCommutePreferences: () => ref.read(commutePreferencesProvider),
     readUserCoordinate: () => ref.read(exploreUiProvider).userCoordinate,
     fetchUserLocation: () =>
         ref.read(exploreUiProvider.notifier).refreshUserLocation(),

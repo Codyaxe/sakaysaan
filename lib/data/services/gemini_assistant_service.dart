@@ -34,6 +34,8 @@ class GeminiAssistantService implements AssistantService {
   GeminiAssistantService({
     required this.repository,
     this.toolbox,
+    this.readCommutePreferences,
+    this.readPassengerType,
     http.Client? httpClient,
     String? apiKey,
     String? model,
@@ -62,6 +64,7 @@ class GeminiAssistantService implements AssistantService {
       '2) If a place is missing coordinates, call search_place. '
       '3) Call plan_trip with origin and destination coordinates to find valid route options and fares. '
       '4) When plan_trip succeeds and the user asked to go, route, navigate, or show a trip, call load_trip_on_map with the chosen option_id to put the route onto the map. '
+      '5) Always respect the USER_PERSONALIZATION settings when provided (maximum budget, preferred transport modes, discounted fare, and money-vs-speed priority). '
       'Describe jeepney commuting naturally: passengers walk to the nearest highway/roadside point where the jeepney passes, hail the passing jeepney, and alight at the closest point along the road to their destination (do not tell them to walk to a distant stop when the route passes closer). '
       'Keep answers concise, factual, and cite the route codes, places, zones, or fare rules used.';
 
@@ -88,6 +91,8 @@ class GeminiAssistantService implements AssistantService {
 
   final TransitRepository repository;
   final AssistantToolbox? toolbox;
+  final CommutePreferences Function()? readCommutePreferences;
+  final PassengerType Function()? readPassengerType;
   final http.Client _httpClient;
   final String _apiKey;
   final String model;
@@ -123,6 +128,34 @@ class GeminiAssistantService implements AssistantService {
       '/v1beta/models/$model:generateContent',
     );
 
+    final personalizationBuffer = StringBuffer();
+    final prefs =
+        readCommutePreferences?.call() ??
+        toolbox?.readCommutePreferences?.call();
+    final passenger =
+        readPassengerType?.call() ?? toolbox?.readPassengerType?.call();
+    if (prefs != null || passenger == PassengerType.discounted) {
+      personalizationBuffer.writeln('USER_PERSONALIZATION:');
+      if (passenger == PassengerType.discounted) {
+        personalizationBuffer.writeln('- passenger_type=Discounted (20%)');
+      }
+      if (prefs?.maxBudgetPhp != null) {
+        personalizationBuffer.writeln(
+          '- max_budget_php=PHP ${prefs!.maxBudgetPhp!.toStringAsFixed(2)}',
+        );
+      }
+      if (prefs != null && prefs.preferredModes.isNotEmpty) {
+        personalizationBuffer.writeln(
+          '- preferred_modes=${prefs.preferredModes.map((m) => m.label).join(', ')}',
+        );
+      }
+      if (prefs != null) {
+        personalizationBuffer.writeln(
+          '- money_vs_speed_priority=${prefs.preferenceLabel} (ratio=${prefs.moneyVsSpeedRatio.toStringAsFixed(2)})',
+        );
+      }
+    }
+
     final contents = <Map<String, dynamic>>[
       {
         'role': 'user',
@@ -130,6 +163,7 @@ class GeminiAssistantService implements AssistantService {
           {
             'text':
                 'User question: $trimmed\n\n'
+                '${personalizationBuffer.isNotEmpty ? '${personalizationBuffer.toString()}\n' : ''}'
                 'Matching SQLite transit records (ONLY source of truth):\n'
                 '${grounding.recordsContext}',
           },

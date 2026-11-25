@@ -39,6 +39,9 @@ Future<void> main() async {
             (ref) => GeminiAssistantService(
               repository: transitRepository,
               toolbox: ref.read(assistantToolboxProvider),
+              readCommutePreferences: () =>
+                  ref.read(commutePreferencesProvider),
+              readPassengerType: () => ref.read(passengerTypeProvider),
             ),
           ),
         ],

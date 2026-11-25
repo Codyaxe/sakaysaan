@@ -73,6 +73,42 @@ enum PassengerType {
   final String label;
 }
 
+class CommutePreferences {
+  const CommutePreferences({
+    this.maxBudgetPhp,
+    this.preferredModes = const <TransportMode>{},
+    this.moneyVsSpeedRatio = 0.5,
+  });
+
+  /// Optional maximum fare budget per trip in PHP (null = no cap).
+  final double? maxBudgetPhp;
+
+  /// Preferred vehicle modes (empty = any vehicle type).
+  final Set<TransportMode> preferredModes;
+
+  /// 0.0 = prioritize cheapest fare, 0.5 = balanced, 1.0 = prioritize fastest travel time.
+  final double moneyVsSpeedRatio;
+
+  String get preferenceLabel {
+    if (moneyVsSpeedRatio <= 0.33) return 'Cheapest (Save Money)';
+    if (moneyVsSpeedRatio >= 0.67) return 'Fastest (Save Time)';
+    return 'Balanced (Money & Speed)';
+  }
+
+  CommutePreferences copyWith({
+    double? maxBudgetPhp,
+    bool clearMaxBudget = false,
+    Set<TransportMode>? preferredModes,
+    double? moneyVsSpeedRatio,
+  }) {
+    return CommutePreferences(
+      maxBudgetPhp: clearMaxBudget ? null : (maxBudgetPhp ?? this.maxBudgetPhp),
+      preferredModes: preferredModes ?? this.preferredModes,
+      moneyVsSpeedRatio: moneyVsSpeedRatio ?? this.moneyVsSpeedRatio,
+    );
+  }
+}
+
 class BoundingBox {
   const BoundingBox({
     required this.minLat,

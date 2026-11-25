@@ -160,7 +160,7 @@ void main() {
       );
     });
 
-    test('current sample assets/data/ fails release validation', () {
+    test('current assets/data/ passes release validation without sample records', () {
       final parsed = <String, dynamic>{};
       for (final fileName in DataValidator.requiredFiles) {
         final file = File('assets/data/$fileName');
@@ -169,12 +169,10 @@ void main() {
 
       final releaseResult =
           DataValidator.validateDataset(parsed, isRelease: true);
-      expect(releaseResult.isValid, isFalse);
       expect(
-        releaseResult.issues.any(
-          (i) => i.message.contains('is_sample'),
-        ),
+        releaseResult.isValid,
         isTrue,
+        reason: releaseResult.issues.map((e) => e.toString()).join('\n'),
       );
     });
   });

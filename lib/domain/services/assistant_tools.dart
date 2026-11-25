@@ -133,6 +133,7 @@ class AssistantPlaceMatch {
 
 typedef TripMapLoader = FutureOr<void> Function(TripPlanOption option);
 typedef PassengerTypeReader = PassengerType Function();
+typedef CommutePreferencesReader = CommutePreferences Function();
 typedef UserCoordinateReader = LatLng? Function();
 typedef UserLocationFetcher = Future<LatLng?> Function();
 
@@ -148,6 +149,7 @@ class AssistantToolbox {
     required this.tripPlannerService,
     this.onLoadTripOnMap,
     this.readPassengerType,
+    this.readCommutePreferences,
     this.readUserCoordinate,
     this.fetchUserLocation,
   });
@@ -157,6 +159,7 @@ class AssistantToolbox {
   final TripPlannerService tripPlannerService;
   final TripMapLoader? onLoadTripOnMap;
   final PassengerTypeReader? readPassengerType;
+  final CommutePreferencesReader? readCommutePreferences;
   final UserCoordinateReader? readUserCoordinate;
   final UserLocationFetcher? fetchUserLocation;
 
@@ -321,15 +324,16 @@ class AssistantToolbox {
                 'origin_lat, origin_lng, destination_lat, and destination_lng are required.',
           );
         }
+        final rawPref = call.arguments['preference']?.toString();
         return planTrip(
           origin: LatLng(originLat, originLng),
           originName: call.arguments['origin_name']?.toString() ?? 'Origin',
           destination: LatLng(destLat, destLng),
           destinationName:
               call.arguments['destination_name']?.toString() ?? 'Destination',
-          preference: TripPreference.tryParse(
-            call.arguments['preference']?.toString(),
-          ),
+          preference: rawPref != null
+              ? TripPreference.tryParse(rawPref)
+              : null,
           maxWalkingKm: _readDouble(call.arguments['max_walking_km']) ?? 1.2,
           maxTransfers: _readInt(call.arguments['max_transfers']) ?? 2,
           maxBudgetPhp: _readDouble(call.arguments['max_budget_php']),
@@ -483,31 +487,46 @@ class AssistantToolbox {
     );
   }
 
-  /// Tool 2: Calls the routing engine and returns structured trip options.
+  /// Tool 2: Calls the routing engine and returns structured trip options,
+  /// applying saved user personalization (budget, preferred modes, money/speed ratio).
   Future<AssistantToolResult> planTrip({
     required LatLng origin,
     required LatLng destination,
     String originName = 'Origin',
     String destinationName = 'Destination',
-    TripPreference preference = TripPreference.balanced,
+    TripPreference? preference,
     PassengerType? passengerType,
     double maxWalkingKm = 1.2,
     int maxTransfers = 2,
     double? maxBudgetPhp,
   }) async {
+    final prefs = readCommutePreferences?.call();
     final resolvedPassenger =
         passengerType ?? readPassengerType?.call() ?? PassengerType.regular;
+    final ratio = prefs?.moneyVsSpeedRatio ?? 0.5;
+    final resolvedPreference =
+        preference ??
+        (ratio <= 0.33
+            ? TripPreference.cheapest
+            : (ratio >= 0.67
+                  ? TripPreference.fastest
+                  : TripPreference.balanced));
+    final resolvedBudget = maxBudgetPhp ?? prefs?.maxBudgetPhp;
+    final resolvedModes = prefs?.preferredModes ?? const <TransportMode>{};
+
     final result = await tripPlannerService.planTrip(
       TripPlanRequest(
         origin: origin,
         destination: destination,
         originName: originName,
         destinationName: destinationName,
-        preference: preference,
+        preference: resolvedPreference,
         passengerType: resolvedPassenger,
         maxWalkingKm: maxWalkingKm,
         maxTransfers: maxTransfers,
-        maxBudgetPhp: maxBudgetPhp,
+        maxBudgetPhp: resolvedBudget,
+        preferredModes: resolvedModes,
+        moneyVsSpeedRatio: ratio,
       ),
     );
 
@@ -522,6 +541,10 @@ class AssistantToolbox {
         'origin_name': originName,
         'destination_name': destinationName,
         'passenger_type': resolvedPassenger.label,
+        if (resolvedBudget != null) 'applied_budget_php': resolvedBudget,
+        if (resolvedModes.isNotEmpty)
+          'preferred_modes': [for (final m in resolvedModes) m.label],
+        'money_vs_speed_ratio': ratio,
         ...result.toJson(),
       },
       citations: result.citations,

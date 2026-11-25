@@ -3,13 +3,17 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:sakaysaan/core/providers/app_providers.dart';
 import 'package:sakaysaan/core/theme/app_theme.dart';
 import 'package:sakaysaan/core/widgets/vehicle_logo.dart';
 import 'package:sakaysaan/data/services/asset_route_geometry_store.dart';
 import 'package:sakaysaan/domain/models/data_models.dart';
 import 'package:sakaysaan/domain/repositories/transit_repository.dart';
+import 'package:sakaysaan/domain/services/assistant_tools.dart';
 import 'package:sakaysaan/domain/services/distance_service.dart';
+import 'package:sakaysaan/domain/services/fare_calculator.dart';
+import 'package:sakaysaan/domain/services/trip_planner_service.dart';
 import 'package:sakaysaan/features/explore/explore_providers.dart';
 import 'package:sakaysaan/features/fare_estimator/fare_estimator_screen.dart';
 import 'package:sakaysaan/features/routes/routes_providers.dart';
@@ -515,15 +519,21 @@ void main() {
     expect(splitSegs[1], hasLength(2));
   });
 
-  testWidgets('Settings Personal includes Fare Estimator with primary-colored icon', (
+  testWidgets('Settings Personal includes budget, preferred transport, money/speed slider, and primary Fare Estimator', (
     tester,
   ) async {
     final repo = _MultiModeFakeRepository(const []);
 
+    late ProviderContainer container;
     await tester.pumpWidget(
       ProviderScope(
         overrides: [transitRepositoryProvider.overrideWithValue(repo)],
-        child: const MaterialApp(home: Scaffold(body: SettingsScreen())),
+        child: Builder(
+          builder: (context) {
+            container = ProviderScope.containerOf(context);
+            return const MaterialApp(home: Scaffold(body: SettingsScreen()));
+          },
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -531,10 +541,115 @@ void main() {
     await tester.tap(find.text('Personal'));
     await tester.pumpAndSettle();
 
+    expect(find.text('Max Trip Budget (PHP)'), findsOneWidget);
+    expect(find.text('Preferred Transport'), findsOneWidget);
+    expect(find.text('Money vs. Speed Priority'), findsOneWidget);
+    await tester.tap(find.text('₱50'));
+    await tester.pumpAndSettle();
+    expect(container.read(commutePreferencesProvider).maxBudgetPhp, 50.0);
+
+    await tester.scrollUntilVisible(
+      find.text('Fare Estimator'),
+      150,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('Fare Estimator'), findsOneWidget);
     final iconWidget = tester.widget<Icon>(
       find.byIcon(Icons.calculate_outlined),
     );
     expect(iconWidget.color, AppColors.primary);
+  });
+
+  test('AssistantToolbox planTrip respects Personal budget and preferred mode', () async {
+    final busRoute = JeepneyRoute(
+      id: 'r_bus_pref',
+      code: 'BUS-1',
+      name: 'Highway Bus',
+      origin: 'Start',
+      destination: 'End',
+      notes: null,
+      mode: TransportMode.bus,
+      minLat: 13.93,
+      maxLat: 13.97,
+      minLng: 121.14,
+      maxLng: 121.17,
+      source: 'test',
+      lastVerified: '2026-11-25',
+      isSample: false,
+    );
+    final jeepRoute = JeepneyRoute(
+      id: 'r_jeep_alt',
+      code: 'PUJ-1',
+      name: 'Local Jeep',
+      origin: 'Start',
+      destination: 'End',
+      notes: null,
+      mode: TransportMode.jeepney,
+      minLat: 13.93,
+      maxLat: 13.97,
+      minLng: 121.14,
+      maxLng: 121.17,
+      source: 'test',
+      lastVerified: '2026-11-25',
+      isSample: false,
+    );
+
+    final repo = _MultiModeFakeRepository([jeepRoute, busRoute]);
+    final geom = InMemoryRouteGeometryStore({
+      'r_bus_pref': const [LatLng(13.94, 121.15), LatLng(13.96, 121.16)],
+      'r_jeep_alt': const [LatLng(13.94, 121.15), LatLng(13.96, 121.16)],
+    });
+    final planner = DefaultTripPlannerService(
+      repository: repo,
+      roadRouteService: const HaversineDistanceService(),
+      fareCalculator: const FareCalculator(),
+      routeGeometryStore: geom,
+    );
+
+    final toolbox = AssistantToolbox(
+      repository: repo,
+      geocodingService: const NoOpGeocodingService(),
+      tripPlannerService: planner,
+      readCommutePreferences: () => const CommutePreferences(
+        maxBudgetPhp: 25.0,
+        preferredModes: {TransportMode.bus},
+        moneyVsSpeedRatio: 0.85,
+      ),
+    );
+
+    final res = await toolbox.execute(
+      const AssistantToolCall(
+        name: 'plan_trip',
+        arguments: {
+          'origin_lat': 13.94,
+          'origin_lng': 121.15,
+          'destination_lat': 13.96,
+          'destination_lng': 121.16,
+        },
+      ),
+    );
+
+    expect(res.success, isTrue);
+    expect(res.data['applied_budget_php'], 25.0);
+    expect(res.data['preferred_modes'], ['Bus']);
+    final opts = res.data['options'] as List<dynamic>;
+    final top = opts.first as Map<String, dynamic>;
+    final legs = top['legs'] as List<dynamic>;
+    expect((legs.first as Map<String, dynamic>)['jeepney_route_code'], 'BUS-1');
+
+    // Too tight personal budget rejects 15-PHP transit options cleanly
+    final tightToolbox = AssistantToolbox(
+      repository: repo,
+      geocodingService: const NoOpGeocodingService(),
+      tripPlannerService: planner,
+      readCommutePreferences: () => const CommutePreferences(maxBudgetPhp: 5.0),
+    );
+    final blocked = await tightToolbox.planTrip(
+      origin: const LatLng(13.94, 121.15),
+      destination: const LatLng(13.96, 121.16),
+      maxWalkingKm: 0.5,
+    );
+    expect(blocked.success, isFalse);
+    expect(blocked.errorMessage, contains('budget'));
   });
 }

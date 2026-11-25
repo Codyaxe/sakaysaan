@@ -56,6 +56,8 @@ class TripPlanRequest {
     this.maxWalkingKm = 1.2,
     this.maxTransfers = 2,
     this.maxBudgetPhp,
+    this.preferredModes = const <TransportMode>{},
+    this.moneyVsSpeedRatio = 0.5,
   });
 
   final LatLng origin;
@@ -67,6 +69,8 @@ class TripPlanRequest {
   final double maxWalkingKm;
   final int maxTransfers;
   final double? maxBudgetPhp;
+  final Set<TransportMode> preferredModes;
+  final double moneyVsSpeedRatio;
 }
 
 class TripPlanLeg {
@@ -944,7 +948,12 @@ class DefaultTripPlannerService implements TripPlannerService {
     }
 
     final pareto = _pruneDominatedOptions(feasible);
-    final labeled = _assignLabelsAndSort(pareto, request.preference);
+    final labeled = _assignLabelsAndSort(
+      pareto,
+      request.preference,
+      preferredModes: request.preferredModes,
+      moneyVsSpeedRatio: request.moneyVsSpeedRatio,
+    );
     final allCitations = <String>{
       for (final opt in labeled) ...opt.citations,
     }.toList();
@@ -1285,24 +1294,51 @@ class DefaultTripPlannerService implements TripPlannerService {
     return kept.isEmpty ? options : kept;
   }
 
+  static bool _matchesPreferredModes(
+    TripPlanOption option,
+    Set<TransportMode> preferredModes,
+  ) {
+    if (preferredModes.isEmpty) return true;
+    final rideLegs = option.legs.where((l) => l.mode != PlannedLegMode.walk);
+    if (rideLegs.isEmpty) return false;
+    for (final leg in rideLegs) {
+      final mode = leg.jeepneyRoute?.mode ??
+          (leg.mode == PlannedLegMode.tricycle
+              ? TransportMode.tricycle
+              : TransportMode.jeepney);
+      if (!preferredModes.contains(mode)) return false;
+    }
+    return true;
+  }
+
   static List<TripPlanOption> _assignLabelsAndSort(
     List<TripPlanOption> options,
-    TripPreference preference,
-  ) {
+    TripPreference preference, {
+    Set<TransportMode> preferredModes = const <TransportMode>{},
+    double moneyVsSpeedRatio = 0.5,
+  }) {
     if (options.isEmpty) return options;
+    final ratio = moneyVsSpeedRatio.clamp(0.0, 1.0).toDouble();
+    final fareWeight = (1.0 - ratio) * 1.6;
+    final timeWeight = 0.3 + ratio * 1.5;
+    double weightedScore(TripPlanOption o) {
+      final prefBonus =
+          preferredModes.isNotEmpty && _matchesPreferredModes(o, preferredModes)
+          ? -40.0
+          : 0.0;
+      return ((o.totalFarePhp ?? 25.0) * fareWeight) +
+          (o.totalDurationMinutes * timeWeight) +
+          (o.transfers * 5.0) +
+          (o.walkingDistanceKm * 6.0) +
+          prefBonus;
+    }
+
     final cheapestIdx = _bestIndexBy(
       options,
       (o) => o.totalFarePhp ?? double.infinity,
     );
     final fastestIdx = _bestIndexBy(options, (o) => o.totalDurationMinutes);
-    final balancedIdx = _bestIndexBy(
-      options,
-      (o) =>
-          (o.totalFarePhp ?? 25.0) +
-          (o.totalDurationMinutes * 0.7) +
-          (o.transfers * 5.0) +
-          (o.walkingDistanceKm * 6.0),
-    );
+    final balancedIdx = _bestIndexBy(options, weightedScore);
 
     final labeled = <TripPlanOption>[
       for (var i = 0; i < options.length; i++)
@@ -1318,6 +1354,11 @@ class DefaultTripPlannerService implements TripPlannerService {
     ];
 
     labeled.sort((a, b) {
+      if (preferredModes.isNotEmpty) {
+        final prefA = _matchesPreferredModes(a, preferredModes);
+        final prefB = _matchesPreferredModes(b, preferredModes);
+        if (prefA != prefB) return prefA ? -1 : 1;
+      }
       return switch (preference) {
         TripPreference.cheapest => (() {
           final fareA = a.totalFarePhp ?? double.infinity;
@@ -1339,15 +1380,7 @@ class DefaultTripPlannerService implements TripPlannerService {
           }
           return a.walkingDistanceKm.compareTo(b.walkingDistanceKm);
         })(),
-        TripPreference.balanced =>
-          ((a.totalFarePhp ?? 25.0) +
-                  a.totalDurationMinutes * 0.7 +
-                  a.walkingDistanceKm * 6.0)
-              .compareTo(
-                (b.totalFarePhp ?? 25.0) +
-                    b.totalDurationMinutes * 0.7 +
-                    b.walkingDistanceKm * 6.0,
-              ),
+        TripPreference.balanced => weightedScore(a).compareTo(weightedScore(b)),
       };
     });
     return labeled;
