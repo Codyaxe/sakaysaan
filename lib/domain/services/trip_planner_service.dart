@@ -129,6 +129,10 @@ class TripPlanLeg {
           'id': jeepneyRoute!.id,
           'code': jeepneyRoute!.code,
           'name': jeepneyRoute!.name,
+          'mode': jeepneyRoute!.mode.value,
+          'boarding_basis': jeepneyRoute!.mode.isFlexibleCorridor
+              ? 'flexible_corridor'
+              : 'stop_based',
           'origin': jeepneyRoute!.origin,
           'destination': jeepneyRoute!.destination,
           'source': jeepneyRoute!.source,
@@ -155,6 +159,8 @@ class TripPlanLeg {
             name: routeJson['name']?.toString() ?? '',
             origin: routeJson['origin']?.toString() ?? '',
             destination: routeJson['destination']?.toString() ?? '',
+            mode: TransportMode.tryParse(routeJson['mode']?.toString()) ??
+                TransportMode.jeepney,
             notes: null,
             source: routeJson['source']?.toString() ?? 'Local route data',
             lastVerified: routeJson['last_verified']?.toString() ?? '2026-01-01',
