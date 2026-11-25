@@ -1894,6 +1894,43 @@ void main() {
       expect(countingService.calls, lessThanOrEqualTo(15));
     },
   );
+
+  test(
+    'Manual pinpointing exposes all 11 transit modes plus Walk with unique branding',
+    () {
+      expect(ExploreOptionMode.values.length, 12);
+      expect(
+        ExploreOptionMode.values.map((m) => m.label),
+        containsAll([
+          'Jeepney',
+          'Tricycle',
+          'Walk',
+          'Bus',
+          'UV Express',
+          'Van',
+          'Light Rail',
+          'Subway',
+          'Railway',
+          'Train',
+          'Ferry',
+          'Motorboat',
+        ]),
+      );
+      expect(ExploreOptionMode.fromValue('bus'), ExploreOptionMode.bus);
+      expect(
+        ExploreOptionMode.fromValue('share_taxi'),
+        ExploreOptionMode.shareTaxi,
+      );
+      expect(
+        ExploreOptionMode.fromValue('light_rail'),
+        ExploreOptionMode.lightRail,
+      );
+      expect(ExploreOptionMode.fromValue('ferry'), ExploreOptionMode.ferry);
+      expect(ExploreOptionMode.bus.supportsRouteSelection, isTrue);
+      expect(ExploreOptionMode.walk.supportsRouteSelection, isFalse);
+      expect(walkBrandColor, isNot(styleForTransportMode(TransportMode.jeepney).color));
+    },
+  );
 }
 
 class _CountingRoadRouteService implements RoadRouteService {

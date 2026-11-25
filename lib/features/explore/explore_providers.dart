@@ -26,20 +26,45 @@ enum ExploreSheetMode {
 }
 
 enum ExploreOptionMode {
-  jeepney('Jeepney'),
-  tricycle('Tricycle'),
-  walk('Walk');
+  jeepney('Jeepney', TransportMode.jeepney),
+  tricycle('Tricycle', TransportMode.tricycle),
+  walk('Walk', null),
+  bus('Bus', TransportMode.bus),
+  shareTaxi('UV Express', TransportMode.shareTaxi),
+  van('Van', TransportMode.van),
+  lightRail('Light Rail', TransportMode.lightRail),
+  subway('Subway', TransportMode.subway),
+  railway('Railway', TransportMode.railway),
+  train('Train', TransportMode.train),
+  ferry('Ferry', TransportMode.ferry),
+  motorboat('Motorboat', TransportMode.motorboat);
 
-  const ExploreOptionMode(this.label);
+  const ExploreOptionMode(this.label, this.transportMode);
 
   final String label;
+  final TransportMode? transportMode;
+
+  bool get isWalk => this == ExploreOptionMode.walk;
+  bool get supportsRouteSelection =>
+      transportMode != null && this != ExploreOptionMode.tricycle;
+
+  static ExploreOptionMode fromTransportMode(TransportMode mode) {
+    for (final m in ExploreOptionMode.values) {
+      if (m.transportMode == mode) return m;
+    }
+    return ExploreOptionMode.jeepney;
+  }
 
   static ExploreOptionMode fromValue(String raw) {
-    return switch (raw) {
-      'jeepney' => ExploreOptionMode.jeepney,
-      'tricycle' => ExploreOptionMode.tricycle,
-      _ => ExploreOptionMode.walk,
-    };
+    final norm = raw.trim().toLowerCase().replaceAll(' ', '_');
+    for (final m in ExploreOptionMode.values) {
+      if (m.name.toLowerCase() == norm ||
+          m.transportMode?.value == norm ||
+          m.label.toLowerCase().replaceAll(' ', '_') == norm) {
+        return m;
+      }
+    }
+    return ExploreOptionMode.walk;
   }
 }
 
@@ -99,7 +124,16 @@ class CreatedLegStop {
         customSpeedKmh ??
         switch (mode) {
           ExploreOptionMode.jeepney => 18.0,
+          ExploreOptionMode.bus => 24.0,
+          ExploreOptionMode.shareTaxi => 26.0,
+          ExploreOptionMode.van => 28.0,
           ExploreOptionMode.tricycle => 15.0,
+          ExploreOptionMode.lightRail => 35.0,
+          ExploreOptionMode.subway => 40.0,
+          ExploreOptionMode.railway => 40.0,
+          ExploreOptionMode.train => 45.0,
+          ExploreOptionMode.ferry => 25.0,
+          ExploreOptionMode.motorboat => 20.0,
           ExploreOptionMode.walk => 5.0,
         };
     if (speedKmh <= 0) return 0;
@@ -843,7 +877,7 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
     final modeChanged = state.optionMode != mode;
     state = state.copyWith(
       optionMode: mode,
-      clearSelectedJeepneyRouteId: mode != ExploreOptionMode.jeepney,
+      clearSelectedJeepneyRouteId: !mode.supportsRouteSelection || modeChanged,
     );
     if (!modeChanged) return;
     if (state.sheetMode == ExploreSheetMode.createStop &&
@@ -1081,13 +1115,16 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
     if (pinPlace == null || pinCoord == null) return;
 
     JeepneyRoute? chosenRoute;
-    if (state.optionMode == ExploreOptionMode.jeepney &&
+    if (state.optionMode.supportsRouteSelection &&
         availableRoutes.isNotEmpty) {
+      final modeRoutes = availableRoutes
+          .where((r) => r.mode == state.optionMode.transportMode)
+          .toList(growable: false);
       chosenRoute =
-          availableRoutes
+          modeRoutes
               .where((r) => r.id == state.selectedJeepneyRouteId)
               .firstOrNull ??
-          availableRoutes.first;
+          modeRoutes.firstOrNull;
     }
 
     final isFirstStop = state.createdStops.isEmpty;
@@ -1278,11 +1315,16 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
     }
 
     JeepneyRoute? chosenRoute;
-    if (mode == ExploreOptionMode.jeepney && availableRoutes.isNotEmpty) {
+    if (mode.supportsRouteSelection && availableRoutes.isNotEmpty) {
+      final modeRoutes = availableRoutes
+          .where((r) => r.mode == mode.transportMode)
+          .toList(growable: false);
       chosenRoute =
-          availableRoutes.where((r) => r.id == jeepneyRouteId).firstOrNull ??
-          targetStop.jeepneyRoute ??
-          availableRoutes.first;
+          modeRoutes.where((r) => r.id == jeepneyRouteId).firstOrNull ??
+          (targetStop.jeepneyRoute?.mode == mode.transportMode
+              ? targetStop.jeepneyRoute
+              : null) ??
+          modeRoutes.firstOrNull;
     }
 
     final seq = ++_tripMutationSeq;
@@ -1322,7 +1364,7 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
     updatedStops[currentIdx] = updatedStops[currentIdx].copyWith(
       mode: mode,
       jeepneyRoute: chosenRoute,
-      clearJeepneyRoute: mode != ExploreOptionMode.jeepney,
+      clearJeepneyRoute: !mode.supportsRouteSelection,
       routeCoordinates: result.points,
       distanceKm: result.distanceKm,
       durationMinutes: result.durationMinutes,
@@ -1521,8 +1563,7 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
       coordinate: finalCoordinate,
       mode: incomingModeResolution.mode,
       jeepneyRoute: incomingModeResolution.jeepneyRoute,
-      clearJeepneyRoute:
-          incomingModeResolution.mode != ExploreOptionMode.jeepney,
+      clearJeepneyRoute: !incomingModeResolution.mode.supportsRouteSelection,
       routeCoordinates: incomingResult.points,
       distanceKm: incomingResult.distanceKm,
       durationMinutes: incomingResult.durationMinutes,
@@ -1535,8 +1576,7 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
       updatedStops[currentIdx + 1] = updatedStops[currentIdx + 1].copyWith(
         mode: outgoingModeResolution.mode,
         jeepneyRoute: outgoingModeResolution.jeepneyRoute,
-        clearJeepneyRoute:
-            outgoingModeResolution.mode != ExploreOptionMode.jeepney,
+        clearJeepneyRoute: !outgoingModeResolution.mode.supportsRouteSelection,
         routeCoordinates: outgoingResult.points,
         distanceKm: outgoingResult.distanceKm,
         durationMinutes: outgoingResult.durationMinutes,
@@ -1660,7 +1700,7 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
     updated[currentIdx + 1] = updated[currentIdx + 1].copyWith(
       mode: modeResolution.mode,
       jeepneyRoute: modeResolution.jeepneyRoute,
-      clearJeepneyRoute: modeResolution.mode != ExploreOptionMode.jeepney,
+      clearJeepneyRoute: !modeResolution.mode.supportsRouteSelection,
       routeCoordinates: result.points,
       distanceKm: result.distanceKm,
       durationMinutes: result.durationMinutes,
@@ -1791,13 +1831,14 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
       final coord = LatLng(s.latitude, s.longitude);
       final mode = ExploreOptionMode.fromValue(s.modeValue);
       final jeepneyRoute =
-          (mode == ExploreOptionMode.jeepney && s.jeepneyRouteId != null)
+          (mode.supportsRouteSelection && s.jeepneyRouteId != null)
           ? JeepneyRoute(
               id: s.jeepneyRouteId!,
               code: s.jeepneyRouteCode ?? s.jeepneyRouteId!,
-              name: s.jeepneyRouteName ?? s.jeepneyRouteCode ?? 'Jeepney',
+              name: s.jeepneyRouteName ?? s.jeepneyRouteCode ?? mode.label,
               origin: trip.originName,
               destination: s.name,
+              mode: mode.transportMode ?? TransportMode.jeepney,
               notes: null,
               source: 'Saved trip',
               lastVerified: s.lastVerified,
@@ -1863,7 +1904,9 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
     final stops = <CreatedLegStop>[];
     for (var i = 0; i < option.legs.length; i++) {
       final leg = option.legs[i];
-      final mode = ExploreOptionMode.fromValue(leg.mode.value);
+      final mode = leg.jeepneyRoute != null
+          ? ExploreOptionMode.fromTransportMode(leg.jeepneyRoute!.mode)
+          : ExploreOptionMode.fromValue(leg.mode.value);
       stops.add(
         CreatedLegStop(
           id: 'stop_${++_stopIdSeq}',
@@ -2029,13 +2072,16 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
     }
 
     JeepneyRoute? chosenRoute;
-    if (state.optionMode == ExploreOptionMode.jeepney &&
+    if (state.optionMode.supportsRouteSelection &&
         availableRoutes.isNotEmpty) {
+      final modeRoutes = availableRoutes
+          .where((r) => r.mode == state.optionMode.transportMode)
+          .toList(growable: false);
       chosenRoute =
-          availableRoutes
+          modeRoutes
               .where((r) => r.id == state.selectedJeepneyRouteId)
               .firstOrNull ??
-          availableRoutes.first;
+          modeRoutes.firstOrNull;
     }
 
     final singleLeg = CreatedLegStop(
@@ -2448,9 +2494,10 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
           ? legFullKm
           : latestNav.currentLegTraveledKm.clamp(0.0, legFullKm);
 
-      final transportMode = leg.mode == ExploreOptionMode.tricycle
-          ? TransportMode.tricycle
-          : TransportMode.jeepney;
+      final transportMode =
+          leg.jeepneyRoute?.mode ??
+          leg.mode.transportMode ??
+          TransportMode.jeepney;
       final originPlace = i == 0
           ? (state.tripOriginPlace ?? leg.place)
           : latestNav.legs[i - 1].place;
@@ -2459,9 +2506,11 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
         originPlaceId: originPlace.id,
         destinationPlaceId: leg.place.id,
       );
-      final rule = transportMode == TransportMode.tricycle
-          ? tricycleRule
-          : jeepneyRule;
+      final rule = switch (transportMode) {
+        TransportMode.tricycle => tricycleRule,
+        TransportMode.jeepney => jeepneyRule,
+        _ => await repo.getActiveFareRule(transportMode) ?? jeepneyRule,
+      };
 
       final estimate = calculator.estimate(
         origin: originPlace,
@@ -2804,14 +2853,14 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
             mode: ExploreOptionMode.walk,
             jeepneyRoute: null,
             notice:
-                'Jeepney ${jeepneyRoute.code} no longer applies for Leg $legNumber — switched to Walk.',
+                '${currentMode.label} ${jeepneyRoute.code} no longer applies for Leg $legNumber — switched to Walk.',
           );
         }
       }
     }
 
     return (
-      mode: ExploreOptionMode.jeepney,
+      mode: currentMode,
       jeepneyRoute: jeepneyRoute,
       notice: null,
     );

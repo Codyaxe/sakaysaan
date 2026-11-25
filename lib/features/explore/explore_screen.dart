@@ -813,16 +813,10 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             (uiState.selectionKind == TripSelectionKind.leg &&
                 uiState.selectedLegIndex != i);
 
-        final legBrandColor = switch (uiState.createdStops[i].mode) {
-          ExploreOptionMode.walk => walkBrandColor,
-          ExploreOptionMode.tricycle =>
-            styleForTransportMode(TransportMode.tricycle).color,
-          ExploreOptionMode.jeepney =>
-            styleForTransportMode(
-              uiState.createdStops[i].jeepneyRoute?.mode ??
-                  TransportMode.jeepney,
-            ).color,
-        };
+        final legBrandColor = _brandColorForMode(
+          uiState.createdStops[i].mode,
+          route: uiState.createdStops[i].jeepneyRoute,
+        );
 
         final Color lineColor;
         if (isOneOffPinNavigation) {
@@ -876,15 +870,10 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             navState.isShowingSummary || navState.currentLegIndex == i;
         final isWalk = navState.legs[i].mode == ExploreOptionMode.walk;
 
-        final navLegBrandColor = switch (navState.legs[i].mode) {
-          ExploreOptionMode.walk => walkBrandColor,
-          ExploreOptionMode.tricycle =>
-            styleForTransportMode(TransportMode.tricycle).color,
-          ExploreOptionMode.jeepney =>
-            styleForTransportMode(
-              navState.legs[i].jeepneyRoute?.mode ?? TransportMode.jeepney,
-            ).color,
-        };
+        final navLegBrandColor = _brandColorForMode(
+          navState.legs[i].mode,
+          route: navState.legs[i].jeepneyRoute,
+        );
 
         final Color lineColor;
         if (isUpcomingNavLeg) {
@@ -1052,14 +1041,12 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                         pattern: uiState.optionMode == ExploreOptionMode.walk
                             ? const StrokePattern.dotted(spacingFactor: 2.0)
                             : const StrokePattern.solid(),
-                        color: switch (uiState.optionMode) {
-                          ExploreOptionMode.walk => walkBrandColor,
-                          ExploreOptionMode.tricycle =>
-                            styleForTransportMode(TransportMode.tricycle).color,
-                          ExploreOptionMode.jeepney =>
-                            selectedRouteStyle?.color ??
-                            styleForTransportMode(TransportMode.jeepney).color,
-                        },
+                        color: uiState.optionMode.supportsRouteSelection &&
+                                selectedRouteStyle != null &&
+                                selectedRouteStyle.mode ==
+                                    uiState.optionMode.transportMode
+                            ? selectedRouteStyle.color
+                            : _brandColorForMode(uiState.optionMode),
                         borderStrokeWidth:
                             uiState.optionMode == ExploreOptionMode.walk
                             ? 1.5
@@ -2905,82 +2892,64 @@ class _ModeAndRouteSelector extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: _ModeOptionChip(
-                label: 'Jeepney',
-                icon: styleForTransportMode(TransportMode.jeepney).icon,
-                brandColor: styleForTransportMode(TransportMode.jeepney).color,
-                selected: optionMode == ExploreOptionMode.jeepney,
-                onTap: () => onSelectMode(ExploreOptionMode.jeepney),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _ModeOptionChip(
-                label: 'Tricycle',
-                icon: styleForTransportMode(TransportMode.tricycle).icon,
-                brandColor: styleForTransportMode(TransportMode.tricycle).color,
-                selected: optionMode == ExploreOptionMode.tricycle,
-                onTap: () => onSelectMode(ExploreOptionMode.tricycle),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _ModeOptionChip(
-                label: 'Walk',
-                icon: walkBrandIcon,
-                brandColor: walkBrandColor,
-                selected: optionMode == ExploreOptionMode.walk,
-                onTap: () => onSelectMode(ExploreOptionMode.walk),
-              ),
-            ),
-          ],
+        _ExploreModePickerRow(
+          selectedMode: optionMode,
+          onSelectMode: onSelectMode,
         ),
-        if (optionMode == ExploreOptionMode.jeepney) ...[
+        if (optionMode.supportsRouteSelection) ...[
           const SizedBox(height: 12),
-          if (availableRoutes.isEmpty)
-            const Text(
-              AppStrings.noDataYet,
-              style: TextStyle(fontSize: 14, color: AppColors.dimmerText),
-            )
-          else
-            SizedBox(
-              height: 40,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: availableRoutes.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
-                itemBuilder: (context, index) {
-                  final route = availableRoutes[index];
-                  final selected = route.id == activeRouteId;
-                  return Material(
-                    color: selected ? AppColors.primary : AppColors.surface,
-                    borderRadius: BorderRadius.circular(14),
-                    child: InkWell(
-                      onTap: () => onSelectJeepneyRoute(route.id),
+          Builder(
+            builder: (context) {
+              final matchingRoutes = availableRoutes
+                  .where((r) => r.mode == optionMode.transportMode)
+                  .toList(growable: false);
+              if (matchingRoutes.isEmpty) {
+                return Text(
+                  'No ${optionMode.label} routes listed nearby — manual pin route will be used.',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.dimmerText,
+                  ),
+                );
+              }
+              return SizedBox(
+                height: 40,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: matchingRoutes.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  itemBuilder: (context, index) {
+                    final route = matchingRoutes[index];
+                    final selected = route.id == activeRouteId;
+                    final routeBrand = styleForTransportMode(route.mode).color;
+                    return Material(
+                      color: selected ? routeBrand : AppColors.surface,
                       borderRadius: BorderRadius.circular(14),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        child: Center(
-                          child: Text(
-                            '${route.code} • ${route.name}',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: selected
-                                  ? Colors.white
-                                  : AppColors.textPrimary,
+                      child: InkWell(
+                        onTap: () => onSelectJeepneyRoute(route.id),
+                        borderRadius: BorderRadius.circular(14),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          child: Center(
+                            child: Text(
+                              '${route.code} • ${route.name}',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: selected
+                                    ? Colors.white
+                                    : AppColors.textPrimary,
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  );
-                },
-              ),
-            ),
+                    );
+                  },
+                ),
+              );
+            },
+          ),
         ],
       ],
     );
@@ -3363,7 +3332,7 @@ class _StopDetailsSheetState extends State<_StopDetailsSheet> {
               selectedJeepneyRouteId: _editRouteId,
               onSelectMode: (m) => setState(() {
                 _editMode = m;
-                if (m != ExploreOptionMode.jeepney) {
+                if (!m.supportsRouteSelection) {
                   _editRouteId = null;
                 }
               }),
@@ -3653,7 +3622,7 @@ class _LegDetailsSheetState extends State<_LegDetailsSheet> {
               selectedJeepneyRouteId: _editRouteId,
               onSelectMode: (m) => setState(() {
                 _editMode = m;
-                if (m != ExploreOptionMode.jeepney) {
+                if (!m.supportsRouteSelection) {
                   _editRouteId = null;
                 }
               }),
@@ -4230,22 +4199,21 @@ class _ActiveNavigationSheet extends StatelessWidget {
 
     final String instructionTitle;
     final String instructionDetail;
-    switch (currentLeg.mode) {
-      case ExploreOptionMode.walk:
-        instructionTitle = 'Walk to ${currentLeg.place.name}';
-        instructionDetail =
-            'Follow the walking path from $fromLabel to ${currentLeg.place.name}.';
-      case ExploreOptionMode.jeepney:
-        final routeText = currentLeg.jeepneyRoute != null
-            ? '${currentLeg.jeepneyRoute!.code} • ${currentLeg.jeepneyRoute!.name}'
-            : 'Jeepney';
-        instructionTitle = 'Ride Jeepney ($routeText)';
-        instructionDetail =
-            'Board at $fromLabel • Alight at ${currentLeg.place.name}.';
-      case ExploreOptionMode.tricycle:
-        instructionTitle = 'Ride Tricycle to ${currentLeg.place.name}';
-        instructionDetail =
-            'Start at $fromLabel • End at ${currentLeg.place.name}.';
+    if (currentLeg.mode == ExploreOptionMode.walk) {
+      instructionTitle = 'Walk to ${currentLeg.place.name}';
+      instructionDetail =
+          'Follow the walking path from $fromLabel to ${currentLeg.place.name}.';
+    } else if (currentLeg.mode == ExploreOptionMode.tricycle) {
+      instructionTitle = 'Ride Tricycle to ${currentLeg.place.name}';
+      instructionDetail =
+          'Start at $fromLabel • End at ${currentLeg.place.name}.';
+    } else {
+      final routeText = currentLeg.jeepneyRoute != null
+          ? '${currentLeg.jeepneyRoute!.code} • ${currentLeg.jeepneyRoute!.name}'
+          : currentLeg.mode.label;
+      instructionTitle = 'Ride ${currentLeg.mode.label} ($routeText)';
+      instructionDetail =
+          'Board at $fromLabel • Alight at ${currentLeg.place.name}.';
     }
 
     final remainingTimeText = _formatRemainingTime(nav.remainingMinutes);
@@ -4528,11 +4496,50 @@ class _ActiveNavigationSheet extends StatelessWidget {
 }
 
 IconData _iconForMode(ExploreOptionMode mode) {
-  return switch (mode) {
-    ExploreOptionMode.jeepney => Icons.directions_bus_outlined,
-    ExploreOptionMode.tricycle => Icons.electric_rickshaw_outlined,
-    ExploreOptionMode.walk => Icons.directions_walk,
-  };
+  final tm = mode.transportMode;
+  if (tm != null) return styleForTransportMode(tm).icon;
+  return walkBrandIcon;
+}
+
+Color _brandColorForMode(
+  ExploreOptionMode mode, {
+  JeepneyRoute? route,
+}) {
+  if (mode == ExploreOptionMode.walk) return walkBrandColor;
+  final tm = route?.mode ?? mode.transportMode ?? TransportMode.jeepney;
+  return styleForTransportMode(tm).color;
+}
+
+class _ExploreModePickerRow extends StatelessWidget {
+  const _ExploreModePickerRow({
+    required this.selectedMode,
+    required this.onSelectMode,
+  });
+
+  final ExploreOptionMode selectedMode;
+  final ValueChanged<ExploreOptionMode> onSelectMode;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 44,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: ExploreOptionMode.values.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 6),
+        itemBuilder: (context, index) {
+          final mode = ExploreOptionMode.values[index];
+          return _ModeOptionChip(
+            label: mode.label,
+            icon: _iconForMode(mode),
+            brandColor: _brandColorForMode(mode),
+            selected: selectedMode == mode,
+            onTap: () => onSelectMode(mode),
+          );
+        },
+      ),
+    );
+  }
 }
 
 class _SaveTripNameDialog extends StatefulWidget {
@@ -4675,39 +4682,9 @@ class _DestinationSelectedSheet extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: _ModeOptionChip(
-                  label: 'Jeepney',
-                  icon: styleForTransportMode(TransportMode.jeepney).icon,
-                  brandColor: styleForTransportMode(TransportMode.jeepney).color,
-                  selected: optionMode == ExploreOptionMode.jeepney,
-                  onTap: () => onSelectMode(ExploreOptionMode.jeepney),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _ModeOptionChip(
-                  label: 'Tricycle',
-                  icon: styleForTransportMode(TransportMode.tricycle).icon,
-                  brandColor:
-                      styleForTransportMode(TransportMode.tricycle).color,
-                  selected: optionMode == ExploreOptionMode.tricycle,
-                  onTap: () => onSelectMode(ExploreOptionMode.tricycle),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _ModeOptionChip(
-                  label: 'Walk',
-                  icon: walkBrandIcon,
-                  brandColor: walkBrandColor,
-                  selected: optionMode == ExploreOptionMode.walk,
-                  onTap: () => onSelectMode(ExploreOptionMode.walk),
-                ),
-              ),
-            ],
+          _ExploreModePickerRow(
+            selectedMode: optionMode,
+            onSelectMode: onSelectMode,
           ),
           const SizedBox(height: 16),
           const Divider(height: 1, thickness: 2, color: AppColors.surface),
@@ -4796,28 +4773,26 @@ class _ModeOptionChip extends StatelessWidget {
         child: SizedBox(
           height: 44,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: selected ? Colors.white : baseColor,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Icon(
-                    icon,
-                    size: 18,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
                     color: selected ? Colors.white : baseColor,
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(width: 4),
+                Icon(
+                  icon,
+                  size: 15,
+                  color: selected ? Colors.white : baseColor,
+                ),
+              ],
             ),
           ),
         ),
