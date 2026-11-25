@@ -355,22 +355,29 @@ class TripPlanResult {
   }
 }
 
+abstract interface class RouteGeometryStore {
+  Future<List<LatLng>> getRoutePolyline(String routeId);
+}
+
 abstract interface class TripPlannerService {
   Future<TripPlanResult> planTrip(TripPlanRequest request);
 }
 
 /// Grounded trip planner built over SakaySaan's existing transit repository,
-/// road routing service, and fare calculator. Never invents routes or fares.
+/// GPX highway geometries, road routing service, and fare calculator.
+/// Never invents routes or fares.
 class DefaultTripPlannerService implements TripPlannerService {
   const DefaultTripPlannerService({
     required this.repository,
     required this.roadRouteService,
     required this.fareCalculator,
+    this.routeGeometryStore,
   });
 
   final TransitRepository repository;
   final RoadRouteService roadRouteService;
   final FareCalculator fareCalculator;
+  final RouteGeometryStore? routeGeometryStore;
 
   static const double _walkSpeedKmh = 5.0;
   static const double _jeepneySpeedKmh = 18.0;
@@ -552,25 +559,37 @@ class DefaultTripPlannerService implements TripPlannerService {
       );
     }
 
-    // 3. Jeepney options: match any passing corridor (point-to-polyline distance
-    // along ordered route segments) in forward travel order, plus return direction
-    // for unpaired single-corridor routes (e.g. Lemery, Bauan, Batangas, MNK).
+    // 3. Jeepney options: match directly against the actual highway/road polyline
+    // where each jeepney passes (GPX road geometry when available, falling back to
+    // ordered stop coordinates). Commuters walk to the nearest roadside point on
+    // the passing highway to hail the jeepney, ride along the actual highway path,
+    // and alight at the nearest roadside point to their destination.
     for (final route in jeepneyRoutes) {
       final rawStops = await repository.getRouteStops(route.id);
       final stops = rawStops.where((s) => s.hasCoordinates).toList();
-      if (stops.length < 2) continue;
+      final gpxPolyline =
+          await routeGeometryStore?.getRoutePolyline(route.id) ?? const [];
+      final baseRoadPoints = gpxPolyline.length >= 2
+          ? gpxPolyline
+          : [
+              for (final s in stops) LatLng(s.latitude!, s.longitude!),
+            ];
+      if (baseRoadPoints.length < 2) continue;
 
+      final hasRealHighwayGeometry = gpxPolyline.length >= 2;
       final allowReverse = !_hasDirectionalPair(route, jeepneyRoutes);
-      final stopListsToCheck = <({List<RouteStop> stops, bool isReverse})>[
-        (stops: stops, isReverse: false),
-        if (allowReverse) (stops: stops.reversed.toList(), isReverse: true),
+      final variants = <({List<LatLng> roadPoints, bool isReverse})>[
+        (roadPoints: baseRoadPoints, isReverse: false),
+        if (allowReverse)
+          (roadPoints: baseRoadPoints.reversed.toList(), isReverse: true),
       ];
 
-      for (final variant in stopListsToCheck) {
-        final match = _bestPassByCorridorMatch(
+      for (final variant in variants) {
+        final match = _bestHighwayPassByMatch(
           origin: request.origin,
           destination: request.destination,
-          stops: variant.stops,
+          roadPoints: variant.roadPoints,
+          stops: stops,
           routeName: route.name,
         );
         if (match == null) continue;
@@ -581,33 +600,82 @@ class DefaultTripPlannerService implements TripPlannerService {
 
         final boardCoord = match.boardCoord;
         final alightCoord = match.alightCoord;
-        final boardWalkKm = match.boardWalkKm;
-        final alightWalkKm = match.alightWalkKm;
 
-        final rideResult = await roadRouteService.getRoadRoute(
-          origin: boardCoord,
-          destination: alightCoord,
-          profile: 'driving-car',
+        // Access walk: from user's spot to the nearest roadside point on the highway.
+        final accessWalkRoute = match.boardWalkKm > 0.02
+            ? await roadRouteService.getRoadRoute(
+                origin: request.origin,
+                destination: boardCoord,
+                profile: 'foot-walking',
+              )
+            : null;
+        final boardWalkKm =
+            accessWalkRoute?.distanceKm ?? match.boardWalkKm;
+        final boardWalkMins =
+            accessWalkRoute?.durationMinutes ??
+            _minutesFromDistance(boardWalkKm, _walkSpeedKmh);
+        final boardWalkPts =
+            accessWalkRoute != null && accessWalkRoute.points.length >= 2
+                ? accessWalkRoute.points
+                : [request.origin, boardCoord];
+
+        // Egress walk: from nearest drop-off roadside point to final destination.
+        final egressWalkRoute = match.alightWalkKm > 0.02
+            ? await roadRouteService.getRoadRoute(
+                origin: alightCoord,
+                destination: request.destination,
+                profile: 'foot-walking',
+              )
+            : null;
+        final alightWalkKm =
+            egressWalkRoute?.distanceKm ?? match.alightWalkKm;
+        final alightWalkMins =
+            egressWalkRoute?.durationMinutes ??
+            _minutesFromDistance(alightWalkKm, _walkSpeedKmh);
+        final alightWalkPts =
+            egressWalkRoute != null && egressWalkRoute.points.length >= 2
+                ? egressWalkRoute.points
+                : [alightCoord, request.destination];
+
+        // Re-check true street-walk distance against maxWalkingKm early.
+        if (boardWalkKm + alightWalkKm > request.maxWalkingKm) {
+          continue;
+        }
+
+        // Jeepney ride follows the actual sliced GPX highway geometry when available;
+        // falls back to roadRouteService only when a route lacks GPX geometry.
+        final slicedHighway = _sliceRoadPolyline(
+          roadPoints: variant.roadPoints,
+          boardSegmentIdx: match.boardSegmentIdx,
+          boardCoord: boardCoord,
+          alightSegmentIdx: match.alightSegmentIdx,
+          alightCoord: alightCoord,
         );
-        final stopSegmentPts = <LatLng>[
-          boardCoord,
-          for (var i = match.firstIntermediateIdx;
-              i <= match.lastIntermediateIdx;
-              i++)
-            LatLng(variant.stops[i].latitude!, variant.stops[i].longitude!),
-          alightCoord,
-        ];
-        final ridePolyline =
-            rideResult.isRoadRouted && rideResult.points.length >= 2
-                ? rideResult.points
-                : stopSegmentPts;
-        final rideKm =
-            rideResult.distanceKm ??
-            _polylineDistanceKm(
-              ridePolyline,
-              fallbackStart: boardCoord,
-              fallbackEnd: alightCoord,
-            );
+        List<LatLng> ridePolyline = slicedHighway;
+        double rideKm = _polylineDistanceKm(
+          slicedHighway,
+          fallbackStart: boardCoord,
+          fallbackEnd: alightCoord,
+        );
+        double? roadDurationMins;
+        var isRoadSnapped = hasRealHighwayGeometry;
+
+        if (!hasRealHighwayGeometry) {
+          final rideResult = await roadRouteService.getRoadRoute(
+            origin: boardCoord,
+            destination: alightCoord,
+            profile: 'driving-car',
+          );
+          if (rideResult.isRoadRouted && rideResult.points.length >= 2) {
+            ridePolyline = rideResult.points;
+            isRoadSnapped = true;
+          }
+          if (rideResult.distanceKm != null) {
+            rideKm = rideResult.distanceKm!;
+          }
+          roadDurationMins = rideResult.durationMinutes;
+        }
+
         final jeepEstimate = _estimateLegFare(
           originName: match.boardName,
           origin: boardCoord,
@@ -622,7 +690,7 @@ class DefaultTripPlannerService implements TripPlannerService {
         );
         final rideMins =
             jeepEstimate.travelTimeMinutes ??
-            rideResult.durationMinutes ??
+            roadDurationMins ??
             _minutesFromDistance(rideKm, _jeepneySpeedKmh);
 
         final effectiveRoute = variant.isReverse
@@ -649,7 +717,7 @@ class DefaultTripPlannerService implements TripPlannerService {
           durationMinutes: rideMins,
           fare: jeepEstimate.fare,
           isEstimate:
-              !rideResult.isRoadRouted ||
+              !isRoadSnapped ||
               jeepEstimate.pricingSource == FarePricingSource.fareRule,
           polyline: ridePolyline,
           jeepneyRoute: effectiveRoute,
@@ -668,14 +736,14 @@ class DefaultTripPlannerService implements TripPlannerService {
               from: alightCoord,
               to: request.destination,
               distanceKm: alightWalkKm,
-              durationMinutes: _minutesFromDistance(alightWalkKm, _walkSpeedKmh),
+              durationMinutes: alightWalkMins,
               fare: 0.0,
               isEstimate: false,
-              polyline: [alightCoord, request.destination],
+              polyline: alightWalkPts,
             ),
         ];
 
-        // Variant 3a: Walk to passing route -> Jeepney -> Walk to destination
+        // Variant 3a: Walk to highway roadside -> Hail passing jeepney -> Walk to destination
         final walkAccessLegs = <TripPlanLeg>[
           if (boardWalkKm > 0.02)
             TripPlanLeg(
@@ -685,10 +753,10 @@ class DefaultTripPlannerService implements TripPlannerService {
               from: request.origin,
               to: boardCoord,
               distanceKm: boardWalkKm,
-              durationMinutes: _minutesFromDistance(boardWalkKm, _walkSpeedKmh),
+              durationMinutes: boardWalkMins,
               fare: 0.0,
               isEstimate: false,
-              polyline: [request.origin, boardCoord],
+              polyline: boardWalkPts,
             ),
         ];
         final walkJeepLegs = [...walkAccessLegs, jeepLeg, ...alightLegs];
@@ -702,13 +770,13 @@ class DefaultTripPlannerService implements TripPlannerService {
             legs: walkJeepLegs,
             citations: [
               'Jeepney route ${effectiveRoute.code}: ${effectiveRoute.name}',
-              'Stops: ${match.boardName} -> ${match.alightName}',
+              'Highway boarding: ${match.boardName} -> ${match.alightName}',
               if (jeepEstimate.fareSource != null) jeepEstimate.fareSource!,
             ],
           ),
         );
 
-        // Variant 3b: Tricycle to boarding point -> Jeepney -> Walk
+        // Variant 3b: Tricycle to passing highway -> Jeepney -> Walk
         if (boardWalkKm > 0.25) {
           for (final zone in tricycleZones) {
             final places = zonePlaceMap[zone.id];
@@ -950,18 +1018,26 @@ class DefaultTripPlannerService implements TripPlannerService {
     String alightName,
     double boardWalkKm,
     double alightWalkKm,
-    int firstIntermediateIdx,
-    int lastIntermediateIdx,
-  })? _bestPassByCorridorMatch({
+    int boardSegmentIdx,
+    int alightSegmentIdx,
+  })? _bestHighwayPassByMatch({
     required LatLng origin,
     required LatLng destination,
+    required List<LatLng> roadPoints,
     required List<RouteStop> stops,
     required String routeName,
   }) {
-    if (stops.length < 2) return null;
+    if (roadPoints.length < 2) return null;
 
-    final originHits = _projectCandidatesOntoPolyline(origin, stops);
-    final destHits = _projectCandidatesOntoPolyline(destination, stops);
+    final originHits = _projectTargetOntoRoad(origin, roadPoints);
+    final destHits = _projectTargetOntoRoad(destination, roadPoints);
+
+    // Keep top closest candidate segments (plus global best) so matching stays O(k^2) fast
+    // even on 300-point GPX highways while still handling routes that loop past an area twice.
+    originHits.sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
+    destHits.sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
+    final topOrigin = originHits.take(12).toList();
+    final topDest = destHits.take(12).toList();
 
     double bestScore = double.infinity;
     ({
@@ -971,12 +1047,12 @@ class DefaultTripPlannerService implements TripPlannerService {
       String alightName,
       double boardWalkKm,
       double alightWalkKm,
-      int firstIntermediateIdx,
-      int lastIntermediateIdx,
+      int boardSegmentIdx,
+      int alightSegmentIdx,
     })? best;
 
-    for (final b in originHits) {
-      for (final a in destHits) {
+    for (final b in topOrigin) {
+      for (final a in topDest) {
         if (b.progress >= a.progress - 1e-4) continue;
         final rideDist = HaversineDistanceService.computeHaversineKm(
           b.coord.latitude,
@@ -988,17 +1064,25 @@ class DefaultTripPlannerService implements TripPlannerService {
         final walkSum = b.distanceKm + a.distanceKm;
         if (walkSum < bestScore) {
           bestScore = walkSum;
-          final firstInter = b.segmentIdx + 1;
-          final lastInter = a.segmentIdx;
           best = (
             boardCoord: b.coord,
             alightCoord: a.coord,
-            boardName: b.nearStopName ?? '$routeName (boarding point)',
-            alightName: a.nearStopName ?? '$routeName (drop-off point)',
+            boardName: _roadsideLabel(
+              b.coord,
+              stops: stops,
+              routeName: routeName,
+              isBoarding: true,
+            ),
+            alightName: _roadsideLabel(
+              a.coord,
+              stops: stops,
+              routeName: routeName,
+              isBoarding: false,
+            ),
             boardWalkKm: b.distanceKm,
             alightWalkKm: a.distanceKm,
-            firstIntermediateIdx: firstInter,
-            lastIntermediateIdx: lastInter >= firstInter ? lastInter : firstInter - 1,
+            boardSegmentIdx: b.segmentIdx,
+            alightSegmentIdx: a.segmentIdx,
           );
         }
       }
@@ -1011,39 +1095,32 @@ class DefaultTripPlannerService implements TripPlannerService {
     double progress,
     LatLng coord,
     double distanceKm,
-    String? nearStopName,
-  })> _projectCandidatesOntoPolyline(LatLng target, List<RouteStop> stops) {
+  })> _projectTargetOntoRoad(LatLng target, List<LatLng> roadPoints) {
     final hits = <({
       int segmentIdx,
       double progress,
       LatLng coord,
       double distanceKm,
-      String? nearStopName,
     })>[];
 
-    // Project target onto each consecutive segment (stops[i] -> stops[i+1]).
-    for (var i = 0; i < stops.length - 1; i++) {
-      final a = stops[i];
-      final b = stops[i + 1];
-      final ax = a.longitude!;
-      final ay = a.latitude!;
-      final bx = b.longitude!;
-      final by = b.latitude!;
+    const latScale = 111.0;
+    final lngScale = 111.0 * math.cos(target.latitude * math.pi / 180.0);
 
-      final latScale = 111.0;
-      final cosLat = math.cos(target.latitude * math.pi / 180.0);
-      final lngScale = 111.0 * cosLat;
+    for (var i = 0; i < roadPoints.length - 1; i++) {
+      final a = roadPoints[i];
+      final b = roadPoints[i + 1];
 
-      final vx = (bx - ax) * lngScale;
-      final vy = (by - ay) * latScale;
-      final wx = (target.longitude - ax) * lngScale;
-      final wy = (target.latitude - ay) * latScale;
+      final vx = (b.longitude - a.longitude) * lngScale;
+      final vy = (b.latitude - a.latitude) * latScale;
+      final wx = (target.longitude - a.longitude) * lngScale;
+      final wy = (target.latitude - a.latitude) * latScale;
 
       final lenSq = vx * vx + vy * vy;
-      final t = lenSq > 1e-10 ? ((wx * vx + wy * vy) / lenSq).clamp(0.0, 1.0) : 0.0;
-      final projLat = ay + (by - ay) * t;
-      final projLng = ax + (bx - ax) * t;
-      final projCoord = LatLng(projLat, projLng);
+      final t = lenSq > 1e-10
+          ? ((wx * vx + wy * vy) / lenSq).clamp(0.0, 1.0)
+          : 0.0;
+      final projLat = a.latitude + (b.latitude - a.latitude) * t;
+      final projLng = a.longitude + (b.longitude - a.longitude) * t;
       final distKm = HaversineDistanceService.computeHaversineKm(
         target.latitude,
         target.longitude,
@@ -1051,36 +1128,67 @@ class DefaultTripPlannerService implements TripPlannerService {
         projLng,
       );
 
-      final distToA = HaversineDistanceService.computeHaversineKm(
-        projLat,
-        projLng,
-        ay,
-        ax,
-      );
-      final distToB = HaversineDistanceService.computeHaversineKm(
-        projLat,
-        projLng,
-        by,
-        bx,
-      );
-      String? nearName;
-      if (distToA <= 0.18 && distToA <= distToB) {
-        nearName = a.stopName;
-      } else if (distToB <= 0.18) {
-        nearName = b.stopName;
-      } else {
-        nearName = 'Near ${t < 0.5 ? a.stopName : b.stopName}';
-      }
-
       hits.add((
         segmentIdx: i,
         progress: i + t,
-        coord: projCoord,
+        coord: LatLng(projLat, projLng),
         distanceKm: distKm,
-        nearStopName: nearName,
       ));
     }
     return hits;
+  }
+
+  static String _roadsideLabel(
+    LatLng coord, {
+    required List<RouteStop> stops,
+    required String routeName,
+    required bool isBoarding,
+  }) {
+    RouteStop? nearest;
+    var bestKm = double.infinity;
+    for (final s in stops) {
+      if (!s.hasCoordinates) continue;
+      final d = HaversineDistanceService.computeHaversineKm(
+        coord.latitude,
+        coord.longitude,
+        s.latitude!,
+        s.longitude!,
+      );
+      if (d < bestKm) {
+        bestKm = d;
+        nearest = s;
+      }
+    }
+    if (nearest != null && bestKm <= 0.12) {
+      return isBoarding
+          ? 'Highway at ${nearest.stopName}'
+          : nearest.stopName;
+    }
+    if (nearest != null && bestKm <= 0.5) {
+      return isBoarding
+          ? 'Roadside highway near ${nearest.stopName}'
+          : 'Highway near ${nearest.stopName}';
+    }
+    return isBoarding
+        ? 'Roadside highway ($routeName)'
+        : 'Drop-off along $routeName';
+  }
+
+  static List<LatLng> _sliceRoadPolyline({
+    required List<LatLng> roadPoints,
+    required int boardSegmentIdx,
+    required LatLng boardCoord,
+    required int alightSegmentIdx,
+    required LatLng alightCoord,
+  }) {
+    final pts = <LatLng>[boardCoord];
+    for (var i = boardSegmentIdx + 1; i <= alightSegmentIdx; i++) {
+      if (i >= 0 && i < roadPoints.length) {
+        pts.add(roadPoints[i]);
+      }
+    }
+    pts.add(alightCoord);
+    return pts;
   }
 
   static Place? _nearestPlaceWithin(

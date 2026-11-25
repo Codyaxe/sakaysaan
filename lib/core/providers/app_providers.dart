@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/services/asset_route_geometry_store.dart';
 import '../../data/services/saved_trip_store.dart';
 import '../../domain/models/data_models.dart';
 import '../../domain/repositories/transit_repository.dart';
@@ -88,11 +89,16 @@ final fareCalculatorProvider = Provider<FareCalculator>(
   (ref) => const FareCalculator(),
 );
 
+final routeGeometryStoreProvider = Provider<RouteGeometryStore>(
+  (ref) => AssetRouteGeometryStore(),
+);
+
 final tripPlannerServiceProvider = Provider<TripPlannerService>((ref) {
   return DefaultTripPlannerService(
     repository: ref.watch(transitRepositoryProvider),
     roadRouteService: ref.watch(roadRouteServiceProvider),
     fareCalculator: ref.watch(fareCalculatorProvider),
+    routeGeometryStore: ref.watch(routeGeometryStoreProvider),
   );
 });
 

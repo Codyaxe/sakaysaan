@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:sakaysaan/core/providers/app_providers.dart';
+import 'package:sakaysaan/data/services/asset_route_geometry_store.dart';
 import 'package:sakaysaan/domain/models/data_models.dart';
 import 'package:sakaysaan/domain/repositories/transit_repository.dart';
 import 'package:sakaysaan/domain/services/assistant_tools.dart';
@@ -515,17 +516,23 @@ void main() {
     ];
 
     final repo = _AssetsBackedRepo(routes: routes, stops: stops);
+    final geometryStore = AssetRouteGeometryStore(
+      loadString: (path) async => File(path).readAsStringSync(),
+    );
     final planner = DefaultTripPlannerService(
       repository: repo,
       roadRouteService: const HaversineDistanceService(),
       fareCalculator: const FareCalculator(),
+      routeGeometryStore: geometryStore,
     );
 
-    // Tambo Exit area -> SM City Lipa
+    // Inside Tambo (~160m off Ayala Highway, ~450m away from Tambo Exit stop!) -> SM City Lipa:
+    // Commuter should walk straight out to the highway (~160m), NOT back to Tambo Exit stop (~450m)
+    // and NOT to Robinsons (~1.1km)!
     final result = await planner.planTrip(
       const TripPlanRequest(
-        origin: LatLng(13.941588, 121.140318),
-        originName: 'Tambo',
+        origin: LatLng(13.9400, 121.1440),
+        originName: 'Inside Tambo',
         destination: LatLng(13.953345, 121.162789),
         destinationName: 'SM City Lipa',
         preference: TripPreference.balanced,
@@ -534,23 +541,17 @@ void main() {
 
     expect(result.hasOptions, isTrue);
     final top = result.options.first;
+    // Direct walk out to Ayala Highway is ~160m (well under 0.25km vs 450m to Tambo Exit stop)
     expect(top.walkingDistanceKm, lessThan(0.25));
     final jeepLegs =
         top.legs.where((l) => l.mode == PlannedLegMode.jeepney).toList();
     expect(jeepLegs, isNotEmpty);
     expect(jeepLegs.first.jeepneyRoute!.code, isNot(contains('CALAMBA')));
-
-    // Mid-segment point along Ayala Highway between Tambo & De La Salle (not on an exact vertex)
-    final midResult = await planner.planTrip(
-      const TripPlanRequest(
-        origin: LatLng(13.9414, 121.1438),
-        originName: 'Mid-Tambo Highway',
-        destination: LatLng(13.953345, 121.162789),
-        destinationName: 'SM City Lipa',
-      ),
-    );
-    expect(midResult.hasOptions, isTrue);
-    expect(midResult.options.first.walkingDistanceKm, lessThan(0.2));
+    // Jeepney leg uses the actual sliced GPX highway geometry (multi-vertex road curve)
+    expect(jeepLegs.first.polyline.length, greaterThan(2));
+    // Boarding point is projected onto the highway right north of the user (~121.144),
+    // NOT snapped back to Tambo Exit (121.1403)
+    expect(jeepLegs.first.from.longitude, greaterThan(121.142));
   });
 }
 

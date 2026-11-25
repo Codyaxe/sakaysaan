@@ -62,6 +62,7 @@ class GeminiAssistantService implements AssistantService {
       '2) If a place is missing coordinates, call search_place. '
       '3) Call plan_trip with origin and destination coordinates to find valid route options and fares. '
       '4) When plan_trip succeeds and the user asked to go, route, navigate, or show a trip, call load_trip_on_map with the chosen option_id to put the route onto the map. '
+      'Describe jeepney commuting naturally: passengers walk to the nearest highway/roadside point where the jeepney passes, hail the passing jeepney, and alight at the closest point along the road to their destination (do not tell them to walk to a distant stop when the route passes closer). '
       'Keep answers concise, factual, and cite the route codes, places, zones, or fare rules used.';
 
   static const Set<String> _stopWords = {
