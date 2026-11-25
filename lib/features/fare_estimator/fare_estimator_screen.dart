@@ -132,7 +132,7 @@ class FareEstimatorScreen extends ConsumerWidget {
                               .read(fareEstimatorSelectionProvider.notifier)
                               .setDestination(value),
                         ),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 14),
                         Text(
                           'Mode of Transport',
                           style: TextStyle(
@@ -143,12 +143,16 @@ class FareEstimatorScreen extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            for (final mode in TransportMode.values)
-                              _VehicleModePill(
+                        SizedBox(
+                          height: 38,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: TransportMode.values.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(width: 8),
+                            itemBuilder: (context, index) {
+                              final mode = TransportMode.values[index];
+                              return _VehicleModePill(
                                 mode: mode,
                                 selected: selection.mode == mode,
                                 onTap: () => ref
@@ -156,8 +160,9 @@ class FareEstimatorScreen extends ConsumerWidget {
                                       fareEstimatorSelectionProvider.notifier,
                                     )
                                     .setMode(mode),
-                              ),
-                          ],
+                              );
+                            },
+                          ),
                         ),
                         if (modeRules.length > 1) ...[
                           const SizedBox(height: 16),

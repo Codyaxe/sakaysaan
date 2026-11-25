@@ -431,23 +431,57 @@ void main() {
     // Switch to Modern Jeepney -> updates estimate (17 + 8*2.40 = 36.20)
     await tester.tap(find.text('Modern Jeepney'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.textContaining('36.20'),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.textContaining('36.20'), findsOneWidget);
 
-    // Light Rail shows station-to-station rail fallback notice
+    // Scroll back up to Mode of Transport & select Ferry (horizontal strip)
+    await tester.scrollUntilVisible(
+      find.text('Mode of Transport'),
+      -150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    final modeScrollable = find.byType(Scrollable).at(1);
+    await tester.scrollUntilVisible(
+      find.text('Ferry'),
+      120,
+      scrollable: modeScrollable,
+    );
+    await tester.tap(find.text('Ferry'));
+    await tester.pumpAndSettle();
+
+    // Ferry computes range fare:
+    // min: 120 + (12 - 4) * 8 = 184.00, max: 220 + (12 - 4) * 12 = 316.00
+    await tester.scrollUntilVisible(
+      find.textContaining('184.00'),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.textContaining('184.00'), findsOneWidget);
+    expect(find.textContaining('316.00'), findsOneWidget);
+    expect(find.text('Estimated'), findsWidgets);
+
+    // Select Light Rail -> shows station-to-station rail fallback notice
+    await tester.scrollUntilVisible(
+      find.text('Mode of Transport'),
+      -150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.scrollUntilVisible(
+      find.text('Light Rail'),
+      120,
+      scrollable: find.byType(Scrollable).at(1),
+    );
     await tester.tap(find.text('Light Rail'));
     await tester.pumpAndSettle();
     expect(
       find.textContaining('Station-to-station fares apply when loaded'),
       findsOneWidget,
     );
-
-    // Ferry computes range fare:
-    // min: 120 + (12 - 4) * 8 = 184.00, max: 220 + (12 - 4) * 12 = 316.00
-    await tester.tap(find.text('Ferry'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('184.00'), findsOneWidget);
-    expect(find.textContaining('316.00'), findsOneWidget);
-    expect(find.text('Estimated'), findsWidgets);
   });
 
   test('AssetRouteGeometryStore parses both flat and multi-segment GPX routes cleanly', () async {

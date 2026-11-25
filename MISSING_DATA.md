@@ -45,12 +45,13 @@ Before a production release (`dart run tool/validate_data.dart --release`), ever
 
 ---
 
-## 3. Missing / Incomplete Data
+## 3. Missing Data
 
-- [ ] **Point-to-point Fixed Fares (`assets/data/fixed_fares.json`) — 0 records (completely missing)**
-  - Empty array `[]`. Missing flat/station-based fares (e.g., LRT-1/LRT-2/MRT-3 station pairs, P2P buses, ferry port-to-port tariffs, fixed provincial jeep/van/tricycle routes).
 - [ ] **Tricycle Zone-to-Place Mappings (`assets/data/tricycle_zone_places.json`) — 0 records**
   - Empty array `[]` (no TODA service zones mapped to places; Tricycle Areas directory/map pill has been removed from UI, leaving only `tricycle` GPX routes and distance-based fare matrix).
+
+## 4 Sparse Data
+
 - [ ] **Local Road-Snapped / Verified Rural Coverage**
   - `tricycle` (**2** routes), `motorboat` (**1** route), `van` (**1** route), and `subway` (**2** routes) currently have very sparse GPX coverage nationwide.
   - Most municipalities outside Lipa City / Metro Manila lack local jeepney, tricycle TODA, and pumpboat GPX tracks.
