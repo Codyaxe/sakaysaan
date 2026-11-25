@@ -13,6 +13,7 @@ import '../../core/widgets/sample_data_banner.dart';
 import '../../core/widgets/vehicle_logo.dart';
 import '../../domain/models/data_models.dart';
 import '../assistant/assistant_providers.dart';
+import '../assistant/formatted_chat_text.dart';
 import '../bookmarks/bookmarks_providers.dart';
 import '../routes/route_detail_screen.dart';
 import '../routes/routes_providers.dart';
@@ -5281,7 +5282,7 @@ class _AiAssistantSheet extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
+                            FormattedChatText(
                               msg.text,
                               style: const TextStyle(
                                 fontSize: 16,

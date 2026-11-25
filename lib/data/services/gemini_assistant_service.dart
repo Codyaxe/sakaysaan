@@ -68,7 +68,8 @@ class GeminiAssistantService implements AssistantService {
       '6) Follow vehicle boarding rules strictly: '
       'Stop-based vehicles (Bus, UV Express/Share Taxi, Ferry, Motorboat, Light Rail, Subway, Railway, Train, Tricycle, Van, and P2P routes) board and alight ONLY at defined stops, stations, terminals, or ports—never tell commuters to hail or drop off at arbitrary coordinates along the polyline. '
       'Flexible-route vehicles (Jeepneys, excluding P2P) may board or alight along permitted passing road/highway corridors near their destination or origin. '
-      '7) When many route options exist, prioritize options matching the user\'s preferred transport modes first and present at most 5 route options. '
+      '7) Avoid recommending long walks (around 30+ minutes or over 1.2 km): prefer multi-route stitched rides, transfers at connecting stops, or tricycle feeders returned by plan_trip. '
+      '8) When many route options exist, prioritize options matching the user\'s preferred transport modes first and present at most 5 route options. '
       'Keep answers concise, factual, and cite the route codes, stops/places, zones, or fare rules used.';
 
   static const Set<String> _stopWords = {

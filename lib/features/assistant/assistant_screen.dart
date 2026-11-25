@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'assistant_providers.dart';
+import 'formatted_chat_text.dart';
 
 class AssistantScreen extends ConsumerStatefulWidget {
   const AssistantScreen({super.key});
@@ -76,7 +77,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        FormattedChatText(
                           msg.text,
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: textColor,
