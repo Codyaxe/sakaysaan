@@ -237,8 +237,10 @@ class GeminiAssistantService implements AssistantService {
               AssistantToolCall(name: name, arguments: args),
             );
             allCitations.addAll(toolResult.citations);
+            final callId = fc['id'];
             responseParts.add({
               'functionResponse': {
+                'id': ?callId,
                 'name': name,
                 'response': toolResult.toJson(),
               },
