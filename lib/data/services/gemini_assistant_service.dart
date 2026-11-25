@@ -65,8 +65,11 @@ class GeminiAssistantService implements AssistantService {
       '3) Call plan_trip with origin and destination coordinates to find valid route options and fares. '
       '4) When plan_trip succeeds and the user asked to go, route, navigate, or show a trip, call load_trip_on_map with the chosen option_id to put the route onto the map. '
       '5) Always respect the USER_PERSONALIZATION settings when provided (maximum budget, preferred transport modes, discounted fare, and money-vs-speed priority). '
-      'Describe jeepney commuting naturally: passengers walk to the nearest highway/roadside point where the jeepney passes, hail the passing jeepney, and alight at the closest point along the road to their destination (do not tell them to walk to a distant stop when the route passes closer). '
-      'Keep answers concise, factual, and cite the route codes, places, zones, or fare rules used.';
+      '6) Follow vehicle boarding rules strictly: '
+      'Stop-based vehicles (Bus, UV Express/Share Taxi, Ferry, Motorboat, Light Rail, Subway, Railway, Train, Tricycle, Van, and P2P routes) board and alight ONLY at defined stops, stations, terminals, or ports—never tell commuters to hail or drop off at arbitrary coordinates along the polyline. '
+      'Flexible-route vehicles (Jeepneys, excluding P2P) may board or alight along permitted passing road/highway corridors near their destination or origin. '
+      '7) When many route options exist, prioritize options matching the user\'s preferred transport modes first and present at most 5 route options. '
+      'Keep answers concise, factual, and cite the route codes, stops/places, zones, or fare rules used.';
 
   static const Set<String> _stopWords = {
     'a', 'an', 'the', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'from',
@@ -535,15 +538,22 @@ class GeminiAssistantService implements AssistantService {
     }
 
     if (matchedRoutes.isNotEmpty) {
-      buffer.writeln('JEEPNEY_ROUTES:');
+      buffer.writeln('TRANSIT_ROUTES:');
       for (final r in matchedRoutes.take(8)) {
+        final boardingBasis = r.mode.isFlexibleCorridor
+            ? 'flexible_corridor'
+            : 'stop_based';
         buffer.writeln(
           '- id=${r.id} | code=${r.code} | name=${r.name} | '
+          'mode=${r.mode.label} | boarding_basis=$boardingBasis | '
           'origin=${r.origin} | destination=${r.destination} | '
           'notes=${r.notes ?? 'none'} | source=${r.source} | '
           'last_verified=${r.lastVerified}',
         );
-        citations.add('Jeepney Route: ${r.code} (${r.name})');
+        final citationPrefix = r.mode == TransportMode.jeepney
+            ? 'Jeepney Route'
+            : '${r.mode.label} Route';
+        citations.add('$citationPrefix: ${r.code} (${r.name})');
         final stops = matchedStopsByRouteId[r.id] ?? const <RouteStop>[];
         if (stops.isNotEmpty) {
           buffer.writeln('  STOPS:');

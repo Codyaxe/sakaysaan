@@ -33,9 +33,9 @@ class HelpScreen extends StatelessWidget {
         _HelpCard(
           icon: Icons.alt_route_rounded,
           iconColor: AppColors.primary,
-          title: 'Dynamic Jeepney & Bus Hail Points',
+          title: 'Stop-Based vs. Flexible Jeepney Boarding',
           body:
-              'Jeepneys and regular buses follow highway GPX corridors so the route planner guides you to the closest passing road segment instead of forcing a long walk to a distant terminal. P2P express buses and rail lines board at designated stops.',
+              'Jeepneys use flexible-route boarding so you can hail or alight along their passing road corridor. Buses, UV Express, ferries, trains, and tricycles are stop-based and match only at defined stops, stations, terminals, or ports.',
           cardBg: cardBg,
           textColor: textColor,
           dimmerColor: dimmerColor,

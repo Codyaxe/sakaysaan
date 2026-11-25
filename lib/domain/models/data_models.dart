@@ -16,6 +16,11 @@ enum TransportMode {
   final String value;
   final String label;
 
+  /// Only jeepneys follow flexible-route boarding along road corridors.
+  /// All other modes board and alight at defined stops, terminals, ports, or stations.
+  bool get isFlexibleCorridor => this == TransportMode.jeepney;
+  bool get isStopBased => !isFlexibleCorridor;
+
   static TransportMode? tryParse(String? raw) {
     if (raw == null) return null;
     final normalized = raw.trim().toLowerCase().replaceAll(' ', '_');

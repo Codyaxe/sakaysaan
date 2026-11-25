@@ -48,10 +48,7 @@ class AssistantToolDefinition {
 }
 
 class AssistantToolCall {
-  const AssistantToolCall({
-    required this.name,
-    this.arguments = const {},
-  });
+  const AssistantToolCall({required this.name, this.arguments = const {}});
 
   final String name;
   final Map<String, dynamic> arguments;
@@ -172,10 +169,7 @@ class AssistantToolbox {
           'Gets the user current GPS latitude and longitude coordinates. '
           'Call this first whenever the user asks to go, route, commute, or navigate '
           'to a destination without naming a starting point.',
-      parametersSchema: {
-        'type': 'object',
-        'properties': <String, dynamic>{},
-      },
+      parametersSchema: {'type': 'object', 'properties': <String, dynamic>{}},
     ),
     AssistantToolDefinition(
       name: AssistantToolName.searchPlace,
@@ -191,15 +185,18 @@ class AssistantToolbox {
           },
           'focus_lat': {
             'type': 'number',
-            'description': 'Optional latitude to bias nearby geocoding results.',
+            'description':
+                'Optional latitude to bias nearby geocoding results.',
           },
           'focus_lng': {
             'type': 'number',
-            'description': 'Optional longitude to bias nearby geocoding results.',
+            'description':
+                'Optional longitude to bias nearby geocoding results.',
           },
           'limit': {
             'type': 'integer',
-            'description': 'Maximum number of coordinate matches to return (default 5).',
+            'description':
+                'Maximum number of coordinate matches to return (default 5).',
           },
         },
         'required': ['query'],
@@ -209,13 +206,17 @@ class AssistantToolbox {
       name: AssistantToolName.planTrip,
       description:
           'Calls the SakaySaan routing engine between origin and destination coordinates '
-          'and returns ranked trip options with legs, fares, duration, distance, and citations.',
+          'and returns up to 5 ranked trip options (prioritizing preferred vehicle modes) '
+          'with legs, fares, duration, distance, and citations.',
       parametersSchema: {
         'type': 'object',
         'properties': {
           'origin_lat': {'type': 'number', 'description': 'Origin latitude.'},
           'origin_lng': {'type': 'number', 'description': 'Origin longitude.'},
-          'origin_name': {'type': 'string', 'description': 'Optional origin label.'},
+          'origin_name': {
+            'type': 'string',
+            'description': 'Optional origin label.',
+          },
           'destination_lat': {
             'type': 'number',
             'description': 'Destination latitude.',
@@ -320,8 +321,7 @@ class AssistantToolbox {
             toolName: 'plan_trip',
             success: false,
             data: {},
-            errorMessage:
-                'origin_lat, origin_lng, destination_lat, and destination_lng are required.',
+            errorMessage: 'origin_lat, origin_lng, destination_lat, and destination_lng are required.',
           );
         }
         final rawPref = call.arguments['preference']?.toString();
@@ -331,9 +331,7 @@ class AssistantToolbox {
           destination: LatLng(destLat, destLng),
           destinationName:
               call.arguments['destination_name']?.toString() ?? 'Destination',
-          preference: rawPref != null
-              ? TripPreference.tryParse(rawPref)
-              : null,
+          preference: rawPref != null ? TripPreference.tryParse(rawPref) : null,
           maxWalkingKm: _readDouble(call.arguments['max_walking_km']) ?? 1.2,
           maxTransfers: _readInt(call.arguments['max_transfers']) ?? 2,
           maxBudgetPhp: _readDouble(call.arguments['max_budget_php']),
@@ -421,9 +419,7 @@ class AssistantToolbox {
       } else if (catLower.contains(normalizedQuery)) {
         score = 40;
       } else if (tokens.length > 1 &&
-          tokens.every(
-            (t) => nameLower.contains(t) || catLower.contains(t),
-          )) {
+          tokens.every((t) => nameLower.contains(t) || catLower.contains(t))) {
         score = 30;
       }
       if (score > 0) {
@@ -445,12 +441,12 @@ class AssistantToolbox {
       final duplicateCoord = matches.any(
         (m) =>
             HaversineDistanceService.computeHaversineKm(
-              m.latitude,
-              m.longitude,
-              place.latitude!,
-              place.longitude!,
-            ) <
-            0.03 &&
+                  m.latitude,
+                  m.longitude,
+                  place.latitude!,
+                  place.longitude!,
+                ) <
+                0.03 &&
             m.name.toLowerCase() == place.name.toLowerCase(),
       );
       if (duplicateCoord) return;
@@ -482,7 +478,7 @@ class AssistantToolbox {
       citations: citations,
       errorMessage: capped.isEmpty
           ? (remoteResult.statusMessage ??
-              'No places with coordinates found for "$trimmed".')
+                'No places with coordinates found for "$trimmed".')
           : null,
     );
   }
@@ -530,13 +526,24 @@ class AssistantToolbox {
       ),
     );
 
-    for (final option in result.options) {
+    final cappedOptions = result.options.take(5).toList();
+    for (final option in cappedOptions) {
       _plannedOptionsById[option.optionId] = option;
     }
+    final cappedResult = cappedOptions.length == result.options.length
+        ? result
+        : TripPlanResult(
+            options: cappedOptions,
+            citations: <String>{
+              for (final opt in cappedOptions) ...opt.citations,
+            }.toList(),
+            failureReason: result.failureReason,
+            suggestedRelaxation: result.suggestedRelaxation,
+          );
 
     return AssistantToolResult(
       toolName: 'plan_trip',
-      success: result.hasOptions,
+      success: cappedResult.hasOptions,
       data: {
         'origin_name': originName,
         'destination_name': destinationName,
@@ -545,10 +552,10 @@ class AssistantToolbox {
         if (resolvedModes.isNotEmpty)
           'preferred_modes': [for (final m in resolvedModes) m.label],
         'money_vs_speed_ratio': ratio,
-        ...result.toJson(),
+        ...cappedResult.toJson(),
       },
-      citations: result.citations,
-      errorMessage: result.hasOptions ? null : result.failureReason,
+      citations: cappedResult.citations,
+      errorMessage: cappedResult.hasOptions ? null : cappedResult.failureReason,
     );
   }
 
@@ -571,8 +578,7 @@ class AssistantToolbox {
         toolName: 'load_trip_on_map',
         success: false,
         data: {},
-        errorMessage:
-            'No matching trip option found. Pass a valid option_id from plan_trip or full option object.',
+        errorMessage: 'No matching trip option found. Pass a valid option_id from plan_trip or full option object.',
       );
     }
 

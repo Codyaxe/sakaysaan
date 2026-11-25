@@ -8,12 +8,14 @@ import 'package:sakaysaan/core/providers/app_providers.dart';
 import 'package:sakaysaan/core/theme/app_theme.dart';
 import 'package:sakaysaan/core/widgets/vehicle_logo.dart';
 import 'package:sakaysaan/data/services/asset_route_geometry_store.dart';
+import 'package:sakaysaan/data/services/gemini_assistant_service.dart';
 import 'package:sakaysaan/domain/models/data_models.dart';
 import 'package:sakaysaan/domain/repositories/transit_repository.dart';
 import 'package:sakaysaan/domain/services/assistant_tools.dart';
 import 'package:sakaysaan/domain/services/distance_service.dart';
 import 'package:sakaysaan/domain/services/fare_calculator.dart';
 import 'package:sakaysaan/domain/services/trip_planner_service.dart';
+import 'package:sakaysaan/features/assistant/assistant_providers.dart';
 import 'package:sakaysaan/features/explore/explore_providers.dart';
 import 'package:sakaysaan/features/fare_estimator/fare_estimator_screen.dart';
 import 'package:sakaysaan/features/routes/routes_providers.dart';
@@ -22,9 +24,13 @@ import 'package:sakaysaan/features/settings/settings_screen.dart';
 
 class _MultiModeFakeRepository
     implements TransitRepository, FareRuleQueryableRepository {
-  _MultiModeFakeRepository(this.routes);
+  _MultiModeFakeRepository(
+    this.routes, {
+    this.stopsByRouteId = const <String, List<RouteStop>>{},
+  });
 
   final List<JeepneyRoute> routes;
+  final Map<String, List<RouteStop>> stopsByRouteId;
 
   static final Map<TransportMode, List<FareRule>> _rulesByMode = {
     TransportMode.jeepney: [
@@ -152,7 +158,8 @@ class _MultiModeFakeRepository
   }
 
   @override
-  Future<List<RouteStop>> getRouteStops(String routeId) async => const [];
+  Future<List<RouteStop>> getRouteStops(String routeId) async =>
+      stopsByRouteId[routeId] ?? const [];
 
   @override
   Future<List<TricycleZone>> getTricycleZones({String? query}) async => const [];
@@ -595,7 +602,35 @@ void main() {
       isSample: false,
     );
 
-    final repo = _MultiModeFakeRepository([jeepRoute, busRoute]);
+    final repo = _MultiModeFakeRepository(
+      [jeepRoute, busRoute],
+      stopsByRouteId: {
+        'r_bus_pref': const [
+          RouteStop(
+            id: 's_bus_1',
+            routeId: 'r_bus_pref',
+            stopOrder: 1,
+            stopName: 'Bus Start Terminal',
+            latitude: 13.94,
+            longitude: 121.15,
+            source: 'test',
+            lastVerified: '2026-11-25',
+            isSample: false,
+          ),
+          RouteStop(
+            id: 's_bus_2',
+            routeId: 'r_bus_pref',
+            stopOrder: 2,
+            stopName: 'Bus End Terminal',
+            latitude: 13.96,
+            longitude: 121.16,
+            source: 'test',
+            lastVerified: '2026-11-25',
+            isSample: false,
+          ),
+        ],
+      },
+    );
     final geom = InMemoryRouteGeometryStore({
       'r_bus_pref': const [LatLng(13.94, 121.15), LatLng(13.96, 121.16)],
       'r_jeep_alt': const [LatLng(13.94, 121.15), LatLng(13.96, 121.16)],
@@ -709,7 +744,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Drop a Pin or Search Places'), findsOneWidget);
-    expect(find.text('Dynamic Jeepney & Bus Hail Points'), findsOneWidget);
+    expect(find.text('Stop-Based vs. Flexible Jeepney Boarding'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Personalize Budget, Modes & AI'),
       150,
@@ -717,4 +752,287 @@ void main() {
     );
     expect(find.text('Personalize Budget, Modes & AI'), findsOneWidget);
   });
+
+  test(
+    'Stop-based non-jeepneys reject mid-polyline boarding while jeepneys allow corridor hailing',
+    () async {
+      final busRoute = JeepneyRoute(
+        id: 'bus_corridor',
+        code: 'BUS-SB',
+        name: 'Stop-Based Highway Bus',
+        origin: 'South Terminal',
+        destination: 'North Terminal',
+        notes: null,
+        mode: TransportMode.bus,
+        minLat: 13.93,
+        maxLat: 13.99,
+        minLng: 121.14,
+        maxLng: 121.16,
+        source: 'test',
+        lastVerified: '2026-11-25',
+        isSample: false,
+      );
+      final jeepRoute = JeepneyRoute(
+        id: 'jeep_corridor',
+        code: 'PUJ-FLX',
+        name: 'Flexible Highway Jeep',
+        origin: 'South Terminal',
+        destination: 'North Terminal',
+        notes: null,
+        mode: TransportMode.jeepney,
+        minLat: 13.93,
+        maxLat: 13.99,
+        minLng: 121.14,
+        maxLng: 121.16,
+        source: 'test',
+        lastVerified: '2026-11-25',
+        isSample: false,
+      );
+      final stopsMap = <String, List<RouteStop>>{
+        'bus_corridor': const [
+          RouteStop(
+            id: 'sb_1',
+            routeId: 'bus_corridor',
+            stopOrder: 1,
+            stopName: 'South Bus Terminal',
+            latitude: 13.940,
+            longitude: 121.150,
+            source: 'test',
+            lastVerified: '2026-11-25',
+            isSample: false,
+          ),
+          RouteStop(
+            id: 'sb_2',
+            routeId: 'bus_corridor',
+            stopOrder: 2,
+            stopName: 'North Bus Terminal',
+            latitude: 13.980,
+            longitude: 121.150,
+            source: 'test',
+            lastVerified: '2026-11-25',
+            isSample: false,
+          ),
+        ],
+        'jeep_corridor': const [
+          RouteStop(
+            id: 'jf_1',
+            routeId: 'jeep_corridor',
+            stopOrder: 1,
+            stopName: 'South Jeep Terminal',
+            latitude: 13.940,
+            longitude: 121.150,
+            source: 'test',
+            lastVerified: '2026-11-25',
+            isSample: false,
+          ),
+          RouteStop(
+            id: 'jf_2',
+            routeId: 'jeep_corridor',
+            stopOrder: 2,
+            stopName: 'North Jeep Terminal',
+            latitude: 13.980,
+            longitude: 121.150,
+            source: 'test',
+            lastVerified: '2026-11-25',
+            isSample: false,
+          ),
+        ],
+      };
+
+      final trackPoints = const [
+        LatLng(13.940, 121.150),
+        LatLng(13.960, 121.150),
+        LatLng(13.980, 121.150),
+      ];
+      final geom = InMemoryRouteGeometryStore({
+        'bus_corridor': trackPoints,
+        'jeep_corridor': trackPoints,
+      });
+
+      // 1) Mid-corridor origin/destination (~2.2 km from either terminal):
+      // Bus MUST NOT allow boarding mid-polyline; only Jeepney succeeds.
+      final busOnlyPlanner = DefaultTripPlannerService(
+        repository: _MultiModeFakeRepository([busRoute], stopsByRouteId: stopsMap),
+        roadRouteService: const HaversineDistanceService(),
+        fareCalculator: const FareCalculator(),
+        routeGeometryStore: geom,
+      );
+      final midBusResult = await busOnlyPlanner.planTrip(
+        const TripPlanRequest(
+          origin: LatLng(13.956, 121.150),
+          destination: LatLng(13.964, 121.150),
+          maxWalkingKm: 0.6,
+        ),
+      );
+      expect(midBusResult.hasOptions, isFalse);
+
+      final combinedPlanner = DefaultTripPlannerService(
+        repository: _MultiModeFakeRepository(
+          [busRoute, jeepRoute],
+          stopsByRouteId: stopsMap,
+        ),
+        roadRouteService: const HaversineDistanceService(),
+        fareCalculator: const FareCalculator(),
+        routeGeometryStore: geom,
+      );
+      final midCombined = await combinedPlanner.planTrip(
+        const TripPlanRequest(
+          origin: LatLng(13.956, 121.150),
+          destination: LatLng(13.964, 121.150),
+          maxWalkingKm: 0.6,
+        ),
+      );
+      expect(midCombined.hasOptions, isTrue);
+      expect(midCombined.options.length, 1);
+      final rideLeg = midCombined.options.first.legs.singleWhere(
+        (l) => l.mode == PlannedLegMode.jeepney,
+      );
+      expect(rideLeg.jeepneyRoute?.code, 'PUJ-FLX');
+
+      // 2) Origin/destination near defined terminals: Bus boards strictly at exact stop names/coords.
+      final terminalBus = await busOnlyPlanner.planTrip(
+        const TripPlanRequest(
+          origin: LatLng(13.9405, 121.1502),
+          destination: LatLng(13.9795, 121.1502),
+          maxWalkingKm: 0.6,
+        ),
+      );
+      expect(terminalBus.hasOptions, isTrue);
+      final busLeg = terminalBus.options.first.legs.singleWhere(
+        (l) => l.mode == PlannedLegMode.jeepney,
+      );
+      expect(busLeg.fromName, 'South Bus Terminal');
+      expect(busLeg.toName, 'North Bus Terminal');
+      expect(busLeg.from, const LatLng(13.940, 121.150));
+      expect(busLeg.to, const LatLng(13.980, 121.150));
+    },
+  );
+
+  test(
+    'Trip planner & AI toolbox cap results at 5 with preferred modes first and updated prompts',
+    () async {
+      // Origin (13.940, 121.150) -> Dest (13.980, 121.150) (~4.44 km).
+      // Shifting endpoints inward by delta shrinks ride length & fare while
+      // increasing walking distance, making every route Pareto non-dominated.
+      final specs = <({String id, String code, TransportMode mode, double delta})>[
+        for (var i = 0; i < 5; i++)
+          (
+            id: 'j_${i + 1}',
+            code: 'J-${i + 1}',
+            mode: TransportMode.jeepney,
+            delta: i * 0.0005,
+          ),
+        for (var i = 0; i < 3; i++)
+          (
+            id: 'b_${i + 1}',
+            code: 'B-${i + 1}',
+            mode: TransportMode.bus,
+            delta: i * 0.0006,
+          ),
+      ];
+      final routes = <JeepneyRoute>[
+        for (final s in specs)
+          JeepneyRoute(
+            id: s.id,
+            code: s.code,
+            name: '${s.mode.label} Line ${s.code}',
+            origin: 'Start',
+            destination: 'End',
+            notes: null,
+            mode: s.mode,
+            minLat: 13.93,
+            maxLat: 13.99,
+            minLng: 121.14,
+            maxLng: 121.16,
+            source: 'test',
+            lastVerified: '2026-11-25',
+            isSample: false,
+          ),
+      ];
+      final stopsMap = <String, List<RouteStop>>{
+        for (final s in specs)
+          s.id: [
+            RouteStop(
+              id: '${s.id}_s1',
+              routeId: s.id,
+              stopOrder: 1,
+              stopName: '${s.code} Start',
+              latitude: 13.940 + s.delta,
+              longitude: 121.150,
+              source: 'test',
+              lastVerified: '2026-11-25',
+              isSample: false,
+            ),
+            RouteStop(
+              id: '${s.id}_s2',
+              routeId: s.id,
+              stopOrder: 2,
+              stopName: '${s.code} End',
+              latitude: 13.980 - s.delta,
+              longitude: 121.150,
+              source: 'test',
+              lastVerified: '2026-11-25',
+              isSample: false,
+            ),
+          ],
+      };
+      final geom = InMemoryRouteGeometryStore({
+        for (final s in specs)
+          s.id: [
+            LatLng(13.940 + s.delta, 121.150),
+            LatLng(13.980 - s.delta, 121.150),
+          ],
+      });
+
+      final repo = _MultiModeFakeRepository(routes, stopsByRouteId: stopsMap);
+      final planner = DefaultTripPlannerService(
+        repository: repo,
+        roadRouteService: const HaversineDistanceService(),
+        fareCalculator: const FareCalculator(),
+        routeGeometryStore: geom,
+      );
+      final toolbox = AssistantToolbox(
+        repository: repo,
+        geocodingService: const NoOpGeocodingService(),
+        tripPlannerService: planner,
+        readCommutePreferences: () => const CommutePreferences(
+          preferredModes: {TransportMode.bus},
+        ),
+      );
+
+      final res = await toolbox.planTrip(
+        origin: const LatLng(13.940, 121.150),
+        destination: const LatLng(13.980, 121.150),
+        maxWalkingKm: 1.0,
+      );
+      expect(res.success, isTrue);
+      final opts = res.data['options'] as List<dynamic>;
+      expect(opts.length, 5);
+      // All 3 Bus routes must come first ahead of Jeepneys.
+      for (var i = 0; i < 3; i++) {
+        final legs = (opts[i] as Map<String, dynamic>)['legs'] as List<dynamic>;
+        final leg = legs.firstWhere(
+          (l) => (l as Map<String, dynamic>)['jeepney_route'] != null,
+        ) as Map<String, dynamic>;
+        final routeMap = leg['jeepney_route'] as Map<String, dynamic>;
+        expect(routeMap['mode'], 'bus');
+      }
+
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final welcome = container.read(assistantChatProvider).messages.first.text;
+      expect(welcome, isNot(contains('Lipa City jeepney routes')));
+      expect(welcome.toLowerCase(), contains('bus'));
+      expect(welcome.toLowerCase(), contains('ferries'));
+
+      expect(
+        GeminiAssistantService.systemInstruction.toLowerCase(),
+        contains('stop-based'),
+      );
+      expect(
+        GeminiAssistantService.systemInstruction.toLowerCase(),
+        contains('at most 5'),
+      );
+    },
+  );
 }

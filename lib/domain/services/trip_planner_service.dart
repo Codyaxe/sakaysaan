@@ -603,28 +603,19 @@ class DefaultTripPlannerService implements TripPlannerService {
       );
     }
 
-    // 3. Jeepney options: match directly against the actual highway/road polyline
-    // where each jeepney passes (GPX road geometry when available, falling back to
-    // ordered stop coordinates). Commuters walk to the nearest roadside point on
-    // the passing highway to hail the jeepney, ride along the actual highway path,
-    // and alight at the nearest roadside point to their destination.
+    // 3. Evaluate all catalog routes using mode-specific boarding basis:
+    // - Flexible-route (Jeepney, non-P2P): hail/alight at nearest roadside point along the passing corridor.
+    // - Stop-based (Bus, UV Express/Share Taxi, Ferry, Motorboat, Rail, Train, Tricycle, Van, P2P):
+    //   board and alight strictly at defined stops, stations, terminals, or ports.
     for (final route in jeepneyRoutes) {
       final rawStops = await repository.getRouteStops(route.id);
       final stops = rawStops.where((s) => s.hasCoordinates).toList();
       final isP2p =
           route.name.toLowerCase().contains('p2p') ||
           route.code.toLowerCase().contains('p2p');
-      // Fixed-station / P2P services cannot be hailed mid-highway; require stop/terminal matching.
-      final gpxSegments = isP2p
-          ? const <List<LatLng>>[]
-          : (await routeGeometryStore?.getRouteSegments(route.id) ?? const []);
-      final baseSegments = gpxSegments.isNotEmpty
-          ? gpxSegments
-          : [
-              if (stops.length >= 2)
-                [for (final s in stops) LatLng(s.latitude!, s.longitude!)],
-            ];
-      if (baseSegments.isEmpty) continue;
+      final isStopBasedRoute = route.mode.isStopBased || isP2p;
+      final gpxSegments =
+          await routeGeometryStore?.getRouteSegments(route.id) ?? const [];
 
       final routeFareRule = modeFareRules.containsKey(route.mode)
           ? modeFareRules[route.mode]
@@ -635,32 +626,90 @@ class DefaultTripPlannerService implements TripPlannerService {
           : (modeTimeRules[route.mode] =
                 await repository.getTravelTimeRule(route.mode));
 
-      final hasRealHighwayGeometry = gpxSegments.isNotEmpty;
-      // Evaluate each contiguous GPX segment independently so disjoint gaps
-      // never create fake shortcut jumps.
-      final variants = <({List<LatLng> roadPoints, bool isReverse})>[
-        for (final seg in baseSegments)
-          if (seg.length >= 2) (roadPoints: seg, isReverse: false),
-      ];
+      final matchedSegments = <({
+        LatLng boardCoord,
+        LatLng alightCoord,
+        String boardName,
+        String alightName,
+        double boardWalkKm,
+        double alightWalkKm,
+        List<LatLng> slicedTrack,
+        bool hasRealTrackGeometry,
+        bool isReverse,
+      })>[];
 
-      for (final variant in variants) {
-        final match = _bestHighwayPassByMatch(
+      if (isStopBasedRoute) {
+        final stopMatch = _bestStopBasedMatch(
           origin: request.origin,
           destination: request.destination,
-          roadPoints: variant.roadPoints,
           stops: stops,
-          routeName: route.name,
+          gpxSegments: gpxSegments,
+          maxWalkingKm: request.maxWalkingKm,
         );
-        if (match == null) continue;
-        if (match.boardWalkKm > request.maxWalkingKm ||
-            match.alightWalkKm > request.maxWalkingKm) {
-          continue;
+        if (stopMatch != null) {
+          matchedSegments.add((
+            boardCoord: stopMatch.boardCoord,
+            alightCoord: stopMatch.alightCoord,
+            boardName: stopMatch.boardName,
+            alightName: stopMatch.alightName,
+            boardWalkKm: stopMatch.boardWalkKm,
+            alightWalkKm: stopMatch.alightWalkKm,
+            slicedTrack: stopMatch.slicedTrack,
+            hasRealTrackGeometry: stopMatch.hasRealTrackGeometry,
+            isReverse: false,
+          ));
         }
+      } else {
+        final baseSegments = gpxSegments.isNotEmpty
+            ? gpxSegments
+            : [
+                if (stops.length >= 2)
+                  [for (final s in stops) LatLng(s.latitude!, s.longitude!)],
+              ];
+        if (baseSegments.isEmpty) continue;
 
+        final hasRealHighwayGeometry = gpxSegments.isNotEmpty;
+        // Evaluate each contiguous GPX segment independently so disjoint gaps
+        // never create fake shortcut jumps.
+        for (final seg in baseSegments) {
+          if (seg.length < 2) continue;
+          final match = _bestHighwayPassByMatch(
+            origin: request.origin,
+            destination: request.destination,
+            roadPoints: seg,
+            stops: stops,
+            routeName: route.name,
+          );
+          if (match == null) continue;
+          if (match.boardWalkKm > request.maxWalkingKm ||
+              match.alightWalkKm > request.maxWalkingKm) {
+            continue;
+          }
+          matchedSegments.add((
+            boardCoord: match.boardCoord,
+            alightCoord: match.alightCoord,
+            boardName: match.boardName,
+            alightName: match.alightName,
+            boardWalkKm: match.boardWalkKm,
+            alightWalkKm: match.alightWalkKm,
+            slicedTrack: _sliceRoadPolyline(
+              roadPoints: seg,
+              boardSegmentIdx: match.boardSegmentIdx,
+              boardCoord: match.boardCoord,
+              alightSegmentIdx: match.alightSegmentIdx,
+              alightCoord: match.alightCoord,
+            ),
+            hasRealTrackGeometry: hasRealHighwayGeometry,
+            isReverse: false,
+          ));
+        }
+      }
+
+      for (final match in matchedSegments) {
         final boardCoord = match.boardCoord;
         final alightCoord = match.alightCoord;
 
-        // Access walk: from user's spot to the nearest roadside point on the highway.
+        // Access walk: from user's spot to boarding stop or roadside hail point.
         final accessWalkRoute = match.boardWalkKm > 0.02
             ? await roadRouteService.getRoadRoute(
                 origin: request.origin,
@@ -678,7 +727,7 @@ class DefaultTripPlannerService implements TripPlannerService {
                 ? accessWalkRoute.points
                 : [request.origin, boardCoord];
 
-        // Egress walk: from nearest drop-off roadside point to final destination.
+        // Egress walk: from alighting stop or roadside drop-off to final destination.
         final egressWalkRoute = match.alightWalkKm > 0.02
             ? await roadRouteService.getRoadRoute(
                 origin: alightCoord,
@@ -701,25 +750,16 @@ class DefaultTripPlannerService implements TripPlannerService {
           continue;
         }
 
-        // Jeepney ride follows the actual sliced GPX highway geometry when available;
-        // falls back to roadRouteService only when a route lacks GPX geometry.
-        final slicedHighway = _sliceRoadPolyline(
-          roadPoints: variant.roadPoints,
-          boardSegmentIdx: match.boardSegmentIdx,
-          boardCoord: boardCoord,
-          alightSegmentIdx: match.alightSegmentIdx,
-          alightCoord: alightCoord,
-        );
-        List<LatLng> ridePolyline = slicedHighway;
+        List<LatLng> ridePolyline = match.slicedTrack;
         double rideKm = _polylineDistanceKm(
-          slicedHighway,
+          match.slicedTrack,
           fallbackStart: boardCoord,
           fallbackEnd: alightCoord,
         );
         double? roadDurationMins;
-        var isRoadSnapped = hasRealHighwayGeometry;
+        var isRoadSnapped = match.hasRealTrackGeometry;
 
-        if (!hasRealHighwayGeometry) {
+        if (!match.hasRealTrackGeometry && _usesRoadNetwork(route.mode)) {
           final rideResult = await roadRouteService.getRoadRoute(
             origin: boardCoord,
             destination: alightCoord,
@@ -752,13 +792,14 @@ class DefaultTripPlannerService implements TripPlannerService {
             roadDurationMins ??
             _minutesFromDistance(rideKm, _jeepneySpeedKmh);
 
-        final effectiveRoute = variant.isReverse
+        final effectiveRoute = match.isReverse
             ? JeepneyRoute(
                 id: route.id,
                 code: route.code,
                 name: '${route.name} (Inbound)',
                 origin: route.destination,
                 destination: route.origin,
+                mode: route.mode,
                 notes: route.notes,
                 source: route.source,
                 lastVerified: route.lastVerified,
@@ -802,7 +843,7 @@ class DefaultTripPlannerService implements TripPlannerService {
             ),
         ];
 
-        // Variant 3a: Walk to highway roadside -> Hail passing jeepney -> Walk to destination
+        // Variant 3a: Walk to stop or roadside hail point -> Transit ride -> Walk to destination
         final walkAccessLegs = <TripPlanLeg>[
           if (boardWalkKm > 0.02)
             TripPlanLeg(
@@ -819,6 +860,12 @@ class DefaultTripPlannerService implements TripPlannerService {
             ),
         ];
         final walkJeepLegs = [...walkAccessLegs, jeepLeg, ...alightLegs];
+        final routeCitation = isStopBasedRoute
+            ? '${route.mode.label} route ${effectiveRoute.code}: ${effectiveRoute.name}'
+            : 'Jeepney route ${effectiveRoute.code}: ${effectiveRoute.name}';
+        final boardingCitation = isStopBasedRoute
+            ? 'Stop boarding: ${match.boardName} -> ${match.alightName}'
+            : 'Highway boarding: ${match.boardName} -> ${match.alightName}';
         candidates.add(
           _assembleOption(
             optionId: 'opt_${++optSeq}',
@@ -828,14 +875,14 @@ class DefaultTripPlannerService implements TripPlannerService {
             destination: request.destination,
             legs: walkJeepLegs,
             citations: [
-              'Jeepney route ${effectiveRoute.code}: ${effectiveRoute.name}',
-              'Highway boarding: ${match.boardName} -> ${match.alightName}',
+              routeCitation,
+              boardingCitation,
               if (jeepEstimate.fareSource != null) jeepEstimate.fareSource!,
             ],
           ),
         );
 
-        // Variant 3b: Tricycle to passing highway -> Jeepney -> Walk
+        // Variant 3b: Tricycle to stop or passing highway -> Transit ride -> Walk
         if (boardWalkKm > 0.25) {
           for (final zone in tricycleZones) {
             final places = zonePlaceMap[zone.id];
@@ -890,7 +937,7 @@ class DefaultTripPlannerService implements TripPlannerService {
                 legs: [trikeToBoard, jeepLeg, ...alightLegs],
                 citations: [
                   'Tricycle zone: ${zone.name}',
-                  'Jeepney route ${effectiveRoute.code}: ${effectiveRoute.name}',
+                  routeCitation,
                   if (jeepEstimate.fareSource != null) jeepEstimate.fareSource!,
                 ],
               ),
@@ -957,12 +1004,13 @@ class DefaultTripPlannerService implements TripPlannerService {
       preferredModes: request.preferredModes,
       moneyVsSpeedRatio: request.moneyVsSpeedRatio,
     );
+    final topOptions = labeled.length > 5 ? labeled.sublist(0, 5) : labeled;
     final allCitations = <String>{
-      for (final opt in labeled) ...opt.citations,
+      for (final opt in topOptions) ...opt.citations,
     }.toList();
 
     return TripPlanResult(
-      options: labeled,
+      options: topOptions,
       citations: allCitations,
     );
   }
@@ -1059,6 +1107,142 @@ class DefaultTripPlannerService implements TripPlannerService {
       matchingFixedFare: null,
       activeFareRule: activeFareRule,
       travelTimeRule: travelTimeRule,
+    );
+  }
+
+  static bool _usesRoadNetwork(TransportMode mode) {
+    return switch (mode) {
+      TransportMode.jeepney ||
+      TransportMode.bus ||
+      TransportMode.shareTaxi ||
+      TransportMode.van ||
+      TransportMode.tricycle => true,
+      TransportMode.ferry ||
+      TransportMode.motorboat ||
+      TransportMode.lightRail ||
+      TransportMode.subway ||
+      TransportMode.railway ||
+      TransportMode.train => false,
+    };
+  }
+
+  /// Matches stop-based vehicles strictly to defined `stops` (stations, terminals,
+  /// ports, or authorized points), never arbitrary points along the polyline.
+  /// When GPX track segments exist, slices the real path only between the matched stops.
+  static ({
+    LatLng boardCoord,
+    LatLng alightCoord,
+    String boardName,
+    String alightName,
+    double boardWalkKm,
+    double alightWalkKm,
+    List<LatLng> slicedTrack,
+    bool hasRealTrackGeometry,
+  })? _bestStopBasedMatch({
+    required LatLng origin,
+    required LatLng destination,
+    required List<RouteStop> stops,
+    required List<List<LatLng>> gpxSegments,
+    required double maxWalkingKm,
+  }) {
+    if (stops.length < 2) return null;
+
+    var bestWalkSum = double.infinity;
+    var bestRideKm = double.infinity;
+    int? bestBoardIdx;
+    int? bestAlightIdx;
+    var bestBoardWalkKm = 0.0;
+    var bestAlightWalkKm = 0.0;
+
+    for (var i = 0; i < stops.length; i++) {
+      final b = stops[i];
+      if (!b.hasCoordinates) continue;
+      final boardWalkKm = HaversineDistanceService.computeHaversineKm(
+        origin.latitude,
+        origin.longitude,
+        b.latitude!,
+        b.longitude!,
+      );
+      if (boardWalkKm > maxWalkingKm) continue;
+
+      for (var j = i + 1; j < stops.length; j++) {
+        final a = stops[j];
+        if (!a.hasCoordinates) continue;
+        final alightWalkKm = HaversineDistanceService.computeHaversineKm(
+          a.latitude!,
+          a.longitude!,
+          destination.latitude,
+          destination.longitude,
+        );
+        if (alightWalkKm > maxWalkingKm) continue;
+        if (boardWalkKm + alightWalkKm > maxWalkingKm) continue;
+
+        final rideKm = HaversineDistanceService.computeHaversineKm(
+          b.latitude!,
+          b.longitude!,
+          a.latitude!,
+          a.longitude!,
+        );
+        if (rideKm < 0.05) continue;
+
+        final walkSum = boardWalkKm + alightWalkKm;
+        if (walkSum < bestWalkSum - 1e-4 ||
+            ((walkSum - bestWalkSum).abs() <= 1e-4 && rideKm < bestRideKm)) {
+          bestWalkSum = walkSum;
+          bestRideKm = rideKm;
+          bestBoardIdx = i;
+          bestAlightIdx = j;
+          bestBoardWalkKm = boardWalkKm;
+          bestAlightWalkKm = alightWalkKm;
+        }
+      }
+    }
+
+    if (bestBoardIdx == null || bestAlightIdx == null) return null;
+
+    final boardStop = stops[bestBoardIdx];
+    final alightStop = stops[bestAlightIdx];
+    final boardCoord = LatLng(boardStop.latitude!, boardStop.longitude!);
+    final alightCoord = LatLng(alightStop.latitude!, alightStop.longitude!);
+
+    List<LatLng>? realSlice;
+    for (final seg in gpxSegments) {
+      if (seg.length < 2) continue;
+      final bHits = _projectTargetOntoRoad(boardCoord, seg)
+        ..sort((x, y) => x.distanceKm.compareTo(y.distanceKm));
+      final aHits = _projectTargetOntoRoad(alightCoord, seg)
+        ..sort((x, y) => x.distanceKm.compareTo(y.distanceKm));
+      if (bHits.isEmpty || aHits.isEmpty) continue;
+      final bBest = bHits.first;
+      final aBest = aHits.first;
+      if (bBest.distanceKm <= 0.5 &&
+          aBest.distanceKm <= 0.5 &&
+          bBest.progress < aBest.progress - 1e-4) {
+        realSlice = _sliceRoadPolyline(
+          roadPoints: seg,
+          boardSegmentIdx: bBest.segmentIdx,
+          boardCoord: boardCoord,
+          alightSegmentIdx: aBest.segmentIdx,
+          alightCoord: alightCoord,
+        );
+        break;
+      }
+    }
+
+    final stopFallback = <LatLng>[
+      for (var k = bestBoardIdx; k <= bestAlightIdx; k++)
+        if (stops[k].hasCoordinates) LatLng(stops[k].latitude!, stops[k].longitude!),
+    ];
+
+    return (
+      boardCoord: boardCoord,
+      alightCoord: alightCoord,
+      boardName: boardStop.stopName,
+      alightName: alightStop.stopName,
+      boardWalkKm: bestBoardWalkKm,
+      alightWalkKm: bestAlightWalkKm,
+      slicedTrack: realSlice ?? stopFallback,
+      hasRealTrackGeometry: realSlice != null,
     );
   }
 
