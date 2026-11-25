@@ -69,7 +69,7 @@ class HelpScreen extends StatelessWidget {
           iconColor: AppColors.primary,
           title: 'Personalize Budget, Modes & AI',
           body:
-              'In Settings → Personal you can toggle PWD/Senior/Student (20% discount), set a max trip budget in PHP, pick preferred vehicle types, and slide between Save Money and Save Time. SakaySaan AI applies your profile automatically when planning trips.',
+              'In Settings → Personal you can toggle PWD/Senior/Student (20% discount), set a max trip budget in PHP, choose preferred vehicle types, slide between Save Money and Save Time, and set a Walking Threshold. SakaySaan AI applies your profile automatically when planning trips.',
           cardBg: cardBg,
           textColor: textColor,
           dimmerColor: dimmerColor,

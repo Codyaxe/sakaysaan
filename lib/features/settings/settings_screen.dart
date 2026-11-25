@@ -478,6 +478,82 @@ class SettingsScreen extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: cardColor,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.directions_walk_rounded,
+                                size: 24,
+                                color: AppColors.primary,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  'Walking Threshold',
+                                  style: TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w700,
+                                    color: textColor,
+                                  ),
+                                ),
+                              ),
+                              if ((prefs.maxWalkingKm - 1.2).abs() > 0.05)
+                                TextButton(
+                                  onPressed: () => ref
+                                      .read(commutePreferencesProvider.notifier)
+                                      .setMaxWalkingKm(1.2),
+                                  child: const Text('Reset'),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            prefs.walkingThresholdLabel,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                          Slider(
+                            key: const ValueKey('walking_threshold_slider'),
+                            value: prefs.maxWalkingKm.clamp(0.2, 3.0),
+                            min: 0.2,
+                            max: 3.0,
+                            divisions: 14,
+                            activeColor: AppColors.primary,
+                            label: '${prefs.maxWalkingKm.toStringAsFixed(1)} km',
+                            onChanged: (value) => ref
+                                .read(commutePreferencesProvider.notifier)
+                                .setMaxWalkingKm(value),
+                          ),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: [
+                              for (final preset in [0.4, 0.8, 1.2, 2.0])
+                                ChoiceChip(
+                                  label: Text('${preset.toStringAsFixed(1)} km'),
+                                  selected:
+                                      (prefs.maxWalkingKm - preset).abs() < 0.05,
+                                  onSelected: (_) => ref
+                                      .read(commutePreferencesProvider.notifier)
+                                      .setMaxWalkingKm(preset),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
                     Material(
                       color: isDark ? AppColors.darkSurface : AppColors.surface,
                       borderRadius: BorderRadius.circular(16),

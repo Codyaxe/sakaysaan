@@ -83,6 +83,7 @@ class CommutePreferences {
     this.maxBudgetPhp,
     this.preferredModes = const <TransportMode>{},
     this.moneyVsSpeedRatio = 0.5,
+    this.maxWalkingKm = 1.2,
   });
 
   /// Optional maximum fare budget per trip in PHP (null = no cap).
@@ -93,6 +94,14 @@ class CommutePreferences {
 
   /// 0.0 = prioritize cheapest fare, 0.5 = balanced, 1.0 = prioritize fastest travel time.
   final double moneyVsSpeedRatio;
+
+  /// Maximum acceptable walking distance in km before preferring rides/transfers.
+  final double maxWalkingKm;
+
+  int get maxWalkingMinutes => ((maxWalkingKm / 5.0) * 60.0).round();
+
+  String get walkingThresholdLabel =>
+      'Up to ${maxWalkingKm.toStringAsFixed(1)} km (~$maxWalkingMinutes min walk)';
 
   String get preferenceLabel {
     if (moneyVsSpeedRatio <= 0.33) return 'Cheapest (Save Money)';
@@ -105,11 +114,13 @@ class CommutePreferences {
     bool clearMaxBudget = false,
     Set<TransportMode>? preferredModes,
     double? moneyVsSpeedRatio,
+    double? maxWalkingKm,
   }) {
     return CommutePreferences(
       maxBudgetPhp: clearMaxBudget ? null : (maxBudgetPhp ?? this.maxBudgetPhp),
       preferredModes: preferredModes ?? this.preferredModes,
       moneyVsSpeedRatio: moneyVsSpeedRatio ?? this.moneyVsSpeedRatio,
+      maxWalkingKm: maxWalkingKm ?? this.maxWalkingKm,
     );
   }
 }

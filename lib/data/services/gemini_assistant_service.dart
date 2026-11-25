@@ -64,7 +64,7 @@ class GeminiAssistantService implements AssistantService {
       '2) If a place is missing coordinates, call search_place. '
       '3) Call plan_trip with origin and destination coordinates to find valid route options and fares. '
       '4) When plan_trip succeeds and the user asked to go, route, navigate, or show a trip, call load_trip_on_map with the chosen option_id to put the route onto the map. '
-      '5) Always respect the USER_PERSONALIZATION settings when provided (maximum budget, preferred transport modes, discounted fare, and money-vs-speed priority). '
+      '5) Always respect the USER_PERSONALIZATION settings when provided (maximum budget, walking threshold, preferred transport modes, discounted fare, and money-vs-speed priority). '
       '6) Follow vehicle boarding rules strictly: '
       'Stop-based vehicles (Bus, UV Express/Share Taxi, Ferry, Motorboat, Light Rail, Subway, Railway, Train, Tricycle, Van, and P2P routes) board and alight ONLY at defined stops, stations, terminals, or ports—never tell commuters to hail or drop off at arbitrary coordinates along the polyline. '
       'Flexible-route vehicles (Jeepneys, excluding P2P) may board or alight along permitted passing road/highway corridors near their destination or origin. '
@@ -156,6 +156,9 @@ class GeminiAssistantService implements AssistantService {
       if (prefs != null) {
         personalizationBuffer.writeln(
           '- money_vs_speed_priority=${prefs.preferenceLabel} (ratio=${prefs.moneyVsSpeedRatio.toStringAsFixed(2)})',
+        );
+        personalizationBuffer.writeln(
+          '- walking_threshold=${prefs.maxWalkingKm.toStringAsFixed(1)} km (~${prefs.maxWalkingMinutes} min max walk)',
         );
       }
     }

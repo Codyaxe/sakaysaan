@@ -1694,4 +1694,125 @@ void main() {
     });
     expect(boldTexts, ['BUS-01', 'Hub Terminal', 'PHP 15.00']);
   });
+
+  testWidgets('Personal Walking Threshold setting updates provider and constrains AI trip planning', (
+    tester,
+  ) async {
+    final bus = _makeRoute(
+      id: 'bus_walk_t',
+      mode: TransportMode.bus,
+      lat: 13.940,
+      lng: 121.150,
+    );
+    final repo = _MultiModeFakeRepository(
+      [bus],
+      stopsByRouteId: {
+        'bus_walk_t': const [
+          RouteStop(
+            id: 'wt_1',
+            routeId: 'bus_walk_t',
+            stopOrder: 1,
+            stopName: 'Bus Start',
+            latitude: 13.940,
+            longitude: 121.150,
+            source: 'test',
+            lastVerified: '2026-11-25',
+            isSample: false,
+          ),
+          RouteStop(
+            id: 'wt_2',
+            routeId: 'bus_walk_t',
+            stopOrder: 2,
+            stopName: 'Bus End',
+            latitude: 13.980,
+            longitude: 121.150,
+            source: 'test',
+            lastVerified: '2026-11-25',
+            isSample: false,
+          ),
+        ],
+      },
+    );
+    final container = ProviderContainer(
+      overrides: [transitRepositoryProvider.overrideWithValue(repo)],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: Scaffold(body: SettingsScreen())),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Personal'));
+    await tester.pumpAndSettle();
+
+    final listScrollable = find.byType(Scrollable).last;
+    await tester.scrollUntilVisible(
+      find.text('Walking Threshold'),
+      150,
+      scrollable: listScrollable,
+    );
+    expect(find.text('Walking Threshold'), findsOneWidget);
+    expect(find.text('Up to 1.2 km (~14 min walk)'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('0.4 km'),
+      150,
+      scrollable: listScrollable,
+    );
+    await tester.tap(find.text('0.4 km'));
+    await tester.pumpAndSettle();
+    expect(container.read(commutePreferencesProvider).maxWalkingKm, 0.4);
+    expect(find.text('Up to 0.4 km (~5 min walk)'), findsOneWidget);
+
+    final planner = DefaultTripPlannerService(
+      repository: repo,
+      roadRouteService: const HaversineDistanceService(),
+      fareCalculator: const FareCalculator(),
+      routeGeometryStore: InMemoryRouteGeometryStore({
+        'bus_walk_t': const [LatLng(13.940, 121.150), LatLng(13.980, 121.150)],
+      }),
+    );
+    final toolbox = AssistantToolbox(
+      repository: repo,
+      geocodingService: const NoOpGeocodingService(),
+      tripPlannerService: planner,
+      readCommutePreferences: () => container.read(commutePreferencesProvider),
+    );
+
+    // 0.66 km walk to Bus Start exceeds user's 0.4 km walking threshold.
+    final blocked = await toolbox.execute(
+      const AssistantToolCall(
+        name: 'plan_trip',
+        arguments: {
+          'origin_lat': 13.934,
+          'origin_lng': 121.150,
+          'destination_lat': 13.980,
+          'destination_lng': 121.150,
+        },
+      ),
+    );
+    expect(blocked.success, isFalse);
+    expect(blocked.data['applied_max_walking_km'], 0.4);
+    expect(blocked.errorMessage, contains('0.40 km'));
+
+    // Resetting to 1.2 km allows the same trip cleanly.
+    container.read(commutePreferencesProvider.notifier).setMaxWalkingKm(1.2);
+    final allowed = await toolbox.execute(
+      const AssistantToolCall(
+        name: 'plan_trip',
+        arguments: {
+          'origin_lat': 13.934,
+          'origin_lng': 121.150,
+          'destination_lat': 13.980,
+          'destination_lng': 121.150,
+        },
+      ),
+    );
+    expect(allowed.success, isTrue);
+    expect(allowed.data['applied_max_walking_km'], 1.2);
+  });
 }

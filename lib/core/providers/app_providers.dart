@@ -73,6 +73,10 @@ class CommutePreferencesNotifier extends Notifier<CommutePreferences> {
   void setMoneyVsSpeedRatio(double ratio) {
     state = state.copyWith(moneyVsSpeedRatio: ratio.clamp(0.0, 1.0).toDouble());
   }
+
+  void setMaxWalkingKm(double km) {
+    state = state.copyWith(maxWalkingKm: km.clamp(0.2, 5.0).toDouble());
+  }
 }
 
 final commutePreferencesProvider =

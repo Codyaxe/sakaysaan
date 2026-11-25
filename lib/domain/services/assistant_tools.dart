@@ -332,7 +332,7 @@ class AssistantToolbox {
           destinationName:
               call.arguments['destination_name']?.toString() ?? 'Destination',
           preference: rawPref != null ? TripPreference.tryParse(rawPref) : null,
-          maxWalkingKm: _readDouble(call.arguments['max_walking_km']) ?? 1.2,
+          maxWalkingKm: _readDouble(call.arguments['max_walking_km']),
           maxTransfers: _readInt(call.arguments['max_transfers']) ?? 2,
           maxBudgetPhp: _readDouble(call.arguments['max_budget_php']),
         );
@@ -492,7 +492,7 @@ class AssistantToolbox {
     String destinationName = 'Destination',
     TripPreference? preference,
     PassengerType? passengerType,
-    double maxWalkingKm = 1.2,
+    double? maxWalkingKm,
     int maxTransfers = 2,
     double? maxBudgetPhp,
   }) async {
@@ -509,6 +509,7 @@ class AssistantToolbox {
                   : TripPreference.balanced));
     final resolvedBudget = maxBudgetPhp ?? prefs?.maxBudgetPhp;
     final resolvedModes = prefs?.preferredModes ?? const <TransportMode>{};
+    final resolvedMaxWalkingKm = maxWalkingKm ?? prefs?.maxWalkingKm ?? 1.2;
 
     final result = await tripPlannerService.planTrip(
       TripPlanRequest(
@@ -518,7 +519,7 @@ class AssistantToolbox {
         destinationName: destinationName,
         preference: resolvedPreference,
         passengerType: resolvedPassenger,
-        maxWalkingKm: maxWalkingKm,
+        maxWalkingKm: resolvedMaxWalkingKm,
         maxTransfers: maxTransfers,
         maxBudgetPhp: resolvedBudget,
         preferredModes: resolvedModes,
@@ -549,6 +550,7 @@ class AssistantToolbox {
         'destination_name': destinationName,
         'passenger_type': resolvedPassenger.label,
         'applied_budget_php': ?resolvedBudget,
+        'applied_max_walking_km': resolvedMaxWalkingKm,
         if (resolvedModes.isNotEmpty)
           'preferred_modes': [for (final m in resolvedModes) m.label],
         'money_vs_speed_ratio': ratio,

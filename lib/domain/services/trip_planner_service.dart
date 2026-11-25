@@ -877,6 +877,7 @@ class DefaultTripPlannerService implements TripPlannerService {
       request.preference,
       preferredModes: request.preferredModes,
       moneyVsSpeedRatio: request.moneyVsSpeedRatio,
+      maxWalkingKm: request.maxWalkingKm,
     );
     final topOptions = labeled.length > 5 ? labeled.sublist(0, 5) : labeled;
     final allCitations = <String>{
@@ -1394,18 +1395,20 @@ class DefaultTripPlannerService implements TripPlannerService {
     TripPreference preference, {
     Set<TransportMode> preferredModes = const <TransportMode>{},
     double moneyVsSpeedRatio = 0.5,
+    double maxWalkingKm = 1.2,
   }) {
     if (options.isEmpty) return options;
     final ratio = moneyVsSpeedRatio.clamp(0.0, 1.0).toDouble();
     final fareWeight = (1.0 - ratio) * 1.6;
     final timeWeight = 0.3 + ratio * 1.5;
+    final softWalkCap = math.min(maxWalkingKm, 1.2);
     double weightedScore(TripPlanOption o) {
       final prefBonus =
           preferredModes.isNotEmpty && _matchesPreferredModes(o, preferredModes)
           ? -40.0
           : 0.0;
-      final longWalkPenalty = o.walkingDistanceKm > 1.2
-          ? (o.walkingDistanceKm - 1.2) * 35.0
+      final longWalkPenalty = o.walkingDistanceKm > softWalkCap
+          ? (o.walkingDistanceKm - softWalkCap) * 35.0
           : 0.0;
       return ((o.totalFarePhp ?? 25.0) * fareWeight) +
           (o.totalDurationMinutes * timeWeight) +
