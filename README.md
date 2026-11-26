@@ -2,7 +2,7 @@
 
 # 🚌 SakaySaan
 
-### Your offline-first commute guide for the Philippines
+### Your commute guide for the Philippines
 
 Jeepney · Bus · UV Express · Rail · Ferry · Tricycle · and more, from **Batanes to Tawi-Tawi**.
 
