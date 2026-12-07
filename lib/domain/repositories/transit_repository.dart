@@ -151,3 +151,38 @@ extension TransitRepositoryBatchStopsX on TransitRepository {
     return result;
   }
 }
+
+abstract interface class BatchFixedFareRepository {
+  Future<List<FixedFare>> getFixedFaresForPlaceIds(Iterable<String> placeIds);
+}
+
+extension TransitRepositoryBatchFixedFaresX on TransitRepository {
+  /// Returns fixed fares whose origin and destination both lie in [placeIds],
+  /// using a single SQLite query when supported and capping fallback lookups
+  /// to keep in-memory repositories fast.
+  Future<List<FixedFare>> getFixedFaresForPlaceIds(
+    Iterable<String> placeIds,
+  ) async {
+    final ids = placeIds.toSet().toList(growable: false);
+    if (ids.length < 2) return const [];
+    if (this is BatchFixedFareRepository) {
+      return (this as BatchFixedFareRepository).getFixedFaresForPlaceIds(ids);
+    }
+    final limited = ids.take(6).toList(growable: false);
+    final fares = <FixedFare>[];
+    for (var i = 0; i < limited.length; i++) {
+      for (var j = 0; j < limited.length; j++) {
+        if (i == j) continue;
+        for (final mode in TransportMode.values) {
+          final ff = await getFixedFare(
+            mode: mode,
+            originPlaceId: limited[i],
+            destinationPlaceId: limited[j],
+          );
+          if (ff != null) fares.add(ff);
+        }
+      }
+    }
+    return fares;
+  }
+}

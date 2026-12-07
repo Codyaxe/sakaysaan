@@ -110,7 +110,7 @@ class TripPlanLeg {
   final String? lastVerified;
   final bool isSample;
 
-  Map<String, dynamic> toJson() {
+  Map<String, dynamic> toJson({bool includePolylines = true}) {
     return {
       'mode': mode.value,
       'mode_label': mode.label,
@@ -144,9 +144,10 @@ class TripPlanLeg {
       if (source != null) 'source': source,
       if (lastVerified != null) 'last_verified': lastVerified,
       'is_sample': isSample,
-      'polyline': [
-        for (final pt in polyline) [pt.latitude, pt.longitude],
-      ],
+      if (includePolylines)
+        'polyline': [
+          for (final pt in polyline) [pt.latitude, pt.longitude],
+        ],
     };
   }
 
@@ -262,7 +263,7 @@ class TripPlanOption {
     );
   }
 
-  Map<String, dynamic> toJson() {
+  Map<String, dynamic> toJson({bool includePolylines = true}) {
     return {
       'option_id': optionId,
       'label': label,
@@ -284,7 +285,9 @@ class TripPlanOption {
       ),
       'transfers': transfers,
       'fare_is_estimate': fareIsEstimate,
-      'legs': [for (final leg in legs) leg.toJson()],
+      'legs': [
+        for (final leg in legs) leg.toJson(includePolylines: includePolylines),
+      ],
       'citations': citations,
     };
   }
@@ -355,9 +358,11 @@ class TripPlanResult {
 
   bool get hasOptions => options.isNotEmpty;
 
-  Map<String, dynamic> toJson() {
+  Map<String, dynamic> toJson({bool includePolylines = true}) {
     return {
-      'options': [for (final opt in options) opt.toJson()],
+      'options': [
+        for (final opt in options) opt.toJson(includePolylines: includePolylines),
+      ],
       'failure_reason': failureReason,
       'suggested_relaxation': suggestedRelaxation,
       'citations': citations,

@@ -13,10 +13,16 @@ class _GroundingSearchResult {
   const _GroundingSearchResult({
     required this.recordsContext,
     required this.citations,
+    this.placeCount = 0,
+    this.routeCount = 0,
+    this.zoneCount = 0,
   });
 
   final String recordsContext;
   final List<String> citations;
+  final int placeCount;
+  final int routeCount;
+  final int zoneCount;
 
   bool get isEmpty => recordsContext.trim().isEmpty || citations.isEmpty;
 }
@@ -39,7 +45,7 @@ class GeminiAssistantService implements AssistantService {
     http.Client? httpClient,
     String? apiKey,
     String? model,
-    this.requestTimeout = const Duration(seconds: 20),
+    this.requestTimeout = const Duration(seconds: 35),
   }) : _httpClient = httpClient ?? http.Client(),
        _apiKey = apiKey ?? const String.fromEnvironment('GEMINI_API_KEY'),
        model = (model != null && model.trim().isNotEmpty)
@@ -83,6 +89,8 @@ class GeminiAssistantService implements AssistantService {
     'trip', 'trips', 'place', 'places', 'stop', 'stops', 'please', 'need',
     'want', 'cost', 'price', 'pay', 'between', 'via', 'about', 'around', 'near',
     'any', 'all', 'if', 'into', 'onto',
+    'navigate', 'navigation', 'directions', 'direction', 'bring', 'guide',
+    'lead', 'map', 'commuting',
   };
 
   static const Set<String> _fareAndModeKeywords = {
@@ -102,19 +110,127 @@ class GeminiAssistantService implements AssistantService {
   final String model;
   final Duration requestTimeout;
 
+  static bool _supportsThinkingConfig(String modelName) {
+    final lower = modelName.toLowerCase();
+    return lower.contains('gemini-2.5') || lower.contains('gemini-3');
+  }
+
+  static String _summarizeToolStart(
+    String name,
+    Map<String, dynamic> args,
+  ) {
+    switch (name) {
+      case 'get_user_location':
+        return 'Checking your current GPS location...';
+      case 'search_place':
+        final query = args['query']?.toString().trim() ?? '';
+        return 'Searching place: "$query"...';
+      case 'plan_trip':
+        final origin = args['origin_name']?.toString().trim();
+        final dest = args['destination_name']?.toString().trim();
+        final oLabel = (origin != null && origin.isNotEmpty) ? origin : 'Origin';
+        final dLabel =
+            (dest != null && dest.isNotEmpty) ? dest : 'Destination';
+        return 'Planning trip: $oLabel \u2192 $dLabel...';
+      case 'load_trip_on_map':
+        final optId = args['option_id']?.toString().trim() ?? '';
+        return optId.isNotEmpty
+            ? 'Loading option $optId onto the map...'
+            : 'Loading trip onto the map...';
+      default:
+        return 'Running $name...';
+    }
+  }
+
+  static String _summarizeToolResult(
+    String name,
+    AssistantToolResult result,
+  ) {
+    if (!result.success) {
+      final err = result.errorMessage?.trim();
+      final detail = (err != null && err.isNotEmpty) ? err : 'no results';
+      return switch (name) {
+        'get_user_location' => 'Location unavailable: $detail',
+        'search_place' => 'No place matches found: $detail',
+        'plan_trip' => 'No route found: $detail',
+        'load_trip_on_map' => 'Could not load route: $detail',
+        _ => '$name failed: $detail',
+      };
+    }
+
+    switch (name) {
+      case 'get_user_location':
+        final lat = (result.data['latitude'] as num?)?.toDouble();
+        final lng = (result.data['longitude'] as num?)?.toDouble();
+        if (lat != null && lng != null) {
+          return 'Location: ${lat.toStringAsFixed(4)}, ${lng.toStringAsFixed(4)}';
+        }
+        return 'Got user GPS location';
+      case 'search_place':
+        final matches = result.data['matches'];
+        if (matches is List && matches.isNotEmpty) {
+          final names = matches
+              .take(3)
+              .map((m) => (m is Map ? m['name']?.toString() : null) ?? '')
+              .where((s) => s.isNotEmpty)
+              .join(', ');
+          return 'Found ${matches.length} place match(es)${names.isNotEmpty ? ': $names' : ''}';
+        }
+        return 'Found place match';
+      case 'plan_trip':
+        final opts = result.data['options'];
+        final count = opts is List ? opts.length : 0;
+        return 'Found $count route option(s)';
+      case 'load_trip_on_map':
+        return 'Route loaded onto map';
+      default:
+        return 'Completed $name';
+    }
+  }
+
   @override
-  Future<AssistantReply> ask(String question) async {
+  Future<AssistantReply> ask(
+    String question, {
+    void Function(String thought)? onThought,
+  }) async {
     final trimmed = question.trim();
     if (trimmed.isEmpty) {
       return const AssistantReply(text: noDataReply);
     }
 
+    final thoughts = <String>[];
+    void recordThought(String text) {
+      final clean = text.trim();
+      if (clean.isEmpty) return;
+      thoughts.add(clean);
+      onThought?.call(clean);
+    }
+
+    List<String> currentThoughts() => List<String>.unmodifiable(thoughts);
+
+    recordThought('Searching local transit records...');
     var grounding = await _searchMatchingRecords(trimmed);
     if (grounding.isEmpty && toolbox != null) {
+      recordThought('Checking place search fallback...');
       grounding = await _searchToolFallbackRecords(trimmed);
     }
     if (grounding.isEmpty) {
-      return const AssistantReply(text: noDataReply, citations: []);
+      recordThought('No matching local places or routes found.');
+      return AssistantReply(
+        text: noDataReply,
+        citations: const [],
+        thoughts: currentThoughts(),
+      );
+    }
+
+    if (grounding.placeCount > 0 ||
+        grounding.routeCount > 0 ||
+        grounding.zoneCount > 0) {
+      recordThought(
+        'Matched ${grounding.placeCount} place(s), '
+        '${grounding.routeCount} route(s), '
+        '${grounding.zoneCount} tricycle zone(s)',
+      );
     }
 
     final trimmedKey = _apiKey.trim();
@@ -124,6 +240,7 @@ class GeminiAssistantService implements AssistantService {
             'GEMINI_API_KEY is not configured. Add GEMINI_API_KEY to .env.json '
             'and run with --dart-define-from-file=.env.json to ask the AI assistant.',
         citations: grounding.citations,
+        thoughts: currentThoughts(),
       );
     }
 
@@ -179,41 +296,58 @@ class GeminiAssistantService implements AssistantService {
     ];
 
     final allCitations = <String>{...grounding.citations};
+    var includeThoughts = _supportsThinkingConfig(model);
 
     try {
       const maxToolRounds = 6;
       for (var round = 0; round <= maxToolRounds; round++) {
-        final body = <String, dynamic>{
-          'system_instruction': {
-            'parts': [
-              {'text': systemInstruction},
-            ],
-          },
-          'contents': contents,
-          'generationConfig': {
-            'temperature': 0.1,
-          },
-          if (toolbox != null)
-            'tools': [
-              {'functionDeclarations': AssistantToolbox.geminiFunctionDeclarations},
-            ],
-        };
+        recordThought('Thinking (step ${round + 1})...');
+        http.Response response;
+        while (true) {
+          final body = <String, dynamic>{
+            'system_instruction': {
+              'parts': [
+                {'text': systemInstruction},
+              ],
+            },
+            'contents': contents,
+            'generationConfig': {
+              'temperature': 0.1,
+              if (includeThoughts)
+                'thinkingConfig': {'includeThoughts': true},
+            },
+            if (toolbox != null)
+              'tools': [
+                {
+                  'functionDeclarations':
+                      AssistantToolbox.geminiFunctionDeclarations,
+                },
+              ],
+          };
 
-        final response = await _httpClient
-            .post(
-              uri,
-              headers: {
-                'Content-Type': 'application/json',
-                'x-goog-api-key': trimmedKey,
-              },
-              body: jsonEncode(body),
-            )
-            .timeout(requestTimeout);
+          response = await _httpClient
+              .post(
+                uri,
+                headers: {
+                  'Content-Type': 'application/json',
+                  'x-goog-api-key': trimmedKey,
+                },
+                body: jsonEncode(body),
+              )
+              .timeout(requestTimeout);
+
+          if (response.statusCode == 400 && includeThoughts) {
+            includeThoughts = false;
+            continue;
+          }
+          break;
+        }
 
         if (response.statusCode == 429) {
           return AssistantReply(
             text: 'AI assistant rate limit reached (HTTP 429). Please try again shortly.',
             citations: allCitations.toList(),
+            thoughts: currentThoughts(),
           );
         }
 
@@ -222,32 +356,33 @@ class GeminiAssistantService implements AssistantService {
             text:
                 'AI assistant unavailable right now (HTTP ${response.statusCode}).',
             citations: allCitations.toList(),
+            thoughts: currentThoughts(),
           );
         }
 
         final decoded = jsonDecode(response.body);
         if (decoded is! Map<String, dynamic>) {
-          return const AssistantReply(text: noDataReply);
+          return AssistantReply(text: noDataReply, thoughts: currentThoughts());
         }
 
         final candidates = decoded['candidates'];
         if (candidates is! List || candidates.isEmpty) {
-          return const AssistantReply(text: noDataReply);
+          return AssistantReply(text: noDataReply, thoughts: currentThoughts());
         }
 
         final firstCandidate = candidates.first;
         if (firstCandidate is! Map<String, dynamic>) {
-          return const AssistantReply(text: noDataReply);
+          return AssistantReply(text: noDataReply, thoughts: currentThoughts());
         }
 
         final content = firstCandidate['content'];
         if (content is! Map<String, dynamic>) {
-          return const AssistantReply(text: noDataReply);
+          return AssistantReply(text: noDataReply, thoughts: currentThoughts());
         }
 
         final parts = content['parts'];
         if (parts is! List || parts.isEmpty) {
-          return const AssistantReply(text: noDataReply);
+          return AssistantReply(text: noDataReply, thoughts: currentThoughts());
         }
 
         final functionCalls = <Map<String, dynamic>>[];
@@ -261,8 +396,12 @@ class GeminiAssistantService implements AssistantService {
           }
           final text = part['text'];
           if (text is String && text.trim().isNotEmpty) {
-            if (textBuffer.isNotEmpty) textBuffer.writeln();
-            textBuffer.write(text.trim());
+            if (part['thought'] == true) {
+              recordThought(text.trim());
+            } else {
+              if (textBuffer.isNotEmpty) textBuffer.writeln();
+              textBuffer.write(text.trim());
+            }
           }
         }
 
@@ -275,9 +414,11 @@ class GeminiAssistantService implements AssistantService {
             final args = rawArgs is Map<String, dynamic>
                 ? rawArgs
                 : const <String, dynamic>{};
+            recordThought(_summarizeToolStart(name, args));
             final toolResult = await toolbox!.execute(
               AssistantToolCall(name: name, arguments: args),
             );
+            recordThought(_summarizeToolResult(name, toolResult));
             allCitations.addAll(toolResult.citations);
             final callId = fc['id'];
             responseParts.add({
@@ -294,33 +435,37 @@ class GeminiAssistantService implements AssistantService {
 
         final replyText = textBuffer.toString().trim();
         if (replyText.isEmpty) {
-          return const AssistantReply(text: noDataReply);
+          return AssistantReply(text: noDataReply, thoughts: currentThoughts());
         }
 
         return AssistantReply(
           text: replyText,
           citations: allCitations.toList(),
+          thoughts: currentThoughts(),
         );
       }
 
-      return const AssistantReply(text: noDataReply);
+      return AssistantReply(text: noDataReply, thoughts: currentThoughts());
     } on SocketException {
       return AssistantReply(
         text: 'No internet connection. Connect online to ask SakaySaan AI.',
         citations: allCitations.toList(),
+        thoughts: currentThoughts(),
       );
     } on TimeoutException {
       return AssistantReply(
         text: 'AI assistant request timed out. Please try again.',
         citations: allCitations.toList(),
+        thoughts: currentThoughts(),
       );
     } on http.ClientException {
       return AssistantReply(
         text: 'Network error while contacting AI assistant.',
         citations: allCitations.toList(),
+        thoughts: currentThoughts(),
       );
     } on FormatException {
-      return const AssistantReply(text: noDataReply);
+      return AssistantReply(text: noDataReply, thoughts: currentThoughts());
     }
   }
 
@@ -378,14 +523,73 @@ class GeminiAssistantService implements AssistantService {
       return false;
     }
 
+    int scorePlace(Place place) {
+      final nameLower = place.name.toLowerCase();
+      final catLower = (place.category ?? '').toLowerCase();
+      if (entityTokens.isEmpty) {
+        return nameLower.contains(normalized) ? 50 : 10;
+      }
+      var score = 0;
+      final phraseQuery = entityTokens.join(' ');
+      if (phraseQuery.isNotEmpty) {
+        if (nameLower == phraseQuery) {
+          score += 200;
+        } else if (nameLower.startsWith(phraseQuery)) {
+          score += 120;
+        } else if (nameLower.contains(phraseQuery)) {
+          score += 80;
+        }
+      }
+      var matchedNameTokens = 0;
+      for (final t in entityTokens) {
+        if (nameLower.contains(t)) {
+          matchedNameTokens++;
+          score += 30;
+        } else if (catLower.contains(t)) {
+          score += 5;
+        }
+      }
+      if (matchedNameTokens == entityTokens.length) {
+        score += 100;
+      }
+      return score;
+    }
+
+    int scoreRoute(JeepneyRoute route) {
+      if (entityTokens.isEmpty) return 10;
+      final primary =
+          '${route.code} ${route.name} ${route.origin} ${route.destination}'
+              .toLowerCase();
+      final notesLower = (route.notes ?? '').toLowerCase();
+      var score = 0;
+      var matchedTokens = 0;
+      for (final t in entityTokens) {
+        if (primary.contains(t)) {
+          matchedTokens++;
+          score += 25;
+        } else if (notesLower.contains(t)) {
+          score += 5;
+        }
+      }
+      if (matchedTokens == entityTokens.length) {
+        score += 80;
+      }
+      return score;
+    }
+
     final places = await repository.getPlaces();
-    final matchedPlaces = <Place>[
-      for (final p in places)
-        if (matchesFields([p.name, p.category])) p,
-    ];
+    final scoredPlaces = <({Place place, int score})>[];
+    for (final p in places) {
+      if (matchesFields([p.name, p.category])) {
+        scoredPlaces.add((place: p, score: scorePlace(p)));
+      }
+    }
+    scoredPlaces.sort((a, b) => b.score.compareTo(a.score));
+    final matchedPlaces = [for (final e in scoredPlaces) e.place];
+    final topPlaces = matchedPlaces.take(10).toList();
 
     final allRoutes = await repository.getJeepneyRoutes();
-    final matchedRoutes = <JeepneyRoute>[];
+    final scoredRoutes = <({JeepneyRoute route, int score})>[];
     final matchedStopsByRouteId = <String, List<RouteStop>>{};
     final inspectAllStopsForText = allRoutes.length <= 50;
 
@@ -403,7 +607,7 @@ class GeminiAssistantService implements AssistantService {
               (wantsJeepney || tokens.any((t) => modeToken.contains(t))));
 
       if (routeMatched) {
-        matchedRoutes.add(route);
+        scoredRoutes.add((route: route, score: scoreRoute(route)));
       } else if (inspectAllStopsForText) {
         final stops = await repository.getRouteStops(route.id);
         final stopMatches = <RouteStop>[
@@ -411,19 +615,24 @@ class GeminiAssistantService implements AssistantService {
             if (matchesFields([stop.stopName])) stop,
         ];
         if (stopMatches.isNotEmpty) {
-          matchedRoutes.add(route);
+          scoredRoutes.add((route: route, score: 15));
           matchedStopsByRouteId[route.id] = stopMatches;
         }
       }
     }
+    scoredRoutes.sort((a, b) => b.score.compareTo(a.score));
+    final matchedRoutes = [for (final e in scoredRoutes) e.route];
+    final topRoutes = matchedRoutes.take(8).toList();
 
-    // Fetch stops only for the top matched routes instead of scanning 1,600+ routes sequentially.
-    for (final route in matchedRoutes.take(8)) {
-      if (!matchedStopsByRouteId.containsKey(route.id)) {
-        matchedStopsByRouteId[route.id] = await repository.getRouteStops(
-          route.id,
-        );
-      }
+    final missingStopRouteIds = [
+      for (final route in topRoutes)
+        if (!matchedStopsByRouteId.containsKey(route.id)) route.id,
+    ];
+    if (missingStopRouteIds.isNotEmpty) {
+      final batchedStops = await repository.getRouteStopsBatch(
+        missingStopRouteIds,
+      );
+      matchedStopsByRouteId.addAll(batchedStops);
     }
 
     final allZones = await repository.getTricycleZones();
@@ -434,7 +643,7 @@ class GeminiAssistantService implements AssistantService {
       final zonePlaces = await repository.getPlacesForTricycleZone(zone.id);
       final zonePlaceHit = zonePlaces.any(
         (p) =>
-            matchedPlaces.any((mp) => mp.id == p.id) ||
+            topPlaces.any((mp) => mp.id == p.id) ||
             matchesFields([p.name, p.category]),
       );
       final zoneMatched =
@@ -454,37 +663,24 @@ class GeminiAssistantService implements AssistantService {
     // and nothing in places, routes, stops, or zones matched, refuse immediately
     // rather than leaking generic fare rules for an unknown trip.
     final hasGeographicOrTransitMatch =
-        matchedPlaces.isNotEmpty ||
-        matchedRoutes.isNotEmpty ||
+        topPlaces.isNotEmpty ||
+        topRoutes.isNotEmpty ||
         matchedZones.isNotEmpty;
 
     if (entityTokens.isNotEmpty && !hasGeographicOrTransitMatch) {
       return const _GroundingSearchResult(recordsContext: '', citations: []);
     }
 
-    final matchedFixedFares = <FixedFare>[];
-    if (matchedPlaces.length >= 2) {
-      for (var i = 0; i < matchedPlaces.length; i++) {
-        for (var j = 0; j < matchedPlaces.length; j++) {
-          if (i == j) continue;
-          for (final mode in TransportMode.values) {
-            final ff = await repository.getFixedFare(
-              mode: mode,
-              originPlaceId: matchedPlaces[i].id,
-              destinationPlaceId: matchedPlaces[j].id,
-            );
-            if (ff != null) {
-              matchedFixedFares.add(ff);
-            }
-          }
-        }
-      }
-    }
+    final matchedFixedFares = topPlaces.length >= 2
+        ? await repository.getFixedFaresForPlaceIds(
+            topPlaces.map((p) => p.id),
+          )
+        : const <FixedFare>[];
 
     final matchedFareRules = <FareRule>[];
     final matchedTravelTimeRules = <TravelTimeRule>[];
     final modesToInclude = <TransportMode>{};
-    for (final route in matchedRoutes.take(8)) {
+    for (final route in topRoutes) {
       modesToInclude.add(route.mode);
     }
     for (final mode in TransportMode.values) {
@@ -527,9 +723,9 @@ class GeminiAssistantService implements AssistantService {
     final citations = <String>[];
     final buffer = StringBuffer();
 
-    if (matchedPlaces.isNotEmpty) {
+    if (topPlaces.isNotEmpty) {
       buffer.writeln('PLACES:');
-      for (final p in matchedPlaces.take(10)) {
+      for (final p in topPlaces) {
         final coords = p.hasCoordinates
             ? '${p.latitude!.toStringAsFixed(5)}, ${p.longitude!.toStringAsFixed(5)}'
             : 'no coordinates';
@@ -541,9 +737,9 @@ class GeminiAssistantService implements AssistantService {
       }
     }
 
-    if (matchedRoutes.isNotEmpty) {
+    if (topRoutes.isNotEmpty) {
       buffer.writeln('TRANSIT_ROUTES:');
-      for (final r in matchedRoutes.take(8)) {
+      for (final r in topRoutes) {
         final boardingBasis = r.mode.isFlexibleCorridor
             ? 'flexible_corridor'
             : 'stop_based';
@@ -560,8 +756,32 @@ class GeminiAssistantService implements AssistantService {
         citations.add('$citationPrefix: ${r.code} (${r.name})');
         final stops = matchedStopsByRouteId[r.id] ?? const <RouteStop>[];
         if (stops.isNotEmpty) {
-          buffer.writeln('  STOPS:');
-          for (final s in stops) {
+          final List<RouteStop> sampledStops;
+          if (stops.length <= 15) {
+            sampledStops = stops;
+          } else {
+            final pickedIdx = <int>{0, stops.length - 1};
+            for (var i = 0; i < stops.length; i++) {
+              if (entityTokens.isNotEmpty &&
+                  matchesFields([stops[i].stopName])) {
+                pickedIdx.add(i);
+                if (pickedIdx.length >= 15) break;
+              }
+            }
+            if (pickedIdx.length < 15) {
+              final slots = 15 - pickedIdx.length;
+              for (var k = 1; k <= slots; k++) {
+                final idx = ((k * (stops.length - 1)) / (slots + 1)).round();
+                pickedIdx.add(idx);
+              }
+            }
+            final sortedIdx = pickedIdx.toList()..sort();
+            sampledStops = [for (final i in sortedIdx) stops[i]];
+          }
+          buffer.writeln(
+            '  STOPS (${sampledStops.length} of ${stops.length}):',
+          );
+          for (final s in sampledStops) {
             final stopCoords = s.hasCoordinates
                 ? '${s.latitude!.toStringAsFixed(5)}, ${s.longitude!.toStringAsFixed(5)}'
                 : 'no coordinates';
@@ -653,6 +873,9 @@ class GeminiAssistantService implements AssistantService {
     return _GroundingSearchResult(
       recordsContext: buffer.toString().trim(),
       citations: citations.toSet().toList(),
+      placeCount: topPlaces.length,
+      routeCount: topRoutes.length,
+      zoneCount: matchedZones.length,
     );
   }
 

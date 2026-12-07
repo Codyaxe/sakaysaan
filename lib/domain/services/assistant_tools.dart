@@ -554,7 +554,7 @@ class AssistantToolbox {
         if (resolvedModes.isNotEmpty)
           'preferred_modes': [for (final m in resolvedModes) m.label],
         'money_vs_speed_ratio': ratio,
-        ...cappedResult.toJson(),
+        ...cappedResult.toJson(includePolylines: false),
       },
       citations: cappedResult.citations,
       errorMessage: cappedResult.hasOptions ? null : cappedResult.failureReason,

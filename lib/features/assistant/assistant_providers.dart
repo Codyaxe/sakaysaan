@@ -9,18 +9,22 @@ class AssistantChatState {
   const AssistantChatState({
     this.messages = const [],
     this.isSending = false,
+    this.liveThoughts = const [],
   });
 
   final List<ChatMessage> messages;
   final bool isSending;
+  final List<String> liveThoughts;
 
   AssistantChatState copyWith({
     List<ChatMessage>? messages,
     bool? isSending,
+    List<String>? liveThoughts,
   }) {
     return AssistantChatState(
       messages: messages ?? this.messages,
       isSending: isSending ?? this.isSending,
+      liveThoughts: liveThoughts ?? this.liveThoughts,
     );
   }
 }
@@ -57,22 +61,32 @@ class AssistantChatNotifier extends Notifier<AssistantChatState> {
     state = state.copyWith(
       messages: [...state.messages, userMessage],
       isSending: true,
+      liveThoughts: const [],
     );
 
     final service = ref.read(assistantServiceProvider);
-    final reply = await service.ask(trimmed);
+    final reply = await service.ask(
+      trimmed,
+      onThought: (thought) {
+        state = state.copyWith(
+          liveThoughts: [...state.liveThoughts, thought],
+        );
+      },
+    );
 
     final botMessage = ChatMessage(
       id: 'a_${++_counter}',
       isUser: false,
       text: reply.text,
       citations: reply.citations,
+      thoughts: reply.thoughts,
       timestamp: DateTime.now(),
     );
 
     state = state.copyWith(
       messages: [...state.messages, botMessage],
       isSending: false,
+      liveThoughts: const [],
     );
   }
 }

@@ -10,6 +10,7 @@ class SqliteTransitRepository
         TransitRepository,
         RouteQueryableRepository,
         BatchRouteStopsRepository,
+        BatchFixedFareRepository,
         FareRuleQueryableRepository {
   const SqliteTransitRepository(this._db);
 
@@ -273,6 +274,23 @@ class SqliteTransitRepository
     );
     if (rows.isEmpty) return null;
     return _mapFixedFare(rows.first);
+  }
+
+  @override
+  Future<List<FixedFare>> getFixedFaresForPlaceIds(
+    Iterable<String> placeIds,
+  ) async {
+    final ids = placeIds.toSet().take(200).toList(growable: false);
+    if (ids.length < 2) return const [];
+    final placeholders = List.filled(ids.length, '?').join(',');
+    final rows = await _db.query(
+      'fixed_fares',
+      where:
+          'origin_place_id IN ($placeholders) AND '
+          'destination_place_id IN ($placeholders)',
+      whereArgs: [...ids, ...ids],
+    );
+    return rows.map(_mapFixedFare).toList();
   }
 
   @override
