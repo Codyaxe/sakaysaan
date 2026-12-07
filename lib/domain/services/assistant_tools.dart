@@ -162,6 +162,9 @@ class AssistantToolbox {
 
   final Map<String, TripPlanOption> _plannedOptionsById = {};
 
+  TripPlanOption? getCachedOption(String optionId) =>
+      _plannedOptionsById[optionId.trim()];
+
   static const List<AssistantToolDefinition> toolDefinitions = [
     AssistantToolDefinition(
       name: AssistantToolName.getUserLocation,
@@ -402,6 +405,11 @@ class AssistantToolbox {
         .split(RegExp(r'\s+'))
         .where((t) => t.isNotEmpty)
         .toList();
+    final uniqueTokens = tokens.toSet().toList();
+    final bigrams = <String>[
+      for (var i = 0; i < tokens.length - 1; i++)
+        '${tokens[i]} ${tokens[i + 1]}',
+    ];
 
     final localPlaces = await repository.getPlaces();
     final scoredLocal = <({Place place, int score})>[];
@@ -415,12 +423,19 @@ class AssistantToolbox {
       } else if (nameLower.startsWith(normalizedQuery)) {
         score = 80;
       } else if (nameLower.contains(normalizedQuery)) {
-        score = 60;
+        score = 65;
+      } else if (uniqueTokens.length > 1 &&
+          uniqueTokens.every(
+            (t) => nameLower.contains(t) || catLower.contains(t),
+          )) {
+        score = 50;
+      } else if (bigrams.any((bg) => nameLower.contains(bg))) {
+        score = 45;
       } else if (catLower.contains(normalizedQuery)) {
-        score = 40;
-      } else if (tokens.length > 1 &&
-          tokens.every((t) => nameLower.contains(t) || catLower.contains(t))) {
-        score = 30;
+        score = 35;
+      } else if (uniqueTokens.length >= 2 &&
+          uniqueTokens.where((t) => nameLower.contains(t)).length >= 2) {
+        score = 25;
       }
       if (score > 0) {
         scoredLocal.add((place: place, score: score));

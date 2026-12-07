@@ -13,6 +13,8 @@ import '../../core/widgets/sample_data_banner.dart';
 import '../../core/widgets/vehicle_logo.dart';
 import '../../domain/models/data_models.dart';
 import '../assistant/assistant_providers.dart';
+import '../assistant/assistant_route_preview_cards.dart';
+import '../assistant/assistant_thoughts_panel.dart';
 import '../assistant/formatted_chat_text.dart';
 import '../bookmarks/bookmarks_providers.dart';
 import '../routes/route_detail_screen.dart';
@@ -5249,9 +5251,45 @@ class _AiAssistantSheet extends ConsumerWidget {
           Expanded(
             child: ListView.separated(
               padding: const EdgeInsets.all(14),
-              itemCount: chatState.messages.length,
+              itemCount:
+                  chatState.messages.length + (chatState.isSending ? 1 : 0),
               separatorBuilder: (_, _) => const SizedBox(height: 10),
               itemBuilder: (context, index) {
+                if (chatState.isSending && index == chatState.messages.length) {
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Padding(
+                        padding: EdgeInsets.only(top: 6),
+                        child: _AnimatedFlowingAiGradient(
+                          child: Icon(
+                            Icons.auto_awesome,
+                            size: 30,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 14,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                          child: AssistantThoughtsPanel(
+                            thoughts: chatState.liveThoughts,
+                            isLive: true,
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                }
+
                 final msg = chatState.messages[index];
                 if (msg.isUser) {
                   return Align(
@@ -5307,6 +5345,13 @@ class _AiAssistantSheet extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
+                            if (msg.thoughts.isNotEmpty) ...[
+                              AssistantThoughtsPanel(
+                                thoughts: msg.thoughts,
+                                isLive: false,
+                              ),
+                              const SizedBox(height: 6),
+                            ],
                             FormattedChatText(
                               msg.text,
                               style: const TextStyle(
@@ -5316,16 +5361,16 @@ class _AiAssistantSheet extends ConsumerWidget {
                                 color: AppColors.textPrimary,
                               ),
                             ),
-                            if (msg.citations.isNotEmpty) ...[
-                              const SizedBox(height: 6),
-                              Text(
-                                'Based on: ${msg.citations.join(', ')}',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  height: 16 / 12,
-                                  fontWeight: FontWeight.w500,
-                                  color: AppColors.dimmerText,
-                                ),
+                            if (msg.suggestedOptions.isNotEmpty) ...[
+                              const SizedBox(height: 10),
+                              AssistantRoutePreviewCards(
+                                options: msg.suggestedOptions,
+                                onPreview: (option) {
+                                  ref
+                                      .read(exploreUiProvider.notifier)
+                                      .loadPlannedTrip(option);
+                                  onClose();
+                                },
                               ),
                             ],
                           ],
@@ -5337,21 +5382,6 @@ class _AiAssistantSheet extends ConsumerWidget {
               },
             ),
           ),
-          if (chatState.isSending)
-            const Padding(
-              padding: EdgeInsets.only(left: 24, bottom: 4),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'AI is thinking . . .',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.dimmerText,
-                  ),
-                ),
-              ),
-            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(15, 6, 15, 14),
             child: Container(

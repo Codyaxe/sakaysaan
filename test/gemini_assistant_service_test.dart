@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -16,6 +17,8 @@ import 'package:sakaysaan/domain/services/distance_service.dart';
 import 'package:sakaysaan/domain/services/fare_calculator.dart';
 import 'package:sakaysaan/domain/services/trip_planner_service.dart';
 import 'package:sakaysaan/features/assistant/assistant_screen.dart';
+import 'package:sakaysaan/features/explore/explore_providers.dart';
+import 'package:sakaysaan/features/explore/explore_screen.dart';
 
 class _EmptyTransitRepository implements TransitRepository {
   @override
@@ -270,7 +273,7 @@ void main() {
     );
   });
 
-  test('supports tool calls and displays "Based on: ..." citations under answers in UI', () async {
+  test('supports tool calls and collects grounded citations in reply', () async {
     var callCount = 0;
     final repo = _PopulatedTransitRepository();
     final toolbox = AssistantToolbox(
@@ -342,53 +345,58 @@ void main() {
     );
   });
 
-  testWidgets('AssistantScreen displays "Based on: ..." records under answer', (tester) async {
-    final repo = _PopulatedTransitRepository();
-    final mockClient = MockClient((request) async {
-      return http.Response(
-        jsonEncode({
-          'candidates': [
-            {
-              'content': {
-                'parts': [
-                  {'text': 'Minimum jeepney fare is PHP 14.00.'},
-                ],
+  testWidgets(
+    'AssistantScreen hides "Based on:" footer while keeping grounded citations on service reply',
+    (tester) async {
+      final repo = _PopulatedTransitRepository();
+      final mockClient = MockClient((request) async {
+        return http.Response(
+          jsonEncode({
+            'candidates': [
+              {
+                'content': {
+                  'parts': [
+                    {'text': 'Minimum jeepney fare is PHP 14.00.'},
+                  ],
+                },
               },
-            },
-          ],
-        }),
-        200,
+            ],
+          }),
+          200,
+        );
+      });
+
+      final service = GeminiAssistantService(
+        repository: repo,
+        httpClient: mockClient,
+        apiKey: 'secret-test-key',
       );
-    });
 
-    final service = GeminiAssistantService(
-      repository: repo,
-      httpClient: mockClient,
-      apiKey: 'secret-test-key',
-    );
+      final directReply = await service.ask('What is the jeepney fare?');
+      expect(directReply.citations, isNotEmpty);
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          transitRepositoryProvider.overrideWithValue(repo),
-          assistantServiceProvider.overrideWithValue(service),
-        ],
-        child: const MaterialApp(home: Scaffold(body: AssistantScreen())),
-      ),
-    );
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            transitRepositoryProvider.overrideWithValue(repo),
+            assistantServiceProvider.overrideWithValue(service),
+          ],
+          child: const MaterialApp(home: Scaffold(body: AssistantScreen())),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    await tester.enterText(
-      find.byType(TextField),
-      'What is the jeepney fare?',
-    );
-    await tester.tap(find.byIcon(Icons.send));
-    await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byType(TextField),
+        'What is the jeepney fare?',
+      );
+      await tester.tap(find.byIcon(Icons.send));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Minimum jeepney fare is PHP 14.00.'), findsOneWidget);
-    expect(find.textContaining('Based on:'), findsOneWidget);
-    expect(find.textContaining('Fare Rule: Jeepney'), findsOneWidget);
-  });
+      expect(find.text('Minimum jeepney fare is PHP 14.00.'), findsOneWidget);
+      expect(find.textContaining('Based on:'), findsNothing);
+    },
+  );
 
   mainToolFallbackTests();
 }
@@ -895,6 +903,328 @@ void mainToolFallbackTests() {
       expect(find.text('2. Found 1 route option(s)'), findsOneWidget);
     },
   );
+
+  test(
+    'searchPlace matches Market Market variations via bigrams for "bgc market market" and deduplicates repeated tokens',
+    () async {
+      final repo = _MarketVariationsRepository();
+      final toolbox = AssistantToolbox(
+        repository: repo,
+        geocodingService: const NoOpGeocodingService(),
+        tripPlannerService: DefaultTripPlannerService(
+          repository: repo,
+          roadRouteService: const HaversineDistanceService(),
+          fareCalculator: const FareCalculator(),
+        ),
+      );
+
+      final bgcMM = await toolbox.searchPlace(query: 'bgc market market');
+      expect(bgcMM.success, isTrue);
+      final bgcNames = [
+        for (final m in bgcMM.data['matches'] as List<dynamic>)
+          (m as Map<String, dynamic>)['name'] as String,
+      ];
+      expect(
+        bgcNames,
+        containsAll(['Market Market', 'Market Market Transport Hub']),
+      );
+      expect(bgcNames, isNot(contains('678 Wet & Dry Market')));
+
+      final mm = await toolbox.searchPlace(query: 'market market');
+      expect(mm.success, isTrue);
+      final mmNames = [
+        for (final m in mm.data['matches'] as List<dynamic>)
+          (m as Map<String, dynamic>)['name'] as String,
+      ];
+      expect(mmNames.first, equals('Market Market'));
+      expect(mmNames, isNot(contains('678 Wet & Dry Market')));
+    },
+  );
+
+  test(
+    'GeminiAssistantService attaches suggestedOptions across multiple plan_trip calls with intact polylines',
+    () async {
+      final repo = _PopulatedTransitRepository();
+      final toolbox = AssistantToolbox(
+        repository: repo,
+        geocodingService: const NoOpGeocodingService(),
+        tripPlannerService: DefaultTripPlannerService(
+          repository: repo,
+          roadRouteService: const HaversineDistanceService(),
+          fareCalculator: const FareCalculator(),
+        ),
+        fetchUserLocation: () async => const LatLng(13.9415, 121.1515),
+      );
+
+      var round = 0;
+      final mockClient = MockClient((request) async {
+        round++;
+        if (round == 1) {
+          return http.Response(
+            jsonEncode({
+              'candidates': [
+                {
+                  'content': {
+                    'parts': [
+                      {
+                        'functionCall': {
+                          'name': 'plan_trip',
+                          'args': {
+                            'origin_lat': 13.9415,
+                            'origin_lng': 121.1515,
+                            'origin_name': 'Current Location',
+                            'destination_lat': 13.9565,
+                            'destination_lng': 121.1636,
+                            'destination_name': 'Market Market Transport Hub',
+                            'max_walking_km': 3.0,
+                          },
+                        },
+                      },
+                      {
+                        'functionCall': {
+                          'name': 'plan_trip',
+                          'args': {
+                            'origin_lat': 13.9415,
+                            'origin_lng': 121.1515,
+                            'origin_name': 'Current Location',
+                            'destination_lat': 13.9570,
+                            'destination_lng': 121.1640,
+                            'destination_name': 'Market Market NB/Staffhouse',
+                            'max_walking_km': 3.0,
+                          },
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            }),
+            200,
+          );
+        }
+        return http.Response(
+          jsonEncode({
+            'candidates': [
+              {
+                'content': {
+                  'parts': [
+                    {'text': 'Here are two route options you can preview.'},
+                  ],
+                },
+              },
+            ],
+          }),
+          200,
+        );
+      });
+
+      final service = GeminiAssistantService(
+        repository: repo,
+        toolbox: toolbox,
+        httpClient: mockClient,
+        apiKey: 'secret-test-key',
+      );
+
+      final reply = await service.ask('Navigate me to SM City Lipa');
+      expect(reply.suggestedOptions.length, 2);
+      expect(
+        reply.suggestedOptions.map((o) => o.destinationName),
+        containsAll([
+          'Market Market Transport Hub',
+          'Market Market NB/Staffhouse',
+        ]),
+      );
+      expect(
+        reply.suggestedOptions.first.legs.first.polyline.length,
+        greaterThanOrEqualTo(2),
+      );
+    },
+  );
+
+  testWidgets(
+    'AssistantScreen renders Preview on map cards and tapping loads that option into ExploreUiNotifier',
+    (tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          assistantServiceProvider.overrideWithValue(
+            _FakeThoughtAssistantService(options: [_samplePreviewOption]),
+          ),
+          selectedTabProvider.overrideWith(() => _SpyTabNotifier()),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: Scaffold(body: AssistantScreen()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), 'Navigate to Market Market');
+      await tester.tap(find.byTooltip('Send'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Preview on map'), findsOneWidget);
+      expect(find.textContaining('BGC-15'), findsOneWidget);
+      expect(find.textContaining('Based on:'), findsNothing);
+
+      await tester.tap(find.text('Preview on map'));
+      await tester.pumpAndSettle();
+
+      expect(container.read(selectedTabProvider), 0);
+      expect(
+        container.read(exploreUiProvider).createdStops,
+        isNotEmpty,
+      );
+    },
+  );
+
+  testWidgets(
+    'Explore AI sheet renders Thoughts dropdown, Preview on map cards, and no Based on footer',
+    (tester) async {
+      final repo = _MarketVariationsRepository();
+      final container = ProviderContainer(
+        overrides: [
+          transitRepositoryProvider.overrideWithValue(repo),
+          mapTileProviderProvider.overrideWithValue(_TestTileProvider()),
+          assistantServiceProvider.overrideWithValue(
+            _FakeThoughtAssistantService(options: [_samplePreviewOption]),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: Scaffold(body: ExploreScreen()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Ask SakaySaan AI'));
+      await tester.pump(const Duration(milliseconds: 200));
+
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Ask the AI where do you want to go?'),
+        'Navigate to Market Market',
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.text('Thoughts (2 steps)'), findsOneWidget);
+      expect(find.text('Preview on map'), findsOneWidget);
+      expect(find.textContaining('Based on:'), findsNothing);
+
+      await tester.tap(find.text('Thoughts (2 steps)'));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(
+        find.text('1. Searching local transit records...'),
+        findsOneWidget,
+      );
+      expect(find.text('2. Found 1 route option(s)'), findsOneWidget);
+    },
+  );
+}
+
+const _samplePreviewOption = TripPlanOption(
+  optionId: 'opt_preview_1',
+  label: 'balanced',
+  originName: 'PITX',
+  origin: LatLng(14.5110, 120.9917),
+  destinationName: 'Market Market Transport Hub',
+  destination: LatLng(14.5472, 121.0554),
+  legs: [
+    TripPlanLeg(
+      mode: PlannedLegMode.jeepney,
+      fromName: 'PITX',
+      toName: 'Market Market Transport Hub',
+      from: LatLng(14.5110, 120.9917),
+      to: LatLng(14.5472, 121.0554),
+      distanceKm: 12.4,
+      durationMinutes: 35,
+      fare: 45,
+      isEstimate: false,
+      polyline: [LatLng(14.5110, 120.9917), LatLng(14.5472, 121.0554)],
+      jeepneyRoute: JeepneyRoute(
+        id: 'route_bgc_15',
+        code: 'BGC-15',
+        name: 'Route 15: BGC - PITX',
+        origin: 'PITX',
+        destination: 'Market Market',
+        mode: TransportMode.bus,
+        notes: null,
+        source: 'test',
+        lastVerified: '2026-12-07',
+        isSample: false,
+      ),
+    ),
+  ],
+  totalFarePhp: 45,
+  totalDistanceKm: 12.4,
+  totalDurationMinutes: 35,
+  walkingDistanceKm: 0.1,
+  transfers: 0,
+  fareIsEstimate: false,
+);
+
+class _SpyTabNotifier extends SelectedTabNotifier {
+  @override
+  int build() => 2;
+}
+
+class _TestTileProvider extends TileProvider {
+  static final _transparentPng = base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+  );
+
+  @override
+  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) {
+    return MemoryImage(_transparentPng);
+  }
+}
+
+class _MarketVariationsRepository extends _EmptyTransitRepository {
+  @override
+  Future<List<Place>> getPlaces() async => const [
+        Place(
+          id: 'p_mm_1',
+          name: 'Market Market',
+          category: 'Bus Stop',
+          latitude: 14.549241,
+          longitude: 121.055349,
+          source: 'BiyaheLink / OSM',
+          lastVerified: '2026-11-25',
+          isSample: false,
+        ),
+        Place(
+          id: 'p_mm_2',
+          name: 'Market Market Transport Hub',
+          category: 'Bus Stop',
+          latitude: 14.547252,
+          longitude: 121.055360,
+          source: 'BiyaheLink / OSM',
+          lastVerified: '2026-11-25',
+          isSample: false,
+        ),
+        Place(
+          id: 'p_678',
+          name: '678 Wet & Dry Market',
+          category: 'Jeepney Stop',
+          latitude: 14.423514,
+          longitude: 120.964470,
+          source: 'BiyaheLink / OSM',
+          lastVerified: '2026-11-25',
+          isSample: false,
+        ),
+      ];
 }
 
 class _ManyMarketPlacesRepository extends _EmptyTransitRepository {
@@ -937,7 +1267,9 @@ class _ManyMarketPlacesRepository extends _EmptyTransitRepository {
 }
 
 class _FakeThoughtAssistantService implements AssistantService {
-  const _FakeThoughtAssistantService();
+  const _FakeThoughtAssistantService({this.options = const []});
+
+  final List<TripPlanOption> options;
 
   @override
   Future<AssistantReply> ask(
@@ -946,13 +1278,14 @@ class _FakeThoughtAssistantService implements AssistantService {
   }) async {
     onThought?.call('Searching local transit records...');
     onThought?.call('Found 1 route option(s)');
-    return const AssistantReply(
+    return AssistantReply(
       text: 'Take BGC Bus to Market! Market!.',
-      citations: ['Place: BGC/Market Market'],
-      thoughts: [
+      citations: const ['Place: BGC/Market Market'],
+      thoughts: const [
         'Searching local transit records...',
         'Found 1 route option(s)',
       ],
+      suggestedOptions: options,
     );
   }
 }

@@ -1,13 +1,17 @@
+import 'trip_planner_service.dart';
+
 class AssistantReply {
   const AssistantReply({
     required this.text,
     this.citations = const [],
     this.thoughts = const [],
+    this.suggestedOptions = const [],
   });
 
   final String text;
   final List<String> citations;
   final List<String> thoughts;
+  final List<TripPlanOption> suggestedOptions;
 }
 
 class ChatMessage {
@@ -18,6 +22,7 @@ class ChatMessage {
     required this.timestamp,
     this.citations = const [],
     this.thoughts = const [],
+    this.suggestedOptions = const [],
   });
 
   final String id;
@@ -26,6 +31,7 @@ class ChatMessage {
   final DateTime timestamp;
   final List<String> citations;
   final List<String> thoughts;
+  final List<TripPlanOption> suggestedOptions;
 }
 
 abstract interface class AssistantService {

@@ -8,6 +8,7 @@ import '../../domain/models/data_models.dart';
 import '../../domain/repositories/transit_repository.dart';
 import '../../domain/services/assistant_service.dart';
 import '../../domain/services/assistant_tools.dart';
+import '../../domain/services/trip_planner_service.dart';
 
 class _GroundingSearchResult {
   const _GroundingSearchResult({
@@ -67,16 +68,16 @@ class GeminiAssistantService implements AssistantService {
       'Never suggest a route, fare, or time that is not in the records or tool results. '
       'When the user wants to go, commute, route, or navigate somewhere: '
       '1) If no starting point is given, call get_user_location first to get the user\'s current coordinates. '
-      '2) If a place is missing coordinates, call search_place. '
-      '3) Call plan_trip with origin and destination coordinates to find valid route options and fares. '
-      '4) When plan_trip succeeds and the user asked to go, route, navigate, or show a trip, call load_trip_on_map with the chosen option_id to put the route onto the map. '
+      '2) If a place is missing coordinates or has multiple stop/terminal variations (for example "Market Market", "Market Market Transport Hub", or "Market Market NB/Staffhouse"), call search_place to inspect the matches. '
+      '3) Call plan_trip with origin and destination coordinates to find valid route options and fares. If search_place returned multiple stop variations, try plan_trip on the top distinct variations so all connecting options are covered. '
+      '4) All route options returned by plan_trip (up to 5) automatically appear as interactive Preview on map cards below your reply so the user can compare and tap any route to view it on the map; also call load_trip_on_map when the user asks to immediately show/navigate a route or pick one clear option. '
       '5) Always respect the USER_PERSONALIZATION settings when provided (maximum budget, walking threshold, preferred transport modes, discounted fare, and money-vs-speed priority). '
       '6) Follow vehicle boarding rules strictly: '
       'Stop-based vehicles (Bus, UV Express/Share Taxi, Ferry, Motorboat, Light Rail, Subway, Railway, Train, Tricycle, Van, and P2P routes) board and alight ONLY at defined stops, stations, terminals, or ports—never tell commuters to hail or drop off at arbitrary coordinates along the polyline. '
       'Flexible-route vehicles (Jeepneys, excluding P2P) may board or alight along permitted passing road/highway corridors near their destination or origin. '
       '7) Avoid recommending long walks (around 30+ minutes or over 1.2 km): prefer multi-route stitched rides, transfers at connecting stops, or tricycle feeders returned by plan_trip. '
-      '8) When many route options exist, prioritize options matching the user\'s preferred transport modes first and present at most 5 route options. '
-      'Keep answers concise, factual, and cite the route codes, stops/places, zones, or fare rules used.';
+      '8) Present at most 5 route options (prioritizing options matching the user\'s preferred transport modes first) concisely so the user can preview and pick among possible routes. '
+      'Keep answers concise, factual, and cite the route codes or stops used.';
 
   static const Set<String> _stopWords = {
     'a', 'an', 'the', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'from',
@@ -296,6 +297,8 @@ class GeminiAssistantService implements AssistantService {
     ];
 
     final allCitations = <String>{...grounding.citations};
+    final suggestedOptions = <TripPlanOption>[];
+    final seenOptionKeys = <String>{};
     var includeThoughts = _supportsThinkingConfig(model);
 
     try {
@@ -419,6 +422,31 @@ class GeminiAssistantService implements AssistantService {
               AssistantToolCall(name: name, arguments: args),
             );
             recordThought(_summarizeToolResult(name, toolResult));
+            if (name == 'plan_trip' && toolResult.success) {
+              final rawOpts = toolResult.data['options'];
+              if (rawOpts is List) {
+                for (final item in rawOpts) {
+                  if (suggestedOptions.length >= 5) break;
+                  if (item is! Map<String, dynamic>) continue;
+                  final optId = item['option_id']?.toString() ?? '';
+                  final resolved =
+                      (optId.isNotEmpty
+                          ? toolbox!.getCachedOption(optId)
+                          : null) ??
+                      TripPlanOption.fromJson(item);
+                  final routeCodes = resolved.legs
+                      .where((l) => l.jeepneyRoute != null)
+                      .map((l) => l.jeepneyRoute!.code)
+                      .join('>');
+                  final dedupeKey =
+                      '${resolved.destinationName.toLowerCase()}|$routeCodes|'
+                      '${resolved.totalDistanceKm.toStringAsFixed(1)}';
+                  if (seenOptionKeys.add(dedupeKey)) {
+                    suggestedOptions.add(resolved);
+                  }
+                }
+              }
+            }
             allCitations.addAll(toolResult.citations);
             final callId = fc['id'];
             responseParts.add({
@@ -442,6 +470,7 @@ class GeminiAssistantService implements AssistantService {
           text: replyText,
           citations: allCitations.toList(),
           thoughts: currentThoughts(),
+          suggestedOptions: List<TripPlanOption>.unmodifiable(suggestedOptions),
         );
       }
 

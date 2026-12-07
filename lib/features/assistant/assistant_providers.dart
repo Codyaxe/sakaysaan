@@ -80,6 +80,7 @@ class AssistantChatNotifier extends Notifier<AssistantChatState> {
       text: reply.text,
       citations: reply.citations,
       thoughts: reply.thoughts,
+      suggestedOptions: reply.suggestedOptions,
       timestamp: DateTime.now(),
     );
 

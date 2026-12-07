@@ -2168,9 +2168,52 @@ void main() {
         routeGeometryStore: geomStore,
       );
 
+      final origins = <(String, LatLng)>[
+        ('SM City Lipa Grand Terminal', const LatLng(13.954163, 121.162019)),
+        ('Robinsons Place Lipa', const LatLng(13.9412, 121.1508)),
+        ('De La Salle Lipa', const LatLng(13.9412, 121.1474)),
+        ('Batangas City Grand Terminal', const LatLng(13.7900, 121.0622)),
+      ];
+
+      for (final (originName, originCoord) in origins) {
+        final result = await planner.planTrip(
+          TripPlanRequest(
+            originName: originName,
+            origin: originCoord,
+            destinationName: 'BGC/Market Market',
+            destination: const LatLng(14.548678, 121.056457),
+            maxWalkingKm: 1.2,
+            maxTransfers: 2,
+          ),
+        );
+
+        expect(
+          result.hasOptions,
+          isTrue,
+          reason: '$originName -> BGC failed: ${result.failureReason}',
+        );
+        expect(result.options.length, lessThanOrEqualTo(5));
+        for (final opt in result.options) {
+          expect(opt.walkingDistanceKm, lessThanOrEqualTo(1.2));
+          expect(opt.transfers, lessThanOrEqualTo(2));
+          expect(opt.legs.where((l) => l.jeepneyRoute != null), isNotEmpty);
+        }
+      }
+    },
+  );
+
+  test(
+    'Long-distance trip with no transit routes does not blame maxWalkingKm from rejected walk-only fallback',
+    () async {
+      final planner = DefaultTripPlannerService(
+        repository: _MultiModeFakeRepository(const []),
+        roadRouteService: const HaversineDistanceService(),
+        fareCalculator: const FareCalculator(),
+      );
+
       final result = await planner.planTrip(
         const TripPlanRequest(
-          originName: 'SM City Lipa Grand Terminal',
+          originName: 'Lipa',
           origin: LatLng(13.954163, 121.162019),
           destinationName: 'BGC/Market Market',
           destination: LatLng(14.548678, 121.056457),
@@ -2179,13 +2222,16 @@ void main() {
         ),
       );
 
-      expect(result.hasOptions, isTrue, reason: result.failureReason);
-      expect(result.options.length, lessThanOrEqualTo(5));
-      for (final opt in result.options) {
-        expect(opt.walkingDistanceKm, lessThanOrEqualTo(1.2));
-        expect(opt.transfers, lessThanOrEqualTo(2));
-        expect(opt.legs.where((l) => l.jeepneyRoute != null), isNotEmpty);
-      }
+      expect(result.hasOptions, isFalse);
+      expect(result.failureReason, isNotNull);
+      expect(
+        result.failureReason,
+        contains('No connecting transit route found'),
+      );
+      expect(
+        result.failureReason,
+        isNot(contains('exceed the maximum walking distance')),
+      );
     },
   );
 }

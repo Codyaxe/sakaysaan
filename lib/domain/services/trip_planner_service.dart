@@ -814,14 +814,30 @@ class DefaultTripPlannerService implements TripPlannerService {
     }
 
     // Apply hard constraints (walking limit, transfer limit, optional budget).
-    var walkRejected = 0;
+    var transitWalkRejected = 0;
+    double? minTransitWalkKm;
+    double? minShortWalkOnlyKm;
     var transferRejected = 0;
     var budgetRejected = 0;
     final feasible = <TripPlanOption>[];
 
     for (final opt in candidates) {
       if (opt.walkingDistanceKm > request.maxWalkingKm) {
-        walkRejected++;
+        final hasTransitLeg = opt.legs.any(
+          (l) => l.mode != PlannedLegMode.walk,
+        );
+        if (hasTransitLeg) {
+          transitWalkRejected++;
+          if (minTransitWalkKm == null ||
+              opt.walkingDistanceKm < minTransitWalkKm) {
+            minTransitWalkKm = opt.walkingDistanceKm;
+          }
+        } else if (opt.walkingDistanceKm <= 8.0) {
+          if (minShortWalkOnlyKm == null ||
+              opt.walkingDistanceKm < minShortWalkOnlyKm) {
+            minShortWalkOnlyKm = opt.walkingDistanceKm;
+          }
+        }
         continue;
       }
       if (opt.transfers > request.maxTransfers) {
@@ -838,12 +854,25 @@ class DefaultTripPlannerService implements TripPlannerService {
     }
 
     if (feasible.isEmpty) {
-      String reason = 'No local transit route found connecting these points within constraints.';
-      String relaxation = 'Try selecting points closer to a jeepney route or tricycle zone.';
-      if (walkRejected > 0 && transferRejected == 0 && budgetRejected == 0) {
+      String reason =
+          'No connecting transit route found between ${request.originName} and ${request.destinationName} within current constraints.';
+      String relaxation =
+          'Try selecting points closer to a jeepney route or tricycle zone, or increase your Walking Threshold in Settings.';
+      if (transitWalkRejected > 0 &&
+          transferRejected == 0 &&
+          budgetRejected == 0 &&
+          minTransitWalkKm != null) {
         reason =
-            'All found options exceed the maximum walking distance of ${request.maxWalkingKm.toStringAsFixed(2)} km.';
-        relaxation = 'Increase max walking distance to see transit options.';
+            'Found transit options require at least ${minTransitWalkKm.toStringAsFixed(2)} km of walking, exceeding your ${request.maxWalkingKm.toStringAsFixed(2)} km limit.';
+        relaxation =
+            'Increase your Walking Threshold in Settings (try ${(minTransitWalkKm + 0.2).toStringAsFixed(1)} km).';
+      } else if (minShortWalkOnlyKm != null &&
+          transferRejected == 0 &&
+          budgetRejected == 0) {
+        reason =
+            'No transit route found; direct walking is ${minShortWalkOnlyKm.toStringAsFixed(2)} km, exceeding your ${request.maxWalkingKm.toStringAsFixed(2)} km limit.';
+        relaxation =
+            'Increase your Walking Threshold in Settings to allow walking or reach a nearby stop.';
       } else if (budgetRejected > 0) {
         reason =
             'All found options exceed the maximum budget of PHP ${request.maxBudgetPhp!.toStringAsFixed(2)}.';
@@ -2009,11 +2038,9 @@ class DefaultTripPlannerService implements TripPlannerService {
       for (final r in destRoutes) r.route.id: r,
     };
 
-    Future<_BridgeMatch?> findRouteBridge(
+    Future<List<_BridgeMatch>> findRouteBridgeMatches(
       LatLng from,
       LatLng to,
-      String excludeA,
-      String excludeB,
     ) async {
       final fromBox = BoundingBox(
         minLat: from.latitude - 0.015,
@@ -2028,12 +2055,7 @@ class DefaultTripPlannerService implements TripPlannerService {
         maxLng: to.longitude + 0.015,
       );
       final midRoutes = (await repository.queryRoutes(bounds: fromBox))
-          .where(
-            (r) =>
-                r.id != excludeA &&
-                r.id != excludeB &&
-                (!r.hasBounds || r.intersectsBounds(toBox)),
-          )
+          .where((r) => !r.hasBounds || r.intersectsBounds(toBox))
           .toList(growable: false);
       final missingBridgeIds = [
         for (final r in midRoutes)
@@ -2042,8 +2064,7 @@ class DefaultTripPlannerService implements TripPlannerService {
       final batchBridgeStops = missingBridgeIds.isEmpty
           ? const <String, List<RouteStop>>{}
           : await repository.getRouteStopsBatch(missingBridgeIds);
-      _BridgeMatch? best;
-      var bestWalk = double.infinity;
+      final matches = <_BridgeMatch>[];
       for (final route in midRoutes) {
         var loaded = bridgeCandidatePool[route.id];
         if (loaded == null) {
@@ -2081,20 +2102,19 @@ class DefaultTripPlannerService implements TripPlannerService {
             gpxSegments: loaded.gpxSegments,
             maxWalkingKm: bridgeWalkCapKm,
           );
-          if (m == null) continue;
-          final walk = m.boardWalkKm + m.alightWalkKm;
-          if (walk < bestWalk) {
-            bestWalk = walk;
-            best = _BridgeMatch(
-              loaded: loaded,
-              boardCoord: m.boardCoord,
-              alightCoord: m.alightCoord,
-              boardName: m.boardName,
-              alightName: m.alightName,
-              boardWalkKm: m.boardWalkKm,
-              alightWalkKm: m.alightWalkKm,
-              slicedTrack: m.slicedTrack,
-              hasRealTrackGeometry: m.hasRealTrackGeometry,
+          if (m != null) {
+            matches.add(
+              _BridgeMatch(
+                loaded: loaded,
+                boardCoord: m.boardCoord,
+                alightCoord: m.alightCoord,
+                boardName: m.boardName,
+                alightName: m.alightName,
+                boardWalkKm: m.boardWalkKm,
+                alightWalkKm: m.alightWalkKm,
+                slicedTrack: m.slicedTrack,
+                hasRealTrackGeometry: m.hasRealTrackGeometry,
+              ),
             );
           }
         } else {
@@ -2107,6 +2127,8 @@ class DefaultTripPlannerService implements TripPlannerService {
                         LatLng(s.latitude!, s.longitude!),
                     ],
                 ];
+          _BridgeMatch? bestForRoute;
+          var bestRouteWalk = double.infinity;
           for (final seg in segs) {
             final m = _bestHighwayPassByMatch(
               origin: from,
@@ -2122,9 +2144,9 @@ class DefaultTripPlannerService implements TripPlannerService {
               continue;
             }
             final walk = m.boardWalkKm + m.alightWalkKm;
-            if (walk < bestWalk) {
-              bestWalk = walk;
-              best = _BridgeMatch(
+            if (walk < bestRouteWalk) {
+              bestRouteWalk = walk;
+              bestForRoute = _BridgeMatch(
                 loaded: loaded,
                 boardCoord: m.boardCoord,
                 alightCoord: m.alightCoord,
@@ -2143,15 +2165,31 @@ class DefaultTripPlannerService implements TripPlannerService {
               );
             }
           }
+          if (bestForRoute != null) {
+            matches.add(bestForRoute);
+          }
         }
       }
-      return best;
+      matches.sort(
+        (a, b) => (a.boardWalkKm + a.alightWalkKm).compareTo(
+          b.boardWalkKm + b.alightWalkKm,
+        ),
+      );
+      if (matches.length > 3) return matches.sublist(0, 3);
+      return matches;
     }
 
-    final bridgeMemo = <String, _BridgeMatch?>{};
-    final maxBridgeSpanKm = math.max(15.0, directKm * 0.85);
+    final bridgeMemo = <String, List<_BridgeMatch>>{};
+    Future<List<_BridgeMatch>> lookupBridgeMatches(LatLng from, LatLng to) async {
+      final memoKey =
+          '${from.latitude.toStringAsFixed(4)},${from.longitude.toStringAsFixed(4)}'
+          '->${to.latitude.toStringAsFixed(4)},${to.longitude.toStringAsFixed(4)}';
+      return bridgeMemo[memoKey] ??= await findRouteBridgeMatches(from, to);
+    }
+
+    final maxBridgeSpanKm = math.max(15.0, directKm * 1.15);
     final pairGapDeg = request.maxTransfers >= 2
-        ? math.max(0.05, math.min(directKm * 0.85, 25.0) / 111.0)
+        ? math.max(0.05, math.min(maxBridgeSpanKm, 120.0) / 111.0)
         : 0.015;
 
     // Filter to routes that actually have reachable boarding/alighting anchors
@@ -2194,8 +2232,8 @@ class DefaultTripPlannerService implements TripPlannerService {
         if (walkCmp != 0) return walkCmp;
         return a.route.code.compareTo(b.route.code);
       });
-      if (anchored.length <= 25) return anchored;
-      return anchored.sublist(0, 25);
+      if (anchored.length <= 50) return anchored;
+      return anchored.sublist(0, 50);
     }
 
     final limitedOriginRoutes = rankAnchoredRoutes(
@@ -2206,6 +2244,7 @@ class DefaultTripPlannerService implements TripPlannerService {
       destRoutes,
       isOrigin: false,
     );
+    var feasibleStitchedEmitted = 0;
 
     for (final rA in limitedOriginRoutes) {
       final chainsA = originAnchors[rA.route.id];
@@ -2227,9 +2266,12 @@ class DefaultTripPlannerService implements TripPlannerService {
           _BridgeMatch? bridgeRoute,
         })? bestPair;
 
-        // Track closest unwalkable pair so we invoke at most ONE bridge lookup per (rA, rB) pair
-        // rather than calling async DB/GPX lookups inside the nested ex x en loops.
+        // Track up to 3 unwalkable bridge candidates per (rA, rB) pair (closest span,
+        // terminal-to-terminal, and closest exit->dest-origin) so multi-stop routes
+        // always test hub terminals like SM Lipa -> PITX while staying O(1) via memoization.
         var bestBridgeSpanScore = double.infinity;
+        var bestTerminalSpanScore = double.infinity;
+        var bestOriginHubScore = double.infinity;
         ({
           _RouteBoardChain chainA,
           _TransferNode exitA,
@@ -2239,9 +2281,33 @@ class DefaultTripPlannerService implements TripPlannerService {
           double rideAKm,
           double rideBKm,
         })? bridgeCandidate;
+        ({
+          _RouteBoardChain chainA,
+          _TransferNode exitA,
+          _RouteAlightChain chainB,
+          _TransferNode entryB,
+          double transferKm,
+          double rideAKm,
+          double rideBKm,
+        })? terminalBridgeCandidate;
+        ({
+          _RouteBoardChain chainA,
+          _TransferNode exitA,
+          _RouteAlightChain chainB,
+          _TransferNode entryB,
+          double transferKm,
+          double rideAKm,
+          double rideBKm,
+        })? originHubBridgeCandidate;
 
         for (final cA in chainsA) {
+          final minAccessWalk = originZones.isNotEmpty ? 0.0 : cA.boardWalkKm;
+          if (minAccessWalk > request.maxWalkingKm) continue;
           for (final cB in chainsB) {
+            final minEgressWalk = destZones.isNotEmpty ? 0.0 : cB.alightWalkKm;
+            if (minAccessWalk + minEgressWalk > request.maxWalkingKm) {
+              continue;
+            }
             final exitsForPair = <_TransferNode>[...cA.exits];
             if (cA.segment != null && cA.boardSegIdx != null) {
               for (final en in cB.entries) {
@@ -2308,6 +2374,54 @@ class DefaultTripPlannerService implements TripPlannerService {
               }
             }
 
+            if (request.maxTransfers >= 2 &&
+                cA.exits.isNotEmpty &&
+                cB.entries.isNotEmpty) {
+              final termEx = cA.exits.last;
+              final termEn = cB.entries.first;
+              final termRideA = HaversineDistanceService.computeHaversineKm(
+                cA.boardCoord.latitude,
+                cA.boardCoord.longitude,
+                termEx.coord.latitude,
+                termEx.coord.longitude,
+              );
+              final termRideB = HaversineDistanceService.computeHaversineKm(
+                termEn.coord.latitude,
+                termEn.coord.longitude,
+                cB.alightCoord.latitude,
+                cB.alightCoord.longitude,
+              );
+              final termTrans = HaversineDistanceService.computeHaversineKm(
+                termEx.coord.latitude,
+                termEx.coord.longitude,
+                termEn.coord.latitude,
+                termEn.coord.longitude,
+              );
+              if (termRideA >= 0.25 &&
+                  termRideB >= 0.25 &&
+                  termTrans > maxTransferWalkKm &&
+                  termTrans <= maxBridgeSpanKm &&
+                  termRideA + termRideB + termTrans <= directKm * 2.5 + 10.0) {
+                final tScore =
+                    (cA.boardWalkKm + cB.alightWalkKm) * 20.0 +
+                    termTrans +
+                    termRideA +
+                    termRideB;
+                if (tScore < bestTerminalSpanScore) {
+                  bestTerminalSpanScore = tScore;
+                  terminalBridgeCandidate = (
+                    chainA: cA,
+                    exitA: termEx,
+                    chainB: cB,
+                    entryB: termEn,
+                    transferKm: termTrans,
+                    rideAKm: termRideA,
+                    rideBKm: termRideB,
+                  );
+                }
+              }
+            }
+
             for (final ex in exitsForPair) {
               final rideAKm = HaversineDistanceService.computeHaversineKm(
                 cA.boardCoord.latitude,
@@ -2345,7 +2459,7 @@ class DefaultTripPlannerService implements TripPlannerService {
                       );
                       if (rideBKm >= 0.25 &&
                           rideAKm + rideBKm + transferKm <=
-                              directKm * 2.5 + 6.0) {
+                              directKm * 2.5 + 10.0) {
                         final spanScore =
                             (cA.boardWalkKm + cB.alightWalkKm) * 20.0 +
                             transferKm +
@@ -2354,6 +2468,20 @@ class DefaultTripPlannerService implements TripPlannerService {
                         if (spanScore < bestBridgeSpanScore) {
                           bestBridgeSpanScore = spanScore;
                           bridgeCandidate = (
+                            chainA: cA,
+                            exitA: ex,
+                            chainB: cB,
+                            entryB: en,
+                            transferKm: transferKm,
+                            rideAKm: rideAKm,
+                            rideBKm: rideBKm,
+                          );
+                        }
+                        if (cB.entries.isNotEmpty &&
+                            identical(en, cB.entries.first) &&
+                            spanScore < bestOriginHubScore) {
+                          bestOriginHubScore = spanScore;
+                          originHubBridgeCandidate = (
                             chainA: cA,
                             exitA: ex,
                             chainB: cB,
@@ -2379,6 +2507,12 @@ class DefaultTripPlannerService implements TripPlannerService {
                 if (rideAKm + rideBKm > directKm * 2.5 + 6.0) {
                   continue;
                 }
+
+                final minWalkTotal =
+                    minAccessWalk +
+                    (bridgeZone != null ? 0.0 : transferKm) +
+                    minEgressWalk;
+                if (minWalkTotal > request.maxWalkingKm) continue;
 
                 final walkTotal =
                     cA.boardWalkKm +
@@ -2406,38 +2540,79 @@ class DefaultTripPlannerService implements TripPlannerService {
           }
         }
 
-        if (bestPair == null &&
-            bridgeCandidate != null &&
-            request.maxTransfers >= 2) {
-          final bc = bridgeCandidate;
-          final memoKey =
-              '${rA.route.id}|${rB.route.id}|'
-              '${bc.exitA.coord.latitude.toStringAsFixed(4)},'
-              '${bc.exitA.coord.longitude.toStringAsFixed(4)}->'
-              '${bc.entryB.coord.latitude.toStringAsFixed(4)},'
-              '${bc.entryB.coord.longitude.toStringAsFixed(4)}';
-          final bridgeRoute = bridgeMemo.containsKey(memoKey)
-              ? bridgeMemo[memoKey]
-              : (bridgeMemo[memoKey] = await findRouteBridge(
-                  bc.exitA.coord,
-                  bc.entryB.coord,
-                  rA.route.id,
-                  rB.route.id,
-                ));
-          if (bridgeRoute != null) {
-            bestPair = (
-              chainA: bc.chainA,
-              exitA: bc.exitA,
-              chainB: bc.chainB,
-              entryB: bc.entryB,
-              transferKm: bc.transferKm,
-              bridgeZone: null,
-              bridgeRoute: bridgeRoute,
+        if (bestPair == null && request.maxTransfers >= 2) {
+          final probeCandidates = <({
+            _RouteBoardChain chainA,
+            _TransferNode exitA,
+            _RouteAlightChain chainB,
+            _TransferNode entryB,
+            double transferKm,
+            double rideAKm,
+            double rideBKm,
+          })>[
+            ?terminalBridgeCandidate,
+            ?bridgeCandidate,
+            ?originHubBridgeCandidate,
+          ];
+          final seenKeys = <String>{};
+          var bestBridgedScore = double.infinity;
+          for (final bc in probeCandidates) {
+            final probeKey =
+                '${bc.exitA.coord.latitude.toStringAsFixed(4)},'
+                '${bc.exitA.coord.longitude.toStringAsFixed(4)}->'
+                '${bc.entryB.coord.latitude.toStringAsFixed(4)},'
+                '${bc.entryB.coord.longitude.toStringAsFixed(4)}';
+            if (!seenKeys.add(probeKey)) continue;
+            final minAccessWalk =
+                originZones.isNotEmpty ? 0.0 : bc.chainA.boardWalkKm;
+            final minEgressWalk =
+                destZones.isNotEmpty ? 0.0 : bc.chainB.alightWalkKm;
+            final matches = await lookupBridgeMatches(
+              bc.exitA.coord,
+              bc.entryB.coord,
             );
+            _BridgeMatch? chosenBridge;
+            for (final m in matches) {
+              if (m.loaded.route.id == rA.route.id ||
+                  m.loaded.route.id == rB.route.id) {
+                continue;
+              }
+              final minTotalWalk =
+                  minAccessWalk +
+                  m.boardWalkKm +
+                  m.alightWalkKm +
+                  minEgressWalk;
+              if (minTotalWalk <= request.maxWalkingKm) {
+                chosenBridge = m;
+                break;
+              }
+            }
+            if (chosenBridge == null) continue;
+            final bScore =
+                (bc.chainA.boardWalkKm +
+                        chosenBridge.boardWalkKm +
+                        chosenBridge.alightWalkKm +
+                        bc.chainB.alightWalkKm) *
+                    20.0 +
+                bc.rideAKm +
+                bc.transferKm +
+                bc.rideBKm;
+            if (bScore < bestBridgedScore) {
+              bestBridgedScore = bScore;
+              bestPair = (
+                chainA: bc.chainA,
+                exitA: bc.exitA,
+                chainB: bc.chainB,
+                entryB: bc.entryB,
+                transferKm: bc.transferKm,
+                bridgeZone: null,
+                bridgeRoute: chosenBridge,
+              );
+            }
           }
         }
 
-        if (bestPair != null && candidates.length >= 60) {
+        if (feasibleStitchedEmitted >= 80) {
           return;
         }
 
@@ -2556,6 +2731,7 @@ class DefaultTripPlannerService implements TripPlannerService {
           if (walkTransfer != null) midLegs.add(walkTransfer);
         }
 
+        final countBefore = candidates.length;
         await _emitAccessEgressVariants(
           request: request,
           candidates: candidates,
@@ -2582,6 +2758,11 @@ class DefaultTripPlannerService implements TripPlannerService {
           tricycleFareRule: tricycleFareRule,
           tricycleTimeRule: tricycleTimeRule,
         );
+        for (var i = countBefore; i < candidates.length; i++) {
+          if (candidates[i].walkingDistanceKm <= request.maxWalkingKm) {
+            feasibleStitchedEmitted++;
+          }
+        }
       }
     }
   }
