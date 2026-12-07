@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -1929,6 +1930,251 @@ void main() {
       expect(ExploreOptionMode.bus.supportsRouteSelection, isTrue);
       expect(ExploreOptionMode.walk.supportsRouteSelection, isFalse);
       expect(walkBrandColor, isNot(styleForTransportMode(TransportMode.jeepney).color));
+    },
+  );
+
+  test(
+    'Stitched routing filters to anchored routes before capping so unanchored passing routes cannot crowd out valid transfers',
+    () async {
+      // 25 passing bus routes whose bounding boxes cover both origin and dest
+      // and sort alphabetically BEFORE the real connecting routes ("Z-*"),
+      // yet have zero stops near origin/destination (mirrors SM Lipa -> BGC).
+      final routes = <JeepneyRoute>[
+        for (var i = 0; i < 25; i++)
+          JeepneyRoute(
+            id: 'passing_$i',
+            code: '00-PASS-${i.toString().padLeft(2, '0')}',
+            name: 'Passing Provincial Bus $i',
+            origin: 'Far South',
+            destination: 'Far North',
+            mode: TransportMode.bus,
+            notes: null,
+            minLat: 13.80,
+            maxLat: 14.70,
+            minLng: 120.90,
+            maxLng: 121.30,
+            source: 'test',
+            lastVerified: '2026-11-25',
+            isSample: false,
+          ),
+        const JeepneyRoute(
+          id: 'leg_a_jeep',
+          code: 'Z-LIPA-CALAMBA',
+          name: 'Lipa City - Calamba City',
+          origin: 'SM City Lipa',
+          destination: 'Calamba Crossing',
+          mode: TransportMode.jeepney,
+          notes: null,
+          minLat: 13.94,
+          maxLat: 14.22,
+          minLng: 121.14,
+          maxLng: 121.17,
+          source: 'test',
+          lastVerified: '2026-11-25',
+          isSample: false,
+        ),
+        const JeepneyRoute(
+          id: 'leg_b_bus',
+          code: 'Z-CALAMBA-BGC',
+          name: 'Calamba - BGC P2P Bus',
+          origin: 'SM City Calamba',
+          destination: 'BGC Market! Market!',
+          mode: TransportMode.bus,
+          notes: null,
+          minLat: 14.20,
+          maxLat: 14.56,
+          minLng: 121.05,
+          maxLng: 121.17,
+          source: 'test',
+          lastVerified: '2026-11-25',
+          isSample: false,
+        ),
+      ];
+
+      final stopsMap = <String, List<RouteStop>>{
+        for (var i = 0; i < 25; i++)
+          'passing_$i': [
+            RouteStop(
+              id: 'p_${i}_1',
+              routeId: 'passing_$i',
+              stopOrder: 1,
+              stopName: 'Far South Terminal',
+              latitude: 13.82,
+              longitude: 121.16,
+              source: 'test',
+              lastVerified: '2026-11-25',
+              isSample: false,
+            ),
+            RouteStop(
+              id: 'p_${i}_2',
+              routeId: 'passing_$i',
+              stopOrder: 2,
+              stopName: 'Far North Terminal',
+              latitude: 14.68,
+              longitude: 121.05,
+              source: 'test',
+              lastVerified: '2026-11-25',
+              isSample: false,
+            ),
+          ],
+        'leg_a_jeep': const [
+          RouteStop(
+            id: 'a_1',
+            routeId: 'leg_a_jeep',
+            stopOrder: 1,
+            stopName: 'SM City Lipa',
+            latitude: 13.9541,
+            longitude: 121.1620,
+            source: 'test',
+            lastVerified: '2026-11-25',
+            isSample: false,
+          ),
+          RouteStop(
+            id: 'a_2',
+            routeId: 'leg_a_jeep',
+            stopOrder: 2,
+            stopName: 'Calamba Crossing',
+            latitude: 14.2060,
+            longitude: 121.1560,
+            source: 'test',
+            lastVerified: '2026-11-25',
+            isSample: false,
+          ),
+        ],
+        'leg_b_bus': const [
+          RouteStop(
+            id: 'b_1',
+            routeId: 'leg_b_bus',
+            stopOrder: 1,
+            stopName: 'SM City Calamba',
+            latitude: 14.2055,
+            longitude: 121.1558,
+            source: 'test',
+            lastVerified: '2026-11-25',
+            isSample: false,
+          ),
+          RouteStop(
+            id: 'b_2',
+            routeId: 'leg_b_bus',
+            stopOrder: 2,
+            stopName: 'BGC Market! Market!',
+            latitude: 14.5487,
+            longitude: 121.0565,
+            source: 'test',
+            lastVerified: '2026-11-25',
+            isSample: false,
+          ),
+        ],
+      };
+
+      final planner = DefaultTripPlannerService(
+        repository: _MultiModeFakeRepository(routes, stopsByRouteId: stopsMap),
+        roadRouteService: const HaversineDistanceService(),
+        fareCalculator: const FareCalculator(),
+      );
+
+      final result = await planner.planTrip(
+        const TripPlanRequest(
+          originName: 'SM City Lipa Grand Terminal',
+          origin: LatLng(13.954163, 121.162019),
+          destinationName: 'BGC/Market Market',
+          destination: LatLng(14.548678, 121.056457),
+          maxWalkingKm: 1.2,
+          maxTransfers: 2,
+        ),
+      );
+
+      expect(result.hasOptions, isTrue);
+      final routeCodes = result.options.first.legs
+          .where((l) => l.jeepneyRoute != null)
+          .map((l) => l.jeepneyRoute!.code)
+          .toList();
+      expect(routeCodes, equals(['Z-LIPA-CALAMBA', 'Z-CALAMBA-BGC']));
+    },
+  );
+
+  test(
+    'Real assets: SM City Lipa Grand Terminal to BGC Market! Market! finds grounded multi-leg routes',
+    () async {
+      final rawRoutes =
+          jsonDecode(File('assets/data/jeepney_routes.json').readAsStringSync())
+              as List<dynamic>;
+      final rawStops =
+          jsonDecode(File('assets/data/route_stops.json').readAsStringSync())
+              as List<dynamic>;
+
+      final routes = <JeepneyRoute>[
+        for (final item in rawRoutes)
+          JeepneyRoute(
+            id: (item as Map<String, dynamic>)['id'] as String,
+            code: item['code'] as String,
+            name: item['name'] as String,
+            origin: item['origin'] as String,
+            destination: item['destination'] as String,
+            mode:
+                TransportMode.tryParse(item['mode'] as String?) ??
+                TransportMode.jeepney,
+            notes: item['notes'] as String?,
+            minLat: (item['min_lat'] as num?)?.toDouble(),
+            maxLat: (item['max_lat'] as num?)?.toDouble(),
+            minLng: (item['min_lng'] as num?)?.toDouble(),
+            maxLng: (item['max_lng'] as num?)?.toDouble(),
+            source: (item['source'] as String?) ?? 'asset',
+            lastVerified: (item['last_verified'] as String?) ?? '2026-11-25',
+            isSample: item['is_sample'] == true,
+          ),
+      ];
+      final stopsByRouteId = <String, List<RouteStop>>{};
+      for (final item in rawStops) {
+        final m = item as Map<String, dynamic>;
+        final stop = RouteStop(
+          id: m['id'] as String,
+          routeId: m['route_id'] as String,
+          stopOrder: (m['stop_order'] as num).toInt(),
+          stopName: m['stop_name'] as String,
+          latitude: (m['latitude'] as num?)?.toDouble(),
+          longitude: (m['longitude'] as num?)?.toDouble(),
+          source: m['source'] as String?,
+          lastVerified: m['last_verified'] as String?,
+          isSample: m['is_sample'] == true,
+        );
+        (stopsByRouteId[stop.routeId] ??= <RouteStop>[]).add(stop);
+      }
+      for (final list in stopsByRouteId.values) {
+        list.sort((a, b) => a.stopOrder.compareTo(b.stopOrder));
+      }
+
+      final geomStore = AssetRouteGeometryStore(
+        loadString: (path) => File(path).readAsString(),
+      );
+      final planner = DefaultTripPlannerService(
+        repository: _MultiModeFakeRepository(
+          routes,
+          stopsByRouteId: stopsByRouteId,
+        ),
+        roadRouteService: const HaversineDistanceService(),
+        fareCalculator: const FareCalculator(),
+        routeGeometryStore: geomStore,
+      );
+
+      final result = await planner.planTrip(
+        const TripPlanRequest(
+          originName: 'SM City Lipa Grand Terminal',
+          origin: LatLng(13.954163, 121.162019),
+          destinationName: 'BGC/Market Market',
+          destination: LatLng(14.548678, 121.056457),
+          maxWalkingKm: 1.2,
+          maxTransfers: 2,
+        ),
+      );
+
+      expect(result.hasOptions, isTrue, reason: result.failureReason);
+      expect(result.options.length, lessThanOrEqualTo(5));
+      for (final opt in result.options) {
+        expect(opt.walkingDistanceKm, lessThanOrEqualTo(1.2));
+        expect(opt.transfers, lessThanOrEqualTo(2));
+        expect(opt.legs.where((l) => l.jeepneyRoute != null), isNotEmpty);
+      }
     },
   );
 }

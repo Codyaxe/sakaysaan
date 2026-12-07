@@ -126,3 +126,28 @@ extension TransitRepositoryRouteQueryX on TransitRepository {
     return counts;
   }
 }
+
+abstract interface class BatchRouteStopsRepository {
+  Future<Map<String, List<RouteStop>>> getRouteStopsBatch(
+    Iterable<String> routeIds,
+  );
+}
+
+extension TransitRepositoryBatchStopsX on TransitRepository {
+  /// Loads ordered stops for multiple routes in one batch when supported by the
+  /// underlying repository, falling back to per-route lookups otherwise.
+  Future<Map<String, List<RouteStop>>> getRouteStopsBatch(
+    Iterable<String> routeIds,
+  ) async {
+    final ids = routeIds.toSet().toList(growable: false);
+    if (ids.isEmpty) return const {};
+    if (this is BatchRouteStopsRepository) {
+      return (this as BatchRouteStopsRepository).getRouteStopsBatch(ids);
+    }
+    final result = <String, List<RouteStop>>{};
+    for (final id in ids) {
+      result[id] = await getRouteStops(id);
+    }
+    return result;
+  }
+}

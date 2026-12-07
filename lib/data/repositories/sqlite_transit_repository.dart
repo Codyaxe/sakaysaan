@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:sqflite/sqflite.dart';
 
 import '../../domain/models/data_models.dart';
@@ -7,6 +9,7 @@ class SqliteTransitRepository
     implements
         TransitRepository,
         RouteQueryableRepository,
+        BatchRouteStopsRepository,
         FareRuleQueryableRepository {
   const SqliteTransitRepository(this._db);
 
@@ -180,6 +183,33 @@ class SqliteTransitRepository
       orderBy: 'stop_order ASC',
     );
     return rows.map(_mapRouteStop).toList();
+  }
+
+  @override
+  Future<Map<String, List<RouteStop>>> getRouteStopsBatch(
+    Iterable<String> routeIds,
+  ) async {
+    final ids = routeIds.toSet().toList(growable: false);
+    if (ids.isEmpty) return const {};
+    final result = <String, List<RouteStop>>{
+      for (final id in ids) id: <RouteStop>[],
+    };
+    const chunkSize = 400;
+    for (var i = 0; i < ids.length; i += chunkSize) {
+      final chunk = ids.sublist(i, math.min(i + chunkSize, ids.length));
+      final placeholders = List.filled(chunk.length, '?').join(',');
+      final rows = await _db.query(
+        'route_stops',
+        where: 'route_id IN ($placeholders)',
+        whereArgs: chunk,
+        orderBy: 'route_id ASC, stop_order ASC',
+      );
+      for (final row in rows) {
+        final stop = _mapRouteStop(row);
+        result[stop.routeId]?.add(stop);
+      }
+    }
+    return result;
   }
 
   @override

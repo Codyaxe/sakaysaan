@@ -610,10 +610,14 @@ class DefaultTripPlannerService implements TripPlannerService {
         : request.maxWalkingKm;
 
     final routeCache = <String, _LoadedRoute>{};
-    Future<_LoadedRoute> loadRoute(JeepneyRoute route) async {
+    Future<_LoadedRoute> loadRoute(
+      JeepneyRoute route, {
+      List<RouteStop>? preloadedStops,
+    }) async {
       final cached = routeCache[route.id];
       if (cached != null) return cached;
-      final rawStops = await repository.getRouteStops(route.id);
+      final rawStops =
+          preloadedStops ?? await repository.getRouteStops(route.id);
       final stops = rawStops.where((s) => s.hasCoordinates).toList();
       final isP2p =
           route.name.toLowerCase().contains('p2p') ||
@@ -640,6 +644,22 @@ class DefaultTripPlannerService implements TripPlannerService {
       routeCache[route.id] = loaded;
       return loaded;
     }
+
+    Future<void> preloadRoutes(Iterable<JeepneyRoute> routes) async {
+      final missing = <JeepneyRoute>[
+        for (final r in routes)
+          if (!routeCache.containsKey(r.id)) r,
+      ];
+      if (missing.isEmpty) return;
+      final stopsByRoute = await repository.getRouteStopsBatch(
+        missing.map((r) => r.id),
+      );
+      for (final r in missing) {
+        await loadRoute(r, preloadedStops: stopsByRoute[r.id] ?? const []);
+      }
+    }
+
+    await preloadRoutes(jeepneyRoutes);
 
     for (final route in jeepneyRoutes) {
       final loaded = await loadRoute(route);
@@ -767,12 +787,7 @@ class DefaultTripPlannerService implements TripPlannerService {
     // force marathon walks when two local routes or a tricycle transfer connect.
     if (request.maxTransfers >= 1) {
       final destRoutes = await repository.queryRoutes(bounds: destBox);
-      for (final r in originRoutes) {
-        await loadRoute(r);
-      }
-      for (final r in destRoutes) {
-        await loadRoute(r);
-      }
+      await preloadRoutes([...originRoutes, ...destRoutes]);
       await _appendStitchedTwoRouteCandidates(
         request: request,
         originRoutes: [for (final r in originRoutes) routeCache[r.id]!],
@@ -783,6 +798,8 @@ class DefaultTripPlannerService implements TripPlannerService {
         zonePlaceMap: zonePlaceMap,
         accessLimitKm: accessLimitKm,
         egressLimitKm: egressLimitKm,
+        modeFareRules: modeFareRules,
+        modeTimeRules: modeTimeRules,
         fallbackFareRule: jeepneyFareRule,
         tricycleFareRule: tricycleFareRule,
         tricycleTimeRule: tricycleTimeRule,
@@ -1954,6 +1971,8 @@ class DefaultTripPlannerService implements TripPlannerService {
     required Map<String, List<Place>> zonePlaceMap,
     required double accessLimitKm,
     required double egressLimitKm,
+    required Map<TransportMode, FareRule?> modeFareRules,
+    required Map<TransportMode, TravelTimeRule?> modeTimeRules,
     required FareRule? fallbackFareRule,
     required FareRule? tricycleFareRule,
     required TravelTimeRule? tricycleTimeRule,
@@ -1991,38 +2010,60 @@ class DefaultTripPlannerService implements TripPlannerService {
       String excludeA,
       String excludeB,
     ) async {
-      final minLat = math.min(from.latitude, to.latitude) - 0.015;
-      final maxLat = math.max(from.latitude, to.latitude) + 0.015;
-      final minLng = math.min(from.longitude, to.longitude) - 0.015;
-      final maxLng = math.max(from.longitude, to.longitude) + 0.015;
-      final midRoutes = await repository.queryRoutes(
-        bounds: BoundingBox(
-          minLat: minLat,
-          maxLat: maxLat,
-          minLng: minLng,
-          maxLng: maxLng,
-        ),
+      final fromBox = BoundingBox(
+        minLat: from.latitude - 0.015,
+        maxLat: from.latitude + 0.015,
+        minLng: from.longitude - 0.015,
+        maxLng: from.longitude + 0.015,
       );
+      final toBox = BoundingBox(
+        minLat: to.latitude - 0.015,
+        maxLat: to.latitude + 0.015,
+        minLng: to.longitude - 0.015,
+        maxLng: to.longitude + 0.015,
+      );
+      final midRoutes = (await repository.queryRoutes(bounds: fromBox))
+          .where(
+            (r) =>
+                r.id != excludeA &&
+                r.id != excludeB &&
+                (!r.hasBounds || r.intersectsBounds(toBox)),
+          )
+          .toList(growable: false);
+      final missingBridgeIds = [
+        for (final r in midRoutes)
+          if (!bridgeCandidatePool.containsKey(r.id)) r.id,
+      ];
+      final batchBridgeStops = missingBridgeIds.isEmpty
+          ? const <String, List<RouteStop>>{}
+          : await repository.getRouteStopsBatch(missingBridgeIds);
       _BridgeMatch? best;
       var bestWalk = double.infinity;
       for (final route in midRoutes) {
-        if (route.id == excludeA || route.id == excludeB) continue;
         var loaded = bridgeCandidatePool[route.id];
         if (loaded == null) {
-          final rawStops = await repository.getRouteStops(route.id);
+          final rawStops = batchBridgeStops[route.id] ?? const <RouteStop>[];
           final stops = rawStops.where((s) => s.hasCoordinates).toList();
           final isP2p =
               route.name.toLowerCase().contains('p2p') ||
               route.code.toLowerCase().contains('p2p');
           final gpxSegments =
               await routeGeometryStore?.getRouteSegments(route.id) ?? const [];
+          final fareRule = modeFareRules.containsKey(route.mode)
+              ? modeFareRules[route.mode]
+              : (modeFareRules[route.mode] =
+                    await repository.getActiveFareRule(route.mode));
+          final timeRule = modeTimeRules.containsKey(route.mode)
+              ? modeTimeRules[route.mode]
+              : (modeTimeRules[route.mode] =
+                    await repository.getTravelTimeRule(route.mode));
           loaded = _LoadedRoute(
             route: route,
             stops: stops,
             gpxSegments: gpxSegments,
             isStopBased: route.mode.isStopBased || isP2p,
-            fareRule: await repository.getActiveFareRule(route.mode),
-            timeRule: await repository.getTravelTimeRule(route.mode),
+            fareRule: fareRule,
+            timeRule: timeRule,
           );
           bridgeCandidatePool[route.id] = loaded;
         }
@@ -2108,21 +2149,58 @@ class DefaultTripPlannerService implements TripPlannerService {
         ? math.max(0.05, math.min(directKm * 0.85, 25.0) / 111.0)
         : 0.015;
 
-    // Limit stitched pairs to top 15 routes per end (preferring user's preferred modes first).
-    List<_LoadedRoute> rankRoutes(List<_LoadedRoute> routes) {
-      if (routes.length <= 15) return routes;
-      final copy = [...routes];
-      copy.sort((a, b) {
+    // Filter to routes that actually have reachable boarding/alighting anchors
+    // BEFORE ranking and capping so passing routes with no nearby stop never
+    // crowd out valid connecting routes.
+    List<_LoadedRoute> rankAnchoredRoutes(
+      List<_LoadedRoute> routes, {
+      required bool isOrigin,
+    }) {
+      final anchored = <_LoadedRoute>[];
+      final minWalkById = <String, double>{};
+      for (final r in routes) {
+        if (isOrigin) {
+          final chains = originAnchors[r.route.id];
+          if (chains == null || chains.isEmpty) continue;
+          var best = double.infinity;
+          for (final c in chains) {
+            if (c.boardWalkKm < best) best = c.boardWalkKm;
+          }
+          minWalkById[r.route.id] = best;
+          anchored.add(r);
+        } else {
+          final chains = destAnchors[r.route.id];
+          if (chains == null || chains.isEmpty) continue;
+          var best = double.infinity;
+          for (final c in chains) {
+            if (c.alightWalkKm < best) best = c.alightWalkKm;
+          }
+          minWalkById[r.route.id] = best;
+          anchored.add(r);
+        }
+      }
+      anchored.sort((a, b) {
         final prefA = request.preferredModes.contains(a.route.mode);
         final prefB = request.preferredModes.contains(b.route.mode);
         if (prefA != prefB) return prefA ? -1 : 1;
+        final walkCmp = (minWalkById[a.route.id] ?? double.infinity).compareTo(
+          minWalkById[b.route.id] ?? double.infinity,
+        );
+        if (walkCmp != 0) return walkCmp;
         return a.route.code.compareTo(b.route.code);
       });
-      return copy.sublist(0, 15);
+      if (anchored.length <= 25) return anchored;
+      return anchored.sublist(0, 25);
     }
 
-    final limitedOriginRoutes = rankRoutes(originRoutes);
-    final limitedDestRoutes = rankRoutes(destRoutes);
+    final limitedOriginRoutes = rankAnchoredRoutes(
+      originRoutes,
+      isOrigin: true,
+    );
+    final limitedDestRoutes = rankAnchoredRoutes(
+      destRoutes,
+      isOrigin: false,
+    );
 
     for (final rA in limitedOriginRoutes) {
       final chainsA = originAnchors[rA.route.id];
