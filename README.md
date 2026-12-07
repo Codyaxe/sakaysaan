@@ -11,9 +11,9 @@ Jeepney · Bus · UV Express · Rail · Ferry · Tricycle · and more, from **Ba
 ![Platform](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white)
 ![Flutter](https://img.shields.io/badge/Flutter-Dart-02569B?logo=flutter&logoColor=white)
 ![App](https://img.shields.io/badge/app-v1.1.0%2B2-blue)
-![Dataset](https://img.shields.io/badge/dataset-v1.0.0-success)
-![Routes](https://img.shields.io/badge/GPX%20routes-1%2C670-orange)
-![Verified](https://img.shields.io/badge/last%20verified-2026--11--25-lightgrey)
+![Dataset](https://img.shields.io/badge/dataset-v1.1.3-success)
+![Routes](https://img.shields.io/badge/routes-3%2C773-orange)
+![Verified](https://img.shields.io/badge/last%20verified-2026--12--07-lightgrey)
 
 [**Overview**](#-overview) ·
 [**By the numbers**](#-by-the-numbers) ·
@@ -28,7 +28,7 @@ Jeepney · Bus · UV Express · Rail · Ferry · Tricycle · and more, from **Ba
 
 ## 📖 Overview
 
-SakaySaan is an **Android-first Flutter (Dart)** commute guide. It ships **1,670 GPX-backed routes** (about **133,000 km** of road and sea corridor) inside the app, so riders can:
+SakaySaan is an **Android-first Flutter (Dart)** commute guide. It ships **3,773 road-snapped & GPX-backed routes** (combining GPX corridors with 2020–2026 LTFRB Memorandum Circulars) inside the app, so riders can:
 
 - 🔍 Find jeepney, bus, UV Express, rail, ferry, tricycle, and other public-transport paths
 - 💸 Estimate fares and travel times
@@ -40,8 +40,8 @@ Everything runs on locally verified JSON imported into SQLite, with _optional_ o
 |                     |                                             |
 | :------------------ | :------------------------------------------ |
 | **App version**     | `1.1.0+2`                                   |
-| **Dataset version** | `1.0.0` (read from `assets/data/meta.json`) |
-| **Last verified**   | `2026-11-25`                                |
+| **Dataset version** | `1.1.3` (read from `assets/data/meta.json`) |
+| **Last verified**   | `2026-12-07`                                |
 
 ---
 
@@ -51,11 +51,9 @@ Bundled offline in the app. No account and no live GTFS feed required.
 
 |                    Stat | What it covers                                                   |
 | ----------------------: | :--------------------------------------------------------------- |
-|               **1,670** | road-following GPX routes across **11** vehicle types            |
-|         **~133,000 km** | of mapped corridor (about **80 km** per route on average)        |
-|            **185,000+** | coordinate points stitched into polylines                        |
-|               **1,168** | geocoded landmarks and terminals                                 |
-|               **3,478** | named stops, stations, and ports                                 |
+|               **3,773** | road-snapped & GPX routes across **11** vehicle types            |
+|              **10,046** | geocoded landmarks, terminals, and waypoints                     |
+|              **28,707** | ordered stops, stations, and ports                               |
 |                  **20** | fare matrices (**9** official LTFRB, **11** estimated fallbacks) |
 | **Batanes → Tawi-Tawi** | nationwide bounding box (`4.54°–22.67°N`, `114.31°–126.73°E`)    |
 
@@ -63,18 +61,18 @@ Bundled offline in the app. No account and no live GTFS feed required.
 
 | Mode                       |    Routes | Share                        |
 | :------------------------- | --------: | :--------------------------- |
-| 🚌 Bus                     | **1,123** | `█████████████░░░░░░░` 67.2% |
-| 🚐 Jeepney                 |   **338** | `████░░░░░░░░░░░░░░░░` 20.2% |
-| ⛴️ Ferry                   |   **107** | `█░░░░░░░░░░░░░░░░░░░` 6.4%  |
-| 🚖 Share taxi / UV Express |    **51** | `█░░░░░░░░░░░░░░░░░░░` 3.1%  |
-| 🚆 Railway                 |    **29** | `░░░░░░░░░░░░░░░░░░░░` 1.7%  |
-| 🚂 Train                   |    **10** | `░░░░░░░░░░░░░░░░░░░░` 0.6%  |
-| 🚈 Light rail              |     **6** | `░░░░░░░░░░░░░░░░░░░░` 0.4%  |
-| 🚇 Subway                  |     **2** | `░░░░░░░░░░░░░░░░░░░░` 0.1%  |
-| 🛺 Tricycle                |     **2** | `░░░░░░░░░░░░░░░░░░░░` 0.1%  |
+| 🚌 Bus                     | **1,661** | `█████████░░░░░░░░░░░` 44.0% |
+| 🚐 Jeepney                 | **1,631** | `█████████░░░░░░░░░░░` 43.2% |
+| 🚖 Share taxi / UV Express |   **323** | `██░░░░░░░░░░░░░░░░░░` 8.6%  |
+| ⛴️ Ferry                   |   **107** | `█░░░░░░░░░░░░░░░░░░░` 2.8%  |
+| 🚆 Railway                 |    **29** | `░░░░░░░░░░░░░░░░░░░░` 0.8%  |
+| 🚂 Train                   |    **10** | `░░░░░░░░░░░░░░░░░░░░` 0.3%  |
+| 🚈 Light rail              |     **6** | `░░░░░░░░░░░░░░░░░░░░` 0.2%  |
+| 🚇 Subway                  |     **2** | `░░░░░░░░░░░░░░░░░░░░` <0.1% |
+| 🛺 Tricycle                |     **2** | `░░░░░░░░░░░░░░░░░░░░` <0.1% |
 | 🚤 Motorboat               |     **1** | `░░░░░░░░░░░░░░░░░░░░` <0.1% |
 | 🚐 Van                     |     **1** | `░░░░░░░░░░░░░░░░░░░░` <0.1% |
-| **Total**                  | **1,670** |                              |
+| **Total**                  | **3,773** |                              |
 
 ---
 
@@ -103,7 +101,7 @@ Jeepney, bus, ferry, light rail, motorboat, railway, share taxi (UV Express), su
 > [!NOTE]
 > **Jeepney** uses flexible-route boarding along the road corridor (hail or alight anywhere the jeepney passes). All other modes are **stop-based**: stations, terminals, ports, or defined stops.
 
-Each mode has its own vehicle logo, color, and directory title in **Settings → Vehicle Routes**.
+Each mode has its own vehicle logo, color, and directory title in **Settings → Vehicle Routes**, with nationwide search and one-tap **Show on Map** from route cards or route details.
 
 ### 🔖 Bookmarks
 
@@ -295,6 +293,13 @@ flutter build apk --release --dart-define-from-file=.env.json
 ```
 
 The APK is written to `build\app\outputs\flutter-apk\app-release.apk`.
+
+---
+
+## 🛠️ Data & Route Tooling
+
+- **Interactive Route & Waypoint Editor (`tool/route_editor.py`)**: Local web GUI (`python tool/route_editor.py`) with an interactive Leaflet map to edit route metadata, drag/add/reorder stops, fix misplaced places (propagating to affected route stops), re-snap road polylines via OSRM, bump `data_version`, and run release validation.
+- **LTFRB Circular Ingestion (`tool/ingest_ltfrb_mc.py`)**: Parses LTFRB Memorandum Circular PDFs/CSVs, geocodes endpoints/waypoints (`ArcGIS → Photon → ORS Pelias → Nominatim`), snaps corridors via OSRM/Valhalla, and merges validated records into `assets/data/`.
 
 ---
 
