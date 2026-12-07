@@ -46,6 +46,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   final _aiInputController = TextEditingController();
   late final AppLifecycleListener _lifecycleListener;
   bool _hasCenteredInitialBounds = false;
+  bool _isTripSummaryExpanded = false;
   double _currentMapZoom = 12.0;
 
   @override
@@ -515,8 +516,14 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
       return _EntireRouteSummarySheet(
         key: ValueKey('entire_route_${uiState.createdStops.length}'),
         uiState: uiState,
-        onClose: () =>
-            ref.read(exploreUiProvider.notifier).clearTripSelection(),
+        isExpanded: _isTripSummaryExpanded,
+        onToggleExpand: () => setState(
+          () => _isTripSummaryExpanded = !_isTripSummaryExpanded,
+        ),
+        onClose: () {
+          setState(() => _isTripSummaryExpanded = false);
+          ref.read(exploreUiProvider.notifier).clearTripSelection();
+        },
         onTapLeg: (idx) => ref.read(exploreUiProvider.notifier).selectLeg(idx),
         onTapStop: (stopId) =>
             ref.read(exploreUiProvider.notifier).selectStop(stopId),
@@ -659,6 +666,11 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     });
 
     ref.listen<ExploreUiState>(exploreUiProvider, (prev, next) {
+      if (next.sheetMode != ExploreSheetMode.entireRoute &&
+          _isTripSummaryExpanded &&
+          mounted) {
+        setState(() => _isTripSummaryExpanded = false);
+      }
       final nav = next.activeNavigation;
       final prevNav = prev?.activeNavigation;
       if (nav != null && !nav.isShowingSummary && nav.isCameraFollowing) {
@@ -747,6 +759,11 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
       routes,
       boundingBox,
     );
+    final showTripSummaryPeek =
+        activeSheet == null &&
+        !uiState.isNavigating &&
+        !uiState.isDraggingSelectedStop &&
+        uiState.createdStops.isNotEmpty;
 
     final routeStopLatLngs = selectedRouteStops
         .where((s) => s.hasCoordinates)
@@ -1610,7 +1627,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         if (!uiState.isNavigating)
           Positioned(
             right: 15,
-            bottom: 60,
+            bottom: showTripSummaryPeek ? 84 : 60,
             child: IgnorePointer(
               ignoring: isAiOpen,
               child: AnimatedOpacity(
@@ -1661,12 +1678,29 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             ),
           ),
 
+        if (showTripSummaryPeek)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: _CollapsedTripSummaryBar(
+              key: const ValueKey('trip_summary_pull_up_bar'),
+              uiState: uiState,
+              onOpen: () =>
+                  ref.read(exploreUiProvider.notifier).selectEntireRoute(),
+            ),
+          ),
+
         // Animated Bottom Sheet Host
         _AnimatedExploreBottomSheetHost(
           activeChild: activeSheet,
           blockMapInteraction:
               uiState.sheetMode == ExploreSheetMode.aiAssistant,
           preventDismiss: uiState.isNavigating,
+          isExpanded:
+              uiState.sheetMode == ExploreSheetMode.entireRoute
+              ? _isTripSummaryExpanded
+              : (uiState.activeNavigation?.isSheetExpanded ?? false),
           onExpandChanged:
               uiState.isNavigating &&
                   uiState.activeNavigation != null &&
@@ -1675,9 +1709,13 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               ? (expanded) => ref
                     .read(exploreUiProvider.notifier)
                     .setNavigationSheetExpanded(expanded)
-              : null,
+              : (uiState.sheetMode == ExploreSheetMode.entireRoute
+                    ? (expanded) =>
+                          setState(() => _isTripSummaryExpanded = expanded)
+                    : null),
           onDismiss: () {
             if (!uiState.isNavigating) {
+              setState(() => _isTripSummaryExpanded = false);
               ref.read(exploreUiProvider.notifier).closeOverlay();
             }
           },
@@ -2091,6 +2129,7 @@ class _AnimatedExploreBottomSheetHost extends StatefulWidget {
     required this.onDismiss,
     this.blockMapInteraction = true,
     this.preventDismiss = false,
+    this.isExpanded = false,
     this.onExpandChanged,
   });
 
@@ -2098,6 +2137,7 @@ class _AnimatedExploreBottomSheetHost extends StatefulWidget {
   final VoidCallback onDismiss;
   final bool blockMapInteraction;
   final bool preventDismiss;
+  final bool isExpanded;
   final ValueChanged<bool>? onExpandChanged;
 
   @override
@@ -2112,6 +2152,7 @@ class _AnimatedExploreBottomSheetHostState
   final GlobalKey _sheetBoxKey = GlobalKey();
   Widget? _retainedChild;
   double _accumulatedDragDy = 0.0;
+  bool _collapsedThisDrag = false;
 
   @override
   void initState() {
@@ -2163,6 +2204,26 @@ class _AnimatedExploreBottomSheetHostState
       }
       return;
     }
+    if (widget.onExpandChanged != null) {
+      if (dy < 0 && _controller.value >= 0.99 && !widget.isExpanded) {
+        _accumulatedDragDy += dy;
+        if (_accumulatedDragDy < -20.0) {
+          widget.onExpandChanged!(true);
+          _accumulatedDragDy = 0.0;
+        }
+        return;
+      }
+      if (dy > 0 && widget.isExpanded) {
+        _accumulatedDragDy += dy;
+        if (_accumulatedDragDy > 24.0) {
+          widget.onExpandChanged!(false);
+          _accumulatedDragDy = 0.0;
+          _collapsedThisDrag = true;
+        }
+        return;
+      }
+      if (_collapsedThisDrag) return;
+    }
     final box = _sheetBoxKey.currentContext?.findRenderObject() as RenderBox?;
     final height = (box?.size.height ?? 320.0).clamp(120.0, 900.0);
     final delta = dy / height;
@@ -2181,6 +2242,26 @@ class _AnimatedExploreBottomSheetHostState
       _controller.forward();
       return;
     }
+    if (widget.onExpandChanged != null) {
+      if (velocity < -120.0 && !widget.isExpanded) {
+        widget.onExpandChanged!(true);
+        _collapsedThisDrag = false;
+        _controller.forward();
+        return;
+      }
+      if (widget.isExpanded && velocity > 120.0) {
+        widget.onExpandChanged!(false);
+        _collapsedThisDrag = false;
+        _controller.forward();
+        return;
+      }
+      if (_collapsedThisDrag) {
+        _collapsedThisDrag = false;
+        _controller.forward();
+        return;
+      }
+    }
+    _collapsedThisDrag = false;
     if (velocity > 550.0 || _controller.value < 0.62) {
       widget.onDismiss();
     } else {
@@ -3728,10 +3809,125 @@ class _StopLinkText extends StatelessWidget {
   }
 }
 
+class _CollapsedTripSummaryBar extends StatefulWidget {
+  const _CollapsedTripSummaryBar({
+    super.key,
+    required this.uiState,
+    required this.onOpen,
+  });
+
+  final ExploreUiState uiState;
+  final VoidCallback onOpen;
+
+  @override
+  State<_CollapsedTripSummaryBar> createState() =>
+      _CollapsedTripSummaryBarState();
+}
+
+class _CollapsedTripSummaryBarState extends State<_CollapsedTripSummaryBar> {
+  double _dragDy = 0.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final stops = widget.uiState.createdStops;
+    var totalKm = 0.0;
+    var totalMins = 0.0;
+    for (var i = 0; i < stops.length; i++) {
+      final origin = widget.uiState.legOriginCoordinate(i);
+      totalKm += stops[i].computedDistanceKm(origin);
+      totalMins += stops[i].estimatedDurationMinutes(origin);
+    }
+
+    return GestureDetector(
+      onTap: widget.onOpen,
+      onVerticalDragStart: (_) => _dragDy = 0.0,
+      onVerticalDragUpdate: (details) {
+        _dragDy += details.primaryDelta ?? 0.0;
+        if (_dragDy <= -16.0) {
+          _dragDy = 0.0;
+          widget.onOpen();
+        }
+      },
+      onVerticalDragEnd: (details) {
+        _dragDy = 0.0;
+        if ((details.primaryVelocity ?? 0.0) < -120.0) {
+          widget.onOpen();
+        }
+      },
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(20, 8, 16, 12),
+        decoration: const BoxDecoration(
+          color: AppColors.background,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          boxShadow: AppColors.floatingShadow,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 57,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.textPrimary,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                const Icon(
+                  Icons.route_rounded,
+                  size: 20,
+                  color: AppColors.primary,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text(
+                        'Trip Summary',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      Text(
+                        '${stops.length} ${stops.length == 1 ? 'stop' : 'stops'} • ${totalKm.toStringAsFixed(2)} km • ~${totalMins.round()} min',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.dimmerText,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(
+                  Icons.keyboard_arrow_up_rounded,
+                  size: 24,
+                  color: AppColors.textPrimary,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _EntireRouteSummarySheet extends StatelessWidget {
   const _EntireRouteSummarySheet({
     super.key,
     required this.uiState,
+    this.isExpanded = false,
+    this.onToggleExpand,
     required this.onClose,
     required this.onTapLeg,
     required this.onTapStop,
@@ -3741,6 +3937,8 @@ class _EntireRouteSummarySheet extends StatelessWidget {
   });
 
   final ExploreUiState uiState;
+  final bool isExpanded;
+  final VoidCallback? onToggleExpand;
   final VoidCallback onClose;
   final ValueChanged<int> onTapLeg;
   final ValueChanged<String> onTapStop;
@@ -3758,6 +3956,9 @@ class _EntireRouteSummarySheet extends StatelessWidget {
       totalKm += stops[i].computedDistanceKm(origin);
       totalMins += stops[i].estimatedDurationMinutes(origin);
     }
+    final listMaxHeight = isExpanded
+        ? (MediaQuery.sizeOf(context).height * 0.50).clamp(240.0, 440.0)
+        : 190.0;
 
     return Container(
       width: double.infinity,
@@ -3791,13 +3992,39 @@ class _EntireRouteSummarySheet extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Trip Summary',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
-                      ),
+                    Row(
+                      children: [
+                        const Text(
+                          'Trip Summary',
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        if (onToggleExpand != null) ...[
+                          const SizedBox(width: 4),
+                          IconButton(
+                            key: const ValueKey('trip_summary_expand_button'),
+                            onPressed: onToggleExpand,
+                            visualDensity: VisualDensity.compact,
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(
+                              minWidth: 28,
+                              minHeight: 28,
+                            ),
+                            tooltip: isExpanded
+                                ? 'Collapse Trip Summary'
+                                : 'Expand Trip Summary',
+                            icon: Icon(
+                              isExpanded
+                                  ? Icons.keyboard_arrow_down_rounded
+                                  : Icons.keyboard_arrow_up_rounded,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -3819,7 +4046,7 @@ class _EntireRouteSummarySheet extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 190),
+            constraints: BoxConstraints(maxHeight: listMaxHeight),
             child: ListView.separated(
               shrinkWrap: true,
               itemCount: stops.length,

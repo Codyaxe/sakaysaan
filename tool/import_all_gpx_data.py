@@ -474,7 +474,7 @@ def main() -> int:
                 indexed_wpts.sort(key=lambda x: x[0])
 
             cat_label = f'{mode.replace("_", " ").title()} Stop'
-            source_label = folder_name if is_proper else 'BiyaheLink / OSM'
+            source_label = folder_name if is_proper else 'OpenStreetMap'
             for order_i, (_, sname, slat, slng) in enumerate(indexed_wpts, start=1):
                 register_place(sname, slat, slng, cat_label, source_label)
                 stops_out.append({
@@ -574,14 +574,14 @@ def main() -> int:
     places_list = sorted(places_by_norm.values(), key=lambda p: p['name'].lower())
 
     meta = {
-        'data_version': '1.1.0',
+        'data_version': '1.1.1',
         'bounding_box': {
             'min_lat': round(g_min_lat - 0.05, 4),
             'max_lat': round(g_max_lat + 0.05, 4),
             'min_lng': round(g_min_lng - 0.05, 4),
             'max_lng': round(g_max_lng + 0.05, 4),
         },
-        'source': 'GPX Route Import (proper_* & BiyaheLink scraped GPX)',
+        'source': 'GPX Route Import (OpenStreetMap & local GPX)',
         'last_verified': '2026-12-07',
         'is_sample': False,
     }

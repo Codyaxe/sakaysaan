@@ -999,4 +999,38 @@ void main() {
       expect(container.read(exploreUiProvider).createdStops, hasLength(2));
     },
   );
+
+  testWidgets(
+    'collapsed Trip Summary pull-up bar opens and expands Trip Summary when dragged up',
+    (tester) async {
+      final roadService = _ControllableRoadRouteService();
+      final locationService = _MutableLocationService();
+      await tester.pumpWidget(
+        _buildTripTestApp(
+          roadService: roadService,
+          locationService: locationService,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await _addStopAtOffset(tester, const Offset(350, 260), modeLabel: 'Jeepney');
+      await _addStopAtOffset(tester, const Offset(480, 320), modeLabel: 'Walk');
+
+      // With a trip created and overlay closed, the collapsed Trip Summary pull-up bar is visible.
+      final pullUpBar = find.byKey(const ValueKey('trip_summary_pull_up_bar'));
+      expect(pullUpBar, findsOneWidget);
+
+      // Dragging up opens the full Trip Summary sheet.
+      await tester.drag(pullUpBar, const Offset(0, -120));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('trip_summary_pull_up_bar')), findsNothing);
+      expect(find.text('Trip Summary'), findsOneWidget);
+      expect(find.byTooltip('Expand Trip Summary'), findsOneWidget);
+
+      // Dragging up on Trip Summary expands it cleanly.
+      await tester.drag(find.text('Trip Summary'), const Offset(0, -120));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Collapse Trip Summary'), findsOneWidget);
+    },
+  );
 }

@@ -21,6 +21,7 @@ import 'package:sakaysaan/features/assistant/formatted_chat_text.dart';
 import 'package:sakaysaan/features/explore/explore_providers.dart';
 import 'package:sakaysaan/features/fare_estimator/fare_estimator_screen.dart';
 import 'package:sakaysaan/features/routes/routes_providers.dart';
+import 'package:sakaysaan/features/routes/routes_screen.dart';
 import 'package:sakaysaan/features/settings/data_status_screen.dart';
 import 'package:sakaysaan/features/settings/settings_screen.dart';
 
@@ -2232,6 +2233,103 @@ void main() {
         result.failureReason,
         isNot(contains('exceed the maximum walking distance')),
       );
+    },
+  );
+
+  testWidgets(
+    'RoutesScreen preserves search bar focus and text while reloading filtered routes',
+    (tester) async {
+      final routes = [
+        _makeRoute(id: 'r1', mode: TransportMode.bus, lat: 14.55, lng: 121.05),
+        const JeepneyRoute(
+          id: 'r2',
+          code: 'BGC-18',
+          name: 'Route 18 PITX to BGC Market Market',
+          origin: 'PITX',
+          destination: 'BGC',
+          mode: TransportMode.bus,
+          notes: null,
+          minLat: 14.50,
+          maxLat: 14.56,
+          minLng: 120.99,
+          maxLng: 121.06,
+          source: 'OpenStreetMap',
+          lastVerified: '2026-12-07',
+          isSample: false,
+        ),
+      ];
+      final repo = _MultiModeFakeRepository(routes);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [transitRepositoryProvider.overrideWithValue(repo)],
+          child: const MaterialApp(
+            home: Scaffold(
+              body: RoutesScreen(modeFilter: TransportMode.bus, viewportOnly: false),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final fieldFinder = find.byType(TextField);
+      await tester.tap(fieldFinder);
+      await tester.pump();
+      expect(tester.widget<TextField>(fieldFinder).focusNode?.hasFocus, isTrue);
+
+      await tester.enterText(fieldFinder, 'B');
+      await tester.pump();
+      expect(tester.widget<TextField>(fieldFinder).focusNode?.hasFocus, isTrue);
+      await tester.enterText(fieldFinder, 'BGC');
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<TextField>(fieldFinder).focusNode?.hasFocus, isTrue);
+      expect(find.text('BGC'), findsOneWidget);
+      expect(find.textContaining('PITX to BGC Market Market'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'FormattedChatText formats Markdown #, ##, ### headings and bullets without literal hashtags',
+    (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: FormattedChatText(
+              '### Option 1: BGC P2P\n'
+              '- Board **04-P02** at `SM Calamba`\n'
+              '---\n'
+              '## Summary\n'
+              'Total walk is *0.1 km*.',
+            ),
+          ),
+        ),
+      );
+
+      expect(find.textContaining('###'), findsNothing);
+      expect(find.textContaining('##'), findsNothing);
+      expect(find.text('Option 1: BGC P2P'), findsOneWidget);
+      expect(find.text('Summary'), findsOneWidget);
+      final h3 = tester.widget<Text>(find.text('Option 1: BGC P2P'));
+      expect(h3.style?.fontWeight, FontWeight.w700);
+      expect(find.byType(Divider), findsOneWidget);
+    },
+  );
+
+  test(
+    'Dataset and source files have no BiyaheLink references',
+    () {
+      for (final fileName in ['meta.json', 'places.json', 'jeepney_routes.json']) {
+        final content = File('assets/data/$fileName').readAsStringSync();
+        expect(
+          content.toLowerCase().contains('biyahelink'),
+          isFalse,
+          reason: '$fileName still mentions BiyaheLink',
+        );
+      }
+      final meta = jsonDecode(File('assets/data/meta.json').readAsStringSync())
+          as Map<String, dynamic>;
+      expect(meta['source'], contains('OpenStreetMap'));
     },
   );
 }

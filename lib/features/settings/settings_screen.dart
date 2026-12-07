@@ -707,6 +707,9 @@ class SettingsScreen extends ConsumerWidget {
                               visibleCount: counts?[mode],
                               onTap: () {
                                 final style = styleForTransportMode(mode);
+                                ref
+                                    .read(routeSearchQueryProvider.notifier)
+                                    .setQuery('');
                                 Navigator.pop(ctx);
                                 Navigator.of(context).push(
                                   MaterialPageRoute<void>(
