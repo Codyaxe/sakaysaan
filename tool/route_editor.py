@@ -145,11 +145,24 @@ def bump_patch_version(version: str) -> str:
     return "1.1.4"
 
 
-def osrm_snap_points(points: list[tuple[float, float]]) -> list[list[float]]:
-    """Calls public OSRM routing API to snap ordered (lat, lng) points onto roads."""
-    if len(points) < 2:
-        raise ValueError("At least 2 stop coordinates are required to snap road geometry.")
-    # OSRM allows up to ~100 coords safely per request; chunk if larger.
+def _load_ors_api_key() -> str:
+    env_key = os.environ.get("ORS_API_KEY", "").strip()
+    if env_key:
+        return env_key
+    env_file = ROOT_DIR / ".env.json"
+    if env_file.exists():
+        try:
+            data = json.loads(env_file.read_text(encoding="utf-8"))
+            return str(data.get("ORS_API_KEY", "")).strip()
+        except Exception:
+            return ""
+    return ""
+
+
+def _osrm_snap_with_base(
+    points: list[tuple[float, float]],
+    base_url: str,
+) -> list[list[float]]:
     all_pts: list[list[float]] = []
     chunk_size = 60
     idx = 0
@@ -158,7 +171,7 @@ def osrm_snap_points(points: list[tuple[float, float]]) -> list[list[float]]:
         chunk = points[idx:end]
         coord_str = ";".join(f"{lng:.6f},{lat:.6f}" for lat, lng in chunk)
         url = (
-            f"https://router.project-osrm.org/route/v1/driving/{coord_str}"
+            f"{base_url.rstrip('/')}/route/v1/driving/{coord_str}"
             "?overview=full&geometries=geojson"
         )
         req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
@@ -170,15 +183,77 @@ def osrm_snap_points(points: list[tuple[float, float]]) -> list[list[float]]:
             )
         coords = data["routes"][0]["geometry"]["coordinates"]
         converted = [[round(float(c[1]), 6), round(float(c[0]), 6)] for c in coords]
-        if all_pts and converted:
-            # Avoid duplicating join vertex
-            if all_pts[-1] == converted[0]:
-                converted = converted[1:]
+        if all_pts and converted and all_pts[-1] == converted[0]:
+            converted = converted[1:]
         all_pts.extend(converted)
         if end == len(points):
             break
         idx = end - 1
     return all_pts
+
+
+def _ors_snap_points(
+    points: list[tuple[float, float]],
+    api_key: str,
+) -> list[list[float]]:
+    all_pts: list[list[float]] = []
+    chunk_size = 45
+    idx = 0
+    while idx < len(points) - 1:
+        end = min(len(points), idx + chunk_size)
+        chunk = points[idx:end]
+        body = json.dumps(
+            {"coordinates": [[lng, lat] for lat, lng in chunk]}
+        ).encode("utf-8")
+        req = urllib.request.Request(
+            "https://api.openrouteservice.org/v2/directions/driving-car/geojson",
+            data=body,
+            method="POST",
+            headers={
+                "Authorization": api_key,
+                "Content-Type": "application/json",
+                "User-Agent": USER_AGENT,
+            },
+        )
+        with urllib.request.urlopen(req, timeout=25) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        features = data.get("features") or []
+        if not features:
+            raise RuntimeError("ORS returned no route features.")
+        coords = (features[0].get("geometry") or {}).get("coordinates") or []
+        converted = [[round(float(c[1]), 6), round(float(c[0]), 6)] for c in coords]
+        if all_pts and converted and all_pts[-1] == converted[0]:
+            converted = converted[1:]
+        all_pts.extend(converted)
+        if end == len(points):
+            break
+        idx = end - 1
+    return all_pts
+
+
+def osrm_snap_points(points: list[tuple[float, float]]) -> list[list[float]]:
+    """Snaps ordered (lat, lng) points onto roads via OSRM HTTPS, ORS HTTPS, or OSRM HTTP."""
+    if len(points) < 2:
+        raise ValueError("At least 2 stop coordinates are required to snap road geometry.")
+    errors: list[str] = []
+    try:
+        return _osrm_snap_with_base(points, "https://router.project-osrm.org")
+    except Exception as exc:
+        errors.append(f"OSRM HTTPS: {exc}")
+
+    ors_key = _load_ors_api_key()
+    if ors_key:
+        try:
+            return _ors_snap_points(points, ors_key)
+        except Exception as exc:
+            errors.append(f"ORS HTTPS: {exc}")
+
+    try:
+        return _osrm_snap_with_base(points, "http://router.project-osrm.org")
+    except Exception as exc:
+        errors.append(f"OSRM HTTP: {exc}")
+
+    raise RuntimeError(" | ".join(errors))
 
 
 def geocode_query(query: str, limit: int = 8) -> list[dict]:
