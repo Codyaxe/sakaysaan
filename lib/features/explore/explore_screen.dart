@@ -48,6 +48,84 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   bool _hasCenteredInitialBounds = false;
   bool _isTripSummaryExpanded = false;
   double _currentMapZoom = 12.0;
+  String? _lastFittedMapRouteId;
+  int _lastFittedMapRouteSeq = 0;
+  bool _placesHasSample = false;
+  List<Place>? _lastIndexedPlaces;
+  Map<int, List<Place>> _placeSpatialGrid = const {};
+
+  static const double _spatialCellDegrees = 0.05;
+
+  static int _spatialKey(int latBucket, int lngBucket) =>
+      ((latBucket + 4096) << 16) ^ (lngBucket + 8192);
+
+  void _ensurePlaceIndex(List<Place> places) {
+    if (identical(_lastIndexedPlaces, places)) return;
+    _lastIndexedPlaces = places;
+    final grid = <int, List<Place>>{};
+    var hasSample = false;
+    for (final p in places) {
+      if (p.isSample) hasSample = true;
+      if (!p.hasCoordinates) continue;
+      final latB = (p.latitude! / _spatialCellDegrees).floor();
+      final lngB = (p.longitude! / _spatialCellDegrees).floor();
+      final key = _spatialKey(latB, lngB);
+      (grid[key] ??= <Place>[]).add(p);
+    }
+    _placeSpatialGrid = grid;
+    _placesHasSample = hasSample;
+  }
+
+  List<Place> _collectVisiblePlaces({
+    required List<Place> places,
+    required Place? selectedPlace,
+    required List<Place> selectedZonePlaces,
+    required BoundingBox? effectiveViewport,
+    required bool showViewportPlaceBubbles,
+  }) {
+    _ensurePlaceIndex(places);
+    final visible = <Place>[];
+    final seenIds = <String>{};
+    if (selectedPlace != null && selectedPlace.hasCoordinates) {
+      if (seenIds.add(selectedPlace.id)) visible.add(selectedPlace);
+    }
+    for (final zp in selectedZonePlaces) {
+      if (!zp.hasCoordinates) continue;
+      if (seenIds.add(zp.id)) visible.add(zp);
+    }
+    if (!showViewportPlaceBubbles) return visible;
+
+    var count = 0;
+    if (effectiveViewport == null) {
+      for (final p in places) {
+        if (!p.hasCoordinates || !seenIds.add(p.id)) continue;
+        visible.add(p);
+        if (++count >= 25) break;
+      }
+      return visible;
+    }
+
+    final minLatB = (effectiveViewport.minLat / _spatialCellDegrees).floor();
+    final maxLatB = (effectiveViewport.maxLat / _spatialCellDegrees).floor();
+    final minLngB = (effectiveViewport.minLng / _spatialCellDegrees).floor();
+    final maxLngB = (effectiveViewport.maxLng / _spatialCellDegrees).floor();
+
+    for (var lb = minLatB; lb <= maxLatB; lb++) {
+      for (var gb = minLngB; gb <= maxLngB; gb++) {
+        final bucket = _placeSpatialGrid[_spatialKey(lb, gb)];
+        if (bucket == null) continue;
+        for (final p in bucket) {
+          if (seenIds.contains(p.id)) continue;
+          if (effectiveViewport.contains(p.latitude!, p.longitude!)) {
+            seenIds.add(p.id);
+            visible.add(p);
+            if (++count >= 25) return visible;
+          }
+        }
+      }
+    }
+    return visible;
+  }
 
   @override
   void initState() {
@@ -283,6 +361,56 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         maxZoom: 16.5,
       ),
     );
+  }
+
+  void _fitCameraToSelectedMapRoute({
+    required JeepneyRoute? route,
+    required List<List<LatLng>> segments,
+    required List<RouteStop> stops,
+    required String routeId,
+    required int focusSeq,
+  }) {
+    final points = <LatLng>[];
+    for (final seg in segments) {
+      points.addAll(seg);
+    }
+    if (points.isEmpty) {
+      for (final stop in stops) {
+        if (stop.hasCoordinates) {
+          points.add(LatLng(stop.latitude!, stop.longitude!));
+        }
+      }
+    }
+    if (points.isEmpty &&
+        route != null &&
+        route.minLat != null &&
+        route.maxLat != null &&
+        route.minLng != null &&
+        route.maxLng != null) {
+      points.add(LatLng(route.minLat!, route.minLng!));
+      points.add(LatLng(route.maxLat!, route.maxLng!));
+    }
+    if (points.isEmpty) return;
+    _lastFittedMapRouteId = routeId;
+    _lastFittedMapRouteSeq = focusSeq;
+    try {
+      final bounds = LatLngBounds.fromPoints(points);
+      if ((bounds.north - bounds.south).abs() < 1e-5 &&
+          (bounds.east - bounds.west).abs() < 1e-5) {
+        _mapController.move(points.first, 15.0);
+      } else {
+        _mapController.fitCamera(
+          CameraFit.bounds(
+            bounds: bounds,
+            padding: const EdgeInsets.fromLTRB(48, 220, 48, 120),
+            maxZoom: 16.5,
+          ),
+        );
+      }
+      _syncVisibleMapBounds();
+    } catch (_) {
+      // Map controller may not be attached yet in headless widget tests.
+    }
   }
 
   Future<void> _confirmClearTrip() async {
@@ -703,8 +831,17 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
 
     final uiState = ref.watch(exploreUiProvider);
     final placesAsync = ref.watch(placesProvider);
-    final routesAsync = ref.watch(jeepneyRoutesProvider);
-    final visibleRoutesAsync = ref.watch(visibleMapRoutesProvider);
+    final needsSheetRoutes =
+        !uiState.isNavigating &&
+        (uiState.sheetMode == ExploreSheetMode.createStop ||
+            uiState.sheetMode == ExploreSheetMode.destinationSelected ||
+            uiState.sheetMode == ExploreSheetMode.navigationPreview ||
+            uiState.sheetMode == ExploreSheetMode.stopDetails ||
+            uiState.sheetMode == ExploreSheetMode.legDetails ||
+            uiState.sheetMode == ExploreSheetMode.entireRoute);
+    final visibleRoutesAsync = needsSheetRoutes
+        ? ref.watch(visibleMapRoutesProvider)
+        : const AsyncData<List<JeepneyRoute>>(<JeepneyRoute>[]);
     final zonesAsync = ref.watch(tricycleZonesProvider);
     final metaAsync = ref.watch(metaProvider);
     final routeStopsAsync = ref.watch(selectedMapRouteStopsProvider);
@@ -713,9 +850,15 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         ref.watch(selectedMapRouteSegmentsProvider);
     final zonePlacesAsync = ref.watch(selectedMapZonePlacesProvider);
     final customTileProvider = ref.watch(mapTileProviderProvider);
+    final searchRoutes =
+        !uiState.isNavigating && uiState.sheetMode == ExploreSheetMode.search
+        ? (ref
+                  .watch(exploreSearchRoutesProvider(uiState.searchQuery))
+                  .value ??
+              const <JeepneyRoute>[])
+        : const <JeepneyRoute>[];
 
     final places = placesAsync.value ?? const <Place>[];
-    final routes = routesAsync.value ?? const <JeepneyRoute>[];
     final visibleRoutes =
         visibleRoutesAsync.value ?? const <JeepneyRoute>[];
     final zones = zonesAsync.value ?? const <TricycleZone>[];
@@ -725,21 +868,52 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         selectedMapRouteSegmentsAsync.value ?? const <List<LatLng>>[];
     final selectedZonePlaces = zonePlacesAsync.value ?? const <Place>[];
     final boundingBox = metaAsync.value?.boundingBox;
+    _ensurePlaceIndex(places);
     final hasSample =
         (metaAsync.value?.isSample ?? false) ||
-        places.any((p) => p.isSample) ||
+        _placesHasSample ||
+        (selectedMapRoute?.isSample ?? false) ||
         visibleRoutes.any((r) => r.isSample) ||
         zones.any((z) => z.isSample);
 
     final initialCenter = _centerFor(boundingBox, places);
     if (!_hasCenteredInitialBounds && boundingBox != null) {
       _hasCenteredInitialBounds = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          _mapController.move(initialCenter, 12.0);
-          _syncVisibleMapBounds();
-        }
-      });
+      if (uiState.selectedMapRouteId == null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && ref.read(exploreUiProvider).selectedMapRouteId == null) {
+            _mapController.move(initialCenter, 12.0);
+            _syncVisibleMapBounds();
+          }
+        });
+      }
+    }
+    if (uiState.selectedMapRouteId != null &&
+        (uiState.selectedMapRouteId != _lastFittedMapRouteId ||
+            uiState.mapRouteFocusSeq != _lastFittedMapRouteSeq)) {
+      final routeId = uiState.selectedMapRouteId!;
+      final focusSeq = uiState.mapRouteFocusSeq;
+      final canFitFromSelected =
+          selectedMapRoute?.id == routeId &&
+          (selectedMapRouteSegments.isNotEmpty ||
+              selectedRouteStops.any((s) => s.hasCoordinates) ||
+              (selectedMapRoute?.minLat != null &&
+                  selectedMapRoute?.maxLat != null &&
+                  selectedMapRoute?.minLng != null &&
+                  selectedMapRoute?.maxLng != null));
+      if (canFitFromSelected) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            _fitCameraToSelectedMapRoute(
+              route: selectedMapRoute,
+              segments: selectedMapRouteSegments,
+              stops: selectedRouteStops,
+              routeId: routeId,
+              focusSeq: focusSeq,
+            );
+          }
+        });
+      }
     }
 
     final isBottomSheetOpen =
@@ -756,7 +930,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final activeSheet = _buildActiveBottomSheet(
       uiState,
       places,
-      routes,
+      visibleRoutes,
       boundingBox,
     );
     final showTripSummaryPeek =
@@ -782,26 +956,14 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         (places.length > 60 ? defaultExploreViewportBounds : null);
     final showViewportPlaceBubbles =
         places.length <= 20 || _currentMapZoom >= _minPlaceBubbleZoom;
-    final visiblePlaces = <Place>[];
-    final seenPlaceIds = <String>{};
-    for (final p in places) {
-      if (!p.hasCoordinates) continue;
-      if (zonePlaceIds.contains(p.id) || uiState.selectedPlace?.id == p.id) {
-        if (seenPlaceIds.add(p.id)) visiblePlaces.add(p);
-      }
-    }
-    if (showViewportPlaceBubbles) {
-      var viewportPlaceCount = 0;
-      for (final p in places) {
-        if (!p.hasCoordinates || seenPlaceIds.contains(p.id)) continue;
-        if (effectiveViewport == null ||
-            effectiveViewport.contains(p.latitude!, p.longitude!)) {
-          if (seenPlaceIds.add(p.id)) visiblePlaces.add(p);
-          viewportPlaceCount++;
-          if (viewportPlaceCount >= 25) break;
-        }
-      }
-    }
+    final visiblePlaces = _collectVisiblePlaces(
+      places: places,
+      selectedPlace: uiState.selectedPlace,
+      selectedZonePlaces: selectedZonePlaces,
+      effectiveViewport: effectiveViewport,
+      showViewportPlaceBubbles: showViewportPlaceBubbles,
+    );
+    final seenPlaceIds = visiblePlaces.map((p) => p.id).toSet();
     final userCoord = uiState.userCoordinate ?? initialCenter;
 
     final dimmedLegPolylines = <Polyline>[];
@@ -937,12 +1099,13 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
       children: [
         // OpenStreetMap tile map via flutter_map
         Positioned.fill(
-          child: AnimatedContainer(
-            duration: reduceMotion ? Duration.zero : kThemeAnimationDuration,
-            curve: Curves.easeOutCubic,
-            transformAlignment: Alignment.center,
-            transform: mapTransform,
-            child: FlutterMap(
+          child: RepaintBoundary(
+            child: AnimatedContainer(
+              duration: reduceMotion ? Duration.zero : kThemeAnimationDuration,
+              curve: Curves.easeOutCubic,
+              transformAlignment: Alignment.center,
+              transform: mapTransform,
+              child: FlutterMap(
               key: _mapKey,
               mapController: _mapController,
               options: MapOptions(
@@ -1110,7 +1273,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                         uiState.selectedPlace!.hasCoordinates &&
                         uiState.droppedPinCoordinate == null &&
                         !uiState.isWholeTripPreview &&
-                        !places.any((p) => p.id == uiState.selectedPlace!.id))
+                        !seenPlaceIds.contains(uiState.selectedPlace!.id))
                       Marker(
                         point: LatLng(
                           uiState.selectedPlace!.latitude!,
@@ -1326,6 +1489,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                 ),
               ],
             ),
+            ),
           ),
         ),
 
@@ -1464,7 +1628,6 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                 if (uiState.sheetMode != ExploreSheetMode.search) ...[
                   const SizedBox(height: 10),
                   _MapLayerControlsRow(
-                    routes: visibleRoutes,
                     selectedRoute: selectedMapRoute,
                     selectedRouteId: uiState.selectedMapRouteId,
                     tripStopCount: uiState.createdStops.length,
@@ -1514,7 +1677,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                           isSearchingRemote: uiState.isSearchingRemote,
                           searchStatusMessage: uiState.searchStatusMessage,
                           recentSearches: uiState.recentSearches,
-                          routes: routes,
+                          routes: searchRoutes,
                           onSelectPlace: (place) {
                             _searchController.clear();
                             ref
@@ -1802,7 +1965,6 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
 
 class _MapLayerControlsRow extends StatelessWidget {
   const _MapLayerControlsRow({
-    required this.routes,
     required this.selectedRoute,
     required this.selectedRouteId,
     required this.tripStopCount,
@@ -1810,7 +1972,6 @@ class _MapLayerControlsRow extends StatelessWidget {
     required this.onPickRoute,
   });
 
-  final List<JeepneyRoute> routes;
   final JeepneyRoute? selectedRoute;
   final String? selectedRouteId;
   final int tripStopCount;
@@ -1819,8 +1980,7 @@ class _MapLayerControlsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final activeRoute = selectedRoute ??
-        routes.where((r) => r.id == selectedRouteId).firstOrNull;
+    final activeRoute = selectedRoute;
     final activeRouteStyle = activeRoute != null
         ? styleForTransportMode(activeRoute.mode)
         : null;
@@ -1842,7 +2002,6 @@ class _MapLayerControlsRow extends StatelessWidget {
                 context: context,
                 isScrollControlled: true,
                 builder: (ctx) => _ViewportRoutePickerSheet(
-                  routes: routes,
                   selectedRouteId: selectedRouteId,
                 ),
               );
@@ -1870,31 +2029,40 @@ class _MapLayerControlsRow extends StatelessWidget {
   }
 }
 
-class _ViewportRoutePickerSheet extends StatefulWidget {
+class _ViewportRoutePickerSheet extends ConsumerStatefulWidget {
   const _ViewportRoutePickerSheet({
-    required this.routes,
     required this.selectedRouteId,
   });
 
-  final List<JeepneyRoute> routes;
   final String? selectedRouteId;
 
   @override
-  State<_ViewportRoutePickerSheet> createState() =>
+  ConsumerState<_ViewportRoutePickerSheet> createState() =>
       _ViewportRoutePickerSheetState();
 }
 
-class _ViewportRoutePickerSheetState extends State<_ViewportRoutePickerSheet> {
+class _ViewportRoutePickerSheetState
+    extends ConsumerState<_ViewportRoutePickerSheet> {
   TransportMode? _modeFilter;
   String _query = '';
 
   @override
   Widget build(BuildContext context) {
+    final routesAsync = ref.watch(visibleMapRoutesProvider);
+    final routes = routesAsync.value ?? const <JeepneyRoute>[];
+    if (routesAsync.isLoading && !routesAsync.hasValue) {
+      return const SafeArea(
+        child: Padding(
+          padding: EdgeInsets.all(32),
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      );
+    }
     final presentModes = TransportMode.values
-        .where((m) => widget.routes.any((r) => r.mode == m))
+        .where((m) => routes.any((r) => r.mode == m))
         .toList(growable: false);
     final q = _query.trim().toLowerCase();
-    final matching = widget.routes
+    final matching = routes
         .where((r) {
           if (_modeFilter != null && r.mode != _modeFilter) return false;
           if (q.isEmpty) return true;
@@ -1906,7 +2074,7 @@ class _ViewportRoutePickerSheetState extends State<_ViewportRoutePickerSheet> {
         .toList(growable: false);
     final capped = matching.take(60).toList(growable: false);
     final hasMultipleModes = presentModes.length > 1;
-    final showSearch = widget.routes.length > 8;
+    final showSearch = routes.length > 8;
 
     return SafeArea(
       child: ConstrainedBox(
@@ -1924,7 +2092,7 @@ class _ViewportRoutePickerSheetState extends State<_ViewportRoutePickerSheet> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Routes in current map view (${widget.routes.length})',
+                      'Routes in current map view (${routes.length})',
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
@@ -2674,41 +2842,54 @@ class _SearchDropdownMenu extends StatelessWidget {
         : recentSearches
               .where((p) => p.name.toLowerCase().contains(q))
               .toList();
-    final localMatches = q.isEmpty
-        ? places
-        : places.where((p) => p.name.toLowerCase().contains(q)).toList();
     final mergedPlaces = <Place>[];
+    final seenIds = <String>{};
+    final seenNames = <String>{};
+    const maxPlaceResults = 30;
+    const maxRouteResults = 25;
+
     void addUnique(Place candidate) {
-      final alreadyIncluded = mergedPlaces.any(
-        (p) =>
-            p.id == candidate.id ||
-            p.name.trim().toLowerCase() == candidate.name.trim().toLowerCase(),
-      );
-      if (!alreadyIncluded) {
-        mergedPlaces.add(candidate);
+      if (mergedPlaces.length >= maxPlaceResults) return;
+      final normalizedName = candidate.name.trim().toLowerCase();
+      if (seenIds.contains(candidate.id) || seenNames.contains(normalizedName)) {
+        return;
       }
+      seenIds.add(candidate.id);
+      seenNames.add(normalizedName);
+      mergedPlaces.add(candidate);
     }
 
     for (final recent in matchingRecent) {
       addUnique(recent);
+      if (mergedPlaces.length >= maxPlaceResults) break;
     }
-    for (final local in localMatches) {
-      addUnique(local);
+    if (mergedPlaces.length < maxPlaceResults) {
+      for (final local in places) {
+        if (q.isEmpty || local.name.toLowerCase().contains(q)) {
+          addUnique(local);
+          if (mergedPlaces.length >= maxPlaceResults) break;
+        }
+      }
     }
-    for (final remote in remotePlaces) {
-      addUnique(remote);
+    if (mergedPlaces.length < maxPlaceResults) {
+      for (final remote in remotePlaces) {
+        addUnique(remote);
+        if (mergedPlaces.length >= maxPlaceResults) break;
+      }
     }
-    final filteredRoutes = q.isEmpty
-        ? routes
-        : routes
-              .where(
-                (r) =>
-                    r.code.toLowerCase().contains(q) ||
-                    r.name.toLowerCase().contains(q) ||
-                    r.origin.toLowerCase().contains(q) ||
-                    r.destination.toLowerCase().contains(q),
-              )
-              .toList();
+    final filteredRoutes = <JeepneyRoute>[];
+    for (final r in routes) {
+      final matches =
+          q.isEmpty ||
+          r.code.toLowerCase().contains(q) ||
+          r.name.toLowerCase().contains(q) ||
+          r.origin.toLowerCase().contains(q) ||
+          r.destination.toLowerCase().contains(q);
+      if (matches) {
+        filteredRoutes.add(r);
+        if (filteredRoutes.length >= maxRouteResults) break;
+      }
+    }
 
     return Container(
       width: 299,

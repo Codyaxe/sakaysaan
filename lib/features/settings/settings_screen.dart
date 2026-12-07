@@ -715,7 +715,8 @@ class SettingsScreen extends ConsumerWidget {
                                   MaterialPageRoute<void>(
                                     builder: (_) => _SettingsChildShell(
                                       title: style.routeDirectoryTitle,
-                                      subtitle: 'Routes intersecting your current map view.',
+                                      subtitle:
+                                          'Browse nearby routes or search all routes.',
                                       child: RoutesScreen(modeFilter: mode),
                                     ),
                                   ),

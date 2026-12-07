@@ -2,11 +2,28 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/app_strings.dart';
+import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/metadata_footer.dart';
 import '../../core/widgets/sample_data_banner.dart';
 import '../../core/widgets/vehicle_logo.dart';
+import '../explore/explore_providers.dart';
 import 'routes_providers.dart';
+
+/// Selects [routeId] on the Explore map, switches to the Explore tab, and
+/// returns to the root navigation shell so the route is immediately visible.
+void showRouteOnExploreMap(
+  BuildContext context,
+  WidgetRef ref,
+  String routeId,
+) {
+  ref.read(exploreUiProvider.notifier).selectMapRoute(
+        routeId,
+        dismissSearch: true,
+      );
+  ref.read(selectedTabProvider.notifier).setTab(0);
+  Navigator.of(context).popUntil((route) => route.isFirst);
+}
 
 class RouteDetailScreen extends ConsumerWidget {
   const RouteDetailScreen({
@@ -160,6 +177,34 @@ class RouteDetailScreen extends ConsumerWidget {
                               label: 'Notes',
                               value: AppStrings.textOrNoData(route.notes),
                               textColor: textColor,
+                            ),
+                            const SizedBox(height: 16),
+                            SizedBox(
+                              width: double.infinity,
+                              height: 48,
+                              child: FilledButton.icon(
+                                onPressed: () => showRouteOnExploreMap(
+                                  context,
+                                  ref,
+                                  route.id,
+                                ),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor:
+                                      styleForTransportMode(route.mode).color,
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                ),
+                                icon: const Icon(Icons.map_rounded, size: 20),
+                                label: const Text(
+                                  'Show on Map',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
                             ),
                           ],
                         ),

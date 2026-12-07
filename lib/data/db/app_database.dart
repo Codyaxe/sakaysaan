@@ -6,7 +6,7 @@ class AppDatabase {
   AppDatabase._();
 
   static const String databaseName = 'sakaysaan.db';
-  static const int databaseVersion = 5;
+  static const int databaseVersion = 6;
 
   static Database? _instance;
 
@@ -39,6 +39,9 @@ class AppDatabase {
         }
         if (oldVersion < 5) {
           await _upgradeFareRulesServiceClasses(db);
+        }
+        if (oldVersion < 6) {
+          await _createQueryIndexes(db);
         }
       },
     );
@@ -290,6 +293,19 @@ class AppDatabase {
     );
     await db.execute(
       'CREATE INDEX idx_fare_history_date ON fare_history(effective_date DESC);',
+    );
+    await _createQueryIndexes(db);
+  }
+
+  static Future<void> _createQueryIndexes(DatabaseExecutor db) async {
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_jeepney_routes_mode ON jeepney_routes(mode);',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_jeepney_routes_bounds ON jeepney_routes(min_lat, max_lat, min_lng, max_lng);',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_places_name ON places(name);',
     );
   }
 

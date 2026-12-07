@@ -104,11 +104,16 @@ class JsonDataLoader {
     final path = '$assetPrefix/$fileName';
     try {
       final rawString = await assetSource.loadString(path);
+      if (rawString.length > 64 * 1024) {
+        return await compute(_decodeJsonInIsolate, rawString);
+      }
       return jsonDecode(rawString);
     } catch (e) {
       throw DataLoadException('Failed to load or parse "$path": $e');
     }
   }
+
+  static dynamic _decodeJsonInIsolate(String raw) => jsonDecode(raw);
 
   Future<void> _replaceAllData(
     Database db,

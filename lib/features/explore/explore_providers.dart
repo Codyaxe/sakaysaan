@@ -392,6 +392,7 @@ class ExploreUiState {
     this.isRecalculatingRoute = false,
     this.undoSnapshot,
     this.tripCameraFitTrigger = 0,
+    this.mapRouteFocusSeq = 0,
     this.isWholeTripPreview = false,
     this.activeNavigation,
   });
@@ -455,6 +456,7 @@ class ExploreUiState {
   final bool isRecalculatingRoute;
   final TripUndoSnapshot? undoSnapshot;
   final int tripCameraFitTrigger;
+  final int mapRouteFocusSeq;
   final bool isWholeTripPreview;
   final ActiveTripNavigationState? activeNavigation;
 
@@ -578,6 +580,7 @@ class ExploreUiState {
     TripUndoSnapshot? undoSnapshot,
     bool clearUndoSnapshot = false,
     int? tripCameraFitTrigger,
+    int? mapRouteFocusSeq,
     bool? isWholeTripPreview,
     ActiveTripNavigationState? activeNavigation,
     bool clearActiveNavigation = false,
@@ -661,6 +664,7 @@ class ExploreUiState {
           ? null
           : (undoSnapshot ?? this.undoSnapshot),
       tripCameraFitTrigger: tripCameraFitTrigger ?? this.tripCameraFitTrigger,
+      mapRouteFocusSeq: mapRouteFocusSeq ?? this.mapRouteFocusSeq,
       isWholeTripPreview: isWholeTripPreview ?? this.isWholeTripPreview,
       activeNavigation: clearActiveNavigation
           ? null
@@ -799,10 +803,19 @@ class ExploreUiNotifier extends Notifier<ExploreUiState> {
     );
   }
 
-  void selectMapRoute(String? routeId) {
+  void selectMapRoute(String? routeId, {bool dismissSearch = false}) {
+    final shouldDismissSearch =
+        dismissSearch && state.sheetMode == ExploreSheetMode.search;
     state = state.copyWith(
       selectedMapRouteId: routeId,
       clearSelectedMapRouteId: routeId == null,
+      mapRouteFocusSeq:
+          routeId != null ? state.mapRouteFocusSeq + 1 : state.mapRouteFocusSeq,
+      sheetMode: shouldDismissSearch ? ExploreSheetMode.none : null,
+      searchQuery: shouldDismissSearch ? '' : null,
+      remoteSearchResults: shouldDismissSearch ? const [] : null,
+      isSearchingRemote: shouldDismissSearch ? false : null,
+      clearSearchStatusMessage: shouldDismissSearch,
     );
   }
 

@@ -2332,6 +2332,121 @@ void main() {
       expect(meta['source'], contains('OpenStreetMap'));
     },
   );
+
+  testWidgets(
+    'Settings Vehicle Routes search finds nationwide routes without limit and Show on Map focuses Explore map',
+    (tester) async {
+      // >50 routes triggers defaultExploreViewportBounds (Lipa) when query is empty,
+      // plus Cebu routes outside Lipa to verify nationwide search & no 60/120 cutoff.
+      final routes = <JeepneyRoute>[
+        for (var i = 0; i < 65; i++)
+          JeepneyRoute(
+            id: 'cebu_bus_$i',
+            code: 'CEBU-$i',
+            name: 'Cebu City Corridor $i',
+            origin: 'IT Park',
+            destination: 'SM Seaside',
+            mode: TransportMode.bus,
+            notes: null,
+            minLat: 10.3157 + i * 0.001,
+            maxLat: 10.3157 + i * 0.001,
+            minLng: 123.8854,
+            maxLng: 123.8854,
+            source: 'OpenStreetMap',
+            lastVerified: '2026-12-07',
+            isSample: false,
+          ),
+        const JeepneyRoute(
+          id: 'lipa_bus_1',
+          code: 'LIPA-1',
+          name: 'Lipa Grand Terminal',
+          origin: 'Lipa',
+          destination: 'Batangas',
+          mode: TransportMode.bus,
+          notes: null,
+          minLat: 13.9411,
+          maxLat: 13.9411,
+          minLng: 121.1631,
+          maxLng: 121.1631,
+          source: 'OpenStreetMap',
+          lastVerified: '2026-12-07',
+          isSample: false,
+        ),
+      ];
+      final repo = _MultiModeFakeRepository(routes);
+      late ProviderContainer container;
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [transitRepositoryProvider.overrideWithValue(repo)],
+          child: Consumer(
+            builder: (context, ref, child) {
+              container = ProviderScope.containerOf(context);
+              return MaterialApp(
+                home: Builder(
+                  builder: (rootContext) => Scaffold(
+                    body: Center(
+                      child: ElevatedButton(
+                        onPressed: () {
+                          ref.read(selectedTabProvider.notifier).setTab(2);
+                          Navigator.of(rootContext).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const Scaffold(
+                                body: RoutesScreen(modeFilter: TransportMode.bus),
+                              ),
+                            ),
+                          );
+                        },
+                        child: const Text('Open Routes'),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Open Routes'));
+      await tester.pumpAndSettle();
+
+      // Empty query restricts to Lipa viewport; Cebu is not listed yet.
+      expect(find.textContaining('LIPA-1'), findsOneWidget);
+      expect(find.textContaining('CEBU-64'), findsNothing);
+
+      // Searching finds all 65 matching Cebu routes nationwide (no limit cutoff).
+      await tester.enterText(find.byType(TextField), 'Cebu');
+      await tester.pumpAndSettle();
+      expect(find.text('Showing 65 matching routes'), findsOneWidget);
+
+      // Tapping Show on Map directly from the route card focuses Explore tab.
+      await tester.tap(find.byTooltip('Show on Map').first);
+      await tester.pumpAndSettle();
+
+      expect(container.read(selectedTabProvider), 0);
+      expect(container.read(exploreUiProvider).selectedMapRouteId, 'cebu_bus_0');
+      expect(container.read(exploreUiProvider).mapRouteFocusSeq, 1);
+      expect(find.text('Open Routes'), findsOneWidget);
+
+      // Re-open Routes, open RouteDetailScreen, and tap its Show on Map button.
+      await tester.tap(find.text('Open Routes'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cebu City Corridor 1'));
+      await tester.pumpAndSettle();
+      expect(find.text('Route Details'), findsOneWidget);
+      expect(find.text('Show on Map'), findsOneWidget);
+
+      await tester.tap(find.text('Show on Map'));
+      await tester.pumpAndSettle();
+
+      expect(container.read(selectedTabProvider), 0);
+      expect(container.read(exploreUiProvider).selectedMapRouteId, 'cebu_bus_1');
+      expect(container.read(exploreUiProvider).mapRouteFocusSeq, 2);
+      expect(find.text('Open Routes'), findsOneWidget);
+    },
+  );
 }
 
 class _CountingRoadRouteService implements RoadRouteService {

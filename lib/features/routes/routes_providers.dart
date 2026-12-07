@@ -23,27 +23,55 @@ final jeepneyRoutesProvider = FutureProvider<List<JeepneyRoute>>((ref) {
   return repo.getJeepneyRoutes(query: query);
 });
 
+/// Routes shown in [RoutesScreen] when `viewportOnly` is false: pushes mode
+/// and query into SQLite without truncating results.
+final directoryRoutesProvider =
+    FutureProvider.family<List<JeepneyRoute>, TransportMode?>((
+  ref,
+  modeFilter,
+) {
+  final repo = ref.watch(transitRepositoryProvider);
+  final query = ref.watch(routeSearchQueryProvider);
+  return repo.queryRoutes(
+    mode: modeFilter,
+    query: query,
+  );
+});
+
+/// Lightweight route search provider used by Explore's search dropdown so
+/// opening or typing in Settings never triggers full Explore rebuilds.
+final exploreSearchRoutesProvider =
+    FutureProvider.family<List<JeepneyRoute>, String>((ref, query) {
+  final repo = ref.watch(transitRepositoryProvider);
+  return repo.queryRoutes(query: query, limit: 25);
+});
+
 /// Routes restricted to the area the user is currently looking at on the map
-/// (`visibleMapBounds`), optionally filtered by [TransportMode] and search query.
+/// (`visibleMapBounds`) when browsing with an empty query, or searched across
+/// all routes nationwide when [routeSearchQueryProvider] is non-empty.
 final visibleRoutesProvider =
     FutureProvider.family<List<JeepneyRoute>, TransportMode?>((
   ref,
   modeFilter,
 ) async {
   final repo = ref.watch(transitRepositoryProvider);
-  final query = ref.watch(routeSearchQueryProvider);
-  final explicitBounds = ref.watch(
-    exploreUiProvider.select((s) => s.visibleMapBounds),
-  );
-  final effectiveBounds = await resolveEffectiveViewportBounds(
-    repo,
-    explicitBounds,
-  );
+  final query = ref.watch(routeSearchQueryProvider).trim();
+  final BoundingBox? effectiveBounds;
+  if (query.isNotEmpty) {
+    effectiveBounds = null;
+  } else {
+    final explicitBounds = ref.watch(
+      exploreUiProvider.select((s) => s.visibleMapBounds),
+    );
+    effectiveBounds = await resolveEffectiveViewportBounds(
+      repo,
+      explicitBounds,
+    );
+  }
   return repo.queryRoutes(
     mode: modeFilter,
     query: query,
     bounds: effectiveBounds,
-    limit: 60,
   );
 });
 

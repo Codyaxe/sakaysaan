@@ -53,7 +53,7 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
   Widget build(BuildContext context) {
     final routesAsync = widget.viewportOnly
         ? ref.watch(visibleRoutesProvider(widget.modeFilter))
-        : ref.watch(jeepneyRoutesProvider);
+        : ref.watch(directoryRoutesProvider(widget.modeFilter));
     final query = ref.watch(routeSearchQueryProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor =
@@ -83,8 +83,8 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
                 ],
                 Expanded(
                   child: Text(
-                    loadedRoutes.length >= 60
-                        ? 'Showing first 60 routes in your current map view'
+                    query.trim().isNotEmpty
+                        ? 'Showing ${loadedRoutes.length} matching ${loadedRoutes.length == 1 ? 'route' : 'routes'}'
                         : 'Showing ${loadedRoutes.length} ${loadedRoutes.length == 1 ? 'route' : 'routes'} in your current map view',
                     style: TextStyle(
                       fontSize: 13,
@@ -289,6 +289,24 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
                                 ],
                               ),
                             ),
+                            IconButton(
+                              tooltip: 'Show on Map',
+                              onPressed: () => showRouteOnExploreMap(
+                                context,
+                                ref,
+                                route.id,
+                              ),
+                              style: IconButton.styleFrom(
+                                backgroundColor: rStyle.color.withValues(
+                                  alpha: 0.14,
+                                ),
+                                foregroundColor: rStyle.color,
+                                minimumSize: const Size(38, 38),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              icon: const Icon(Icons.map_outlined, size: 20),
+                            ),
+                            const SizedBox(width: 4),
                             Icon(
                               Icons.chevron_right_rounded,
                               size: 28,
