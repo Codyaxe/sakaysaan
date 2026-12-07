@@ -244695,28 +244695,6 @@
     "is_sample": false
   },
   {
-    "id": "stop_route_ltfrb_mc_2021_023_pb_118_1",
-    "route_id": "route_ltfrb_mc_2021_023_pb_118",
-    "stop_order": 1,
-    "stop_name": "Mauban, Quezon",
-    "latitude": 14.288243,
-    "longitude": 121.822231,
-    "source": "LTFRB MC 2021-023",
-    "last_verified": "2026-12-07",
-    "is_sample": false
-  },
-  {
-    "id": "stop_route_ltfrb_mc_2021_023_pb_118_2",
-    "route_id": "route_ltfrb_mc_2021_023_pb_118",
-    "stop_order": 2,
-    "stop_name": "PITX, Parañaque, Metro Manila",
-    "latitude": 14.5101,
-    "longitude": 120.9912,
-    "source": "LTFRB MC 2021-023",
-    "last_verified": "2026-12-07",
-    "is_sample": false
-  },
-  {
     "id": "stop_route_ltfrb_mc_2021_023_pb_119_1",
     "route_id": "route_ltfrb_mc_2021_023_pb_119",
     "stop_order": 1,
@@ -315773,6 +315751,28 @@
     "latitude": 14.874871,
     "longitude": 120.823971,
     "source": "LTFRB 2021-033",
+    "last_verified": "2026-12-07",
+    "is_sample": false
+  },
+  {
+    "id": "stop_route_ltfrb_mc_2021_023_pb_118_1",
+    "route_id": "route_ltfrb_mc_2021_023_pb_118",
+    "stop_order": 1,
+    "stop_name": "Mauban, Quezon",
+    "latitude": 14.178675,
+    "longitude": 121.72277,
+    "source": "LTFRB MC 2021-023",
+    "last_verified": "2026-12-07",
+    "is_sample": false
+  },
+  {
+    "id": "stop_route_ltfrb_mc_2021_023_pb_118_2",
+    "route_id": "route_ltfrb_mc_2021_023_pb_118",
+    "stop_order": 2,
+    "stop_name": "PITX, Parañaque, Metro Manila",
+    "latitude": 14.5101,
+    "longitude": 120.9912,
+    "source": "LTFRB MC 2021-023",
     "last_verified": "2026-12-07",
     "is_sample": false
   }

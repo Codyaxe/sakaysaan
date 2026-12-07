@@ -208,11 +208,22 @@ def test_http_server_serves_ui_and_json_endpoints(tmp_path: Path) -> None:
             html = resp.read().decode("utf-8")
             assert "SakaySaan Route & Waypoint Editor" in html
         with urllib.request.urlopen(
-            f"http://127.0.0.1:{port}/api/places?q=mauban", timeout=5
+            f"http://127.0.0.1:{port}/api/places?q=mauban&source=__LTFRB__", timeout=5
         ) as resp:
             payload = json.loads(resp.read().decode("utf-8"))
             assert payload["total"] == 1
             assert payload["places"][0]["id"] == "place_mauban_quezon"
+        with urllib.request.urlopen(
+            f"http://127.0.0.1:{port}/api/places?source=__OSM__", timeout=5
+        ) as resp:
+            osm_payload = json.loads(resp.read().decode("utf-8"))
+            assert osm_payload["total"] == 1
+            assert osm_payload["places"][0]["id"] == "place_lucena"
+        with urllib.request.urlopen(
+            f"http://127.0.0.1:{port}/api/sources", timeout=5
+        ) as resp:
+            sources_payload = json.loads(resp.read().decode("utf-8"))
+            assert len(sources_payload["groups"]) == 2
     finally:
         server.shutdown()
         server.server_close()

@@ -256,87 +256,139 @@ def osrm_snap_points(points: list[tuple[float, float]]) -> list[list[float]]:
     raise RuntimeError(" | ".join(errors))
 
 
-def geocode_query(query: str, limit: int = 8) -> list[dict]:
-    """Searches Philippine locations via Photon with Nominatim fallback."""
+def _arcgis_geocode(query: str, limit: int = 6) -> list[dict]:
+    params = urllib.parse.urlencode(
+        {
+            "SingleLine": f"{query}, Philippines"
+            if "philippines" not in query.lower()
+            else query,
+            "countryCode": "PHL",
+            "f": "json",
+            "maxLocations": str(limit),
+            "outFields": "Match_addr,Place_addr,Type",
+        }
+    )
+    req = urllib.request.Request(
+        f"https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?{params}",
+        headers={"User-Agent": USER_AGENT},
+    )
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        payload = json.loads(resp.read().decode("utf-8"))
+    out: list[dict] = []
+    for cand in payload.get("candidates", []):
+        loc = cand.get("location") or {}
+        lat = loc.get("y")
+        lng = loc.get("x")
+        if not isinstance(lat, (int, float)) or not isinstance(lng, (int, float)):
+            continue
+        if not (4.0 <= lat <= 22.0 and 114.0 <= lng <= 128.0):
+            continue
+        out.append(
+            {
+                "label": str(cand.get("address") or query),
+                "lat": round(float(lat), 6),
+                "lng": round(float(lng), 6),
+                "provider": "ArcGIS",
+            }
+        )
+    return out
+
+
+def _photon_geocode(query: str, limit: int = 6) -> list[dict]:
+    params = urllib.parse.urlencode(
+        {
+            "q": f"{query}, Philippines" if "philippines" not in query.lower() else query,
+            "limit": str(limit),
+            "lat": "12.8797",
+            "lon": "121.7740",
+        }
+    )
+    req = urllib.request.Request(
+        f"https://photon.komoot.io/api/?{params}",
+        headers={"User-Agent": USER_AGENT},
+    )
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        payload = json.loads(resp.read().decode("utf-8"))
+    out: list[dict] = []
+    for feat in payload.get("features", []):
+        geom = feat.get("geometry") or {}
+        coords = geom.get("coordinates") or []
+        props = feat.get("properties") or {}
+        if len(coords) >= 2:
+            lng, lat = float(coords[0]), float(coords[1])
+            if not (4.0 <= lat <= 22.0 and 114.0 <= lng <= 128.0):
+                continue
+            parts = [
+                props.get("name"),
+                props.get("city") or props.get("town") or props.get("municipality"),
+                props.get("state") or props.get("county"),
+            ]
+            label = ", ".join(dict.fromkeys(str(p) for p in parts if p))
+            out.append(
+                {
+                    "label": label or query,
+                    "lat": round(lat, 6),
+                    "lng": round(lng, 6),
+                    "provider": "Photon",
+                }
+            )
+    return out
+
+
+def _nominatim_geocode(query: str, limit: int = 6) -> list[dict]:
+    params = urllib.parse.urlencode(
+        {
+            "q": query,
+            "countrycodes": "ph",
+            "format": "jsonv2",
+            "limit": str(limit),
+        }
+    )
+    req = urllib.request.Request(
+        f"https://nominatim.openstreetmap.org/search?{params}",
+        headers={"User-Agent": USER_AGENT},
+    )
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        items = json.loads(resp.read().decode("utf-8"))
+    out: list[dict] = []
+    for item in items:
+        lat = float(item["lat"])
+        lng = float(item["lon"])
+        out.append(
+            {
+                "label": item.get("display_name", query),
+                "lat": round(lat, 6),
+                "lng": round(lng, 6),
+                "provider": "Nominatim",
+            }
+        )
+    return out
+
+
+def geocode_query(query: str, limit: int = 12) -> list[dict]:
+    """Queries ArcGIS, Photon, and Nominatim and returns deduplicated PH candidates."""
     q = query.strip()
     if not q:
         return []
-    results: list[dict] = []
-    # 1. Photon (fast, no API key)
-    try:
-        params = urllib.parse.urlencode(
-            {
-                "q": f"{q}, Philippines" if "philippines" not in q.lower() else q,
-                "limit": str(limit),
-                "lat": "12.8797",
-                "lon": "121.7740",
-            }
-        )
-        req = urllib.request.Request(
-            f"https://photon.komoot.io/api/?{params}",
-            headers={"User-Agent": USER_AGENT},
-        )
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            payload = json.loads(resp.read().decode("utf-8"))
-        for feat in payload.get("features", []):
-            geom = feat.get("geometry") or {}
-            coords = geom.get("coordinates") or []
-            props = feat.get("properties") or {}
-            if len(coords) >= 2:
-                lng, lat = float(coords[0]), float(coords[1])
-                if not (4.0 <= lat <= 22.0 and 114.0 <= lng <= 128.0):
-                    continue
-                parts = [
-                    props.get("name"),
-                    props.get("city") or props.get("town") or props.get("municipality"),
-                    props.get("state") or props.get("county"),
-                ]
-                label = ", ".join(dict.fromkeys(str(p) for p in parts if p))
-                results.append(
-                    {
-                        "label": label or q,
-                        "lat": round(lat, 6),
-                        "lng": round(lng, 6),
-                        "provider": "Photon",
-                    }
-                )
-    except Exception:
-        pass
+    combined: list[dict] = []
+    for fn in (_arcgis_geocode, _photon_geocode, _nominatim_geocode):
+        try:
+            combined.extend(fn(q, limit=5))
+        except Exception:
+            pass
 
-    if results:
-        return results[:limit]
-
-    # 2. Nominatim fallback
-    try:
-        params = urllib.parse.urlencode(
-            {
-                "q": q,
-                "countrycodes": "ph",
-                "format": "jsonv2",
-                "limit": str(limit),
-            }
+    deduped: list[dict] = []
+    for item in combined:
+        too_close = any(
+            abs(existing["lat"] - item["lat"]) < 0.001
+            and abs(existing["lng"] - item["lng"]) < 0.001
+            for existing in deduped
         )
-        req = urllib.request.Request(
-            f"https://nominatim.openstreetmap.org/search?{params}",
-            headers={"User-Agent": USER_AGENT},
-        )
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            items = json.loads(resp.read().decode("utf-8"))
-        for item in items:
-            lat = float(item["lat"])
-            lng = float(item["lon"])
-            results.append(
-                {
-                    "label": item.get("display_name", q),
-                    "lat": round(lat, 6),
-                    "lng": round(lng, 6),
-                    "provider": "Nominatim",
-                }
-            )
-    except Exception:
-        pass
-
-    return results[:limit]
+        if not too_close:
+            deduped.append(item)
+        if len(deduped) >= limit:
+            break
+    return deduped
 
 
 class DatasetStore:
@@ -393,10 +445,71 @@ class DatasetStore:
             }
         self.meta["last_verified"] = date.today().isoformat()
 
+    @staticmethod
+    def _matches_source(source_val: str, source_filter: str) -> bool:
+        sf = source_filter.strip()
+        if not sf:
+            return True
+        sv = (source_val or "").strip()
+        if sf == "__LTFRB__":
+            return "ltfrb" in sv.lower()
+        if sf == "__OSM__":
+            return "openstreetmap" in sv.lower() or sv.lower() == "osm"
+        return sv.lower() == sf.lower()
+
+    def get_sources(self) -> dict:
+        with self.lock:
+            route_counts: dict[str, int] = {}
+            place_counts: dict[str, int] = {}
+            ltfrb_routes = 0
+            osm_routes = 0
+            ltfrb_places = 0
+            osm_places = 0
+            for r in self.routes:
+                src = str(r.get("source") or "").strip()
+                route_counts[src] = route_counts.get(src, 0) + 1
+                if "ltfrb" in src.lower():
+                    ltfrb_routes += 1
+                elif "openstreetmap" in src.lower():
+                    osm_routes += 1
+            for p in self.places:
+                src = str(p.get("source") or "").strip()
+                place_counts[src] = place_counts.get(src, 0) + 1
+                if "ltfrb" in src.lower():
+                    ltfrb_places += 1
+                elif "openstreetmap" in src.lower():
+                    osm_places += 1
+
+            all_sources = sorted(
+                set(route_counts) | set(place_counts),
+                key=lambda s: (-(route_counts.get(s, 0) + place_counts.get(s, 0)), s),
+            )
+            return {
+                "groups": [
+                    {
+                        "value": "__LTFRB__",
+                        "label": f"LTFRB (All) — {ltfrb_routes} routes, {ltfrb_places} places",
+                    },
+                    {
+                        "value": "__OSM__",
+                        "label": f"OpenStreetMap (OSM) — {osm_routes} routes, {osm_places} places",
+                    },
+                ],
+                "specific": [
+                    {
+                        "value": s,
+                        "label": f"{s} ({route_counts.get(s, 0)}r / {place_counts.get(s, 0)}p)",
+                    }
+                    for s in all_sources[:40]
+                    if s
+                ],
+            }
+
     def search_routes(
         self,
         query: str = "",
         mode: str = "",
+        source: str = "",
         limit: int = 80,
         offset: int = 0,
     ) -> dict:
@@ -412,6 +525,8 @@ class DatasetStore:
             for r in self.routes:
                 if m and r.get("mode", "") != m:
                     continue
+                if not self._matches_source(str(r.get("source", "")), source):
+                    continue
                 if q:
                     hay = " ".join(
                         [
@@ -420,6 +535,7 @@ class DatasetStore:
                             str(r.get("name", "")),
                             str(r.get("origin", "")),
                             str(r.get("destination", "")),
+                            str(r.get("source", "")),
                         ]
                     ).lower()
                     if q not in hay:
@@ -603,7 +719,14 @@ class DatasetStore:
             atomic_write_json(self.data_dir / "meta.json", self.meta)
             return {"deleted": route_id}
 
-    def search_places(self, query: str = "", limit: int = 80, offset: int = 0) -> dict:
+    def search_places(
+        self,
+        query: str = "",
+        source: str = "",
+        sort_by: str = "most_routes",
+        limit: int = 80,
+        offset: int = 0,
+    ) -> dict:
         with self.lock:
             q = query.strip().lower()
             stop_route_map: dict[str, set[str]] = {}
@@ -614,6 +737,8 @@ class DatasetStore:
 
             matched: list[dict] = []
             for p in self.places:
+                if not self._matches_source(str(p.get("source", "")), source):
+                    continue
                 if q:
                     hay = " ".join(
                         [
@@ -630,7 +755,12 @@ class DatasetStore:
                 item["affected_route_count"] = len(stop_route_map.get(key, ()))
                 matched.append(item)
 
-            matched.sort(key=lambda x: str(x.get("name", "")))
+            if sort_by == "most_routes":
+                matched.sort(
+                    key=lambda x: (-x["affected_route_count"], str(x.get("name", "")))
+                )
+            else:
+                matched.sort(key=lambda x: str(x.get("name", "")))
             total = len(matched)
             return {"total": total, "places": matched[offset : offset + limit]}
 
@@ -925,11 +1055,23 @@ EDITOR_HTML = r"""<!doctype html>
   }
   .stop-marker-icon.selected { background: #f59e0b; color: #111; transform: scale(1.15); }
   .place-marker-icon {
-    width: 22px; height: 22px; border-radius: 50%; background: #ef4444; color: #fff;
+    width: 24px; height: 24px; border-radius: 50%; background: #ef4444; color: #fff;
     border: 2px solid #fff; font-size: 11px; font-weight: 800;
     display: flex; align-items: center; justify-content: center;
     box-shadow: 0 2px 8px rgba(0,0,0,0.5);
   }
+  .candidate-marker-icon {
+    width: 26px; height: 26px; border-radius: 50%; background: #16a34a; color: #fff;
+    border: 2px solid #fff; font-size: 11px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+  }
+  .source-pill {
+    font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px;
+    border: 1px solid var(--border); flex-shrink: 0;
+  }
+  .source-pill.ltfrb { background: rgba(245,158,11,0.16); color: #fbbf24; border-color: rgba(245,158,11,0.4); }
+  .source-pill.osm { background: rgba(34,197,94,0.16); color: #4ade80; border-color: rgba(34,197,94,0.4); }
   .checkline { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text); }
   .checkline input { width: auto; }
 </style>
@@ -955,14 +1097,28 @@ EDITOR_HTML = r"""<!doctype html>
 
       <div id="routesSearchPane" class="searchbox">
         <input id="routeQuery" placeholder="Search code, name, origin, dest…" oninput="debouncedLoadRoutes()" />
-        <select id="modeFilter" onchange="loadRoutes()">
-          <option value="">All vehicle modes</option>
-        </select>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <select id="modeFilter" onchange="loadRoutes()">
+            <option value="">All modes</option>
+          </select>
+          <select id="routeSourceFilter" onchange="loadRoutes()">
+            <option value="">All sources</option>
+          </select>
+        </div>
         <div id="routeCountLabel" style="font-size:11px;color:var(--muted);"></div>
       </div>
 
       <div id="placesSearchPane" class="searchbox" style="display:none;">
-        <input id="placeQuery" placeholder="Search place name (e.g. Mauban)…" oninput="debouncedLoadPlaces()" />
+        <input id="placeQuery" placeholder="Search waypoint/place (e.g. Mauban)…" oninput="debouncedLoadPlaces()" />
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <select id="placeSourceFilter" onchange="loadPlaces()">
+            <option value="">All sources</option>
+          </select>
+          <select id="placeSort" onchange="loadPlaces()">
+            <option value="most_routes">Most routes first</option>
+            <option value="name">Name (A–Z)</option>
+          </select>
+        </div>
         <div id="placeCountLabel" style="font-size:11px;color:var(--muted);"></div>
       </div>
 
@@ -1010,6 +1166,7 @@ const state = {
   places: [],
   activeRoute: null, // { route, stops, segments }
   activePlace: null, // { place, affected_routes }
+  candidates: [], // [{ label, lat, lng, provider }]
   selectedStopIndex: -1,
   mapPickMode: null, // null | 'stop-existing' | 'stop-add' | 'place'
   dirty: false,
@@ -1128,10 +1285,50 @@ function debouncedLoadPlaces() {
   placeDebounce = setTimeout(loadPlaces, 180);
 }
 
+function sourcePillHtml(sourceStr) {
+  const s = String(sourceStr || '');
+  if (s.toLowerCase().includes('ltfrb')) {
+    return `<span class="source-pill ltfrb" title="${esc(s)}">LTFRB</span>`;
+  }
+  if (s.toLowerCase().includes('openstreetmap')) {
+    return `<span class="source-pill osm" title="${esc(s)}">OSM</span>`;
+  }
+  return s ? `<span class="source-pill">${esc(s)}</span>` : '';
+}
+
+async function loadSources() {
+  const data = await api('/api/sources');
+  for (const id of ['routeSourceFilter', 'placeSourceFilter']) {
+    const sel = document.getElementById(id);
+    const current = sel.value;
+    sel.innerHTML = '<option value="">All sources</option>';
+    const grp1 = document.createElement('optgroup');
+    grp1.label = 'Groups';
+    for (const g of data.groups) {
+      const opt = document.createElement('option');
+      opt.value = g.value;
+      opt.textContent = g.label;
+      grp1.appendChild(opt);
+    }
+    sel.appendChild(grp1);
+    const grp2 = document.createElement('optgroup');
+    grp2.label = 'Specific Sources';
+    for (const sp of data.specific) {
+      const opt = document.createElement('option');
+      opt.value = sp.value;
+      opt.textContent = sp.label;
+      grp2.appendChild(opt);
+    }
+    sel.appendChild(grp2);
+    sel.value = current;
+  }
+}
+
 async function loadRoutes() {
   const q = document.getElementById('routeQuery').value;
   const mode = document.getElementById('modeFilter').value;
-  const data = await api(`/api/routes?q=${encodeURIComponent(q)}&mode=${encodeURIComponent(mode)}&limit=100`);
+  const source = document.getElementById('routeSourceFilter').value;
+  const data = await api(`/api/routes?q=${encodeURIComponent(q)}&mode=${encodeURIComponent(mode)}&source=${encodeURIComponent(source)}&limit=100`);
   state.routes = data.routes;
   document.getElementById('routeCountLabel').textContent =
     `Showing ${data.routes.length} of ${data.total} matching routes`;
@@ -1145,7 +1342,8 @@ async function loadRoutes() {
     div.innerHTML = `
       <div class="list-title">
         <span class="mode-dot" style="background:${color}"></span>
-        <span>${esc(r.code)} • ${esc(r.name)}</span>
+        <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(r.code)} • ${esc(r.name)}</span>
+        ${sourcePillHtml(r.source)}
       </div>
       <div class="list-sub">${esc(modeMap[r.mode]?.label || r.mode)} • ${r.stop_count} stops • ${esc(r.origin)} → ${esc(r.destination)}</div>
     `;
@@ -1156,7 +1354,9 @@ async function loadRoutes() {
 
 async function loadPlaces() {
   const q = document.getElementById('placeQuery').value;
-  const data = await api(`/api/places?q=${encodeURIComponent(q)}&limit=100`);
+  const source = document.getElementById('placeSourceFilter').value;
+  const sort = document.getElementById('placeSort').value;
+  const data = await api(`/api/places?q=${encodeURIComponent(q)}&source=${encodeURIComponent(source)}&sort=${encodeURIComponent(sort)}&limit=100`);
   state.places = data.places;
   document.getElementById('placeCountLabel').textContent =
     `Showing ${data.places.length} of ${data.total} matching places`;
@@ -1169,9 +1369,10 @@ async function loadPlaces() {
     div.innerHTML = `
       <div class="list-title">
         <span class="mode-dot" style="background:#ef4444"></span>
-        <span>${esc(p.name)}</span>
+        <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(p.name)}</span>
+        ${sourcePillHtml(p.source)}
       </div>
-      <div class="list-sub">${Number(p.latitude).toFixed(5)}, ${Number(p.longitude).toFixed(5)} • ${p.affected_route_count} route stop(s)</div>
+      <div class="list-sub">${Number(p.latitude).toFixed(5)}, ${Number(p.longitude).toFixed(5)} • ${p.affected_route_count} route(s)</div>
     `;
     div.onclick = () => selectPlace(p.id);
     list.appendChild(div);
@@ -1190,11 +1391,12 @@ async function selectRoute(routeId) {
   renderMapLayers(true);
 }
 
-async function selectPlace(placeId) {
+async function selectPlace(placeId, keepCandidates = false) {
   cancelMapPick();
   const data = await api(`/api/places/${encodeURIComponent(placeId)}`);
   state.activeRoute = null;
   state.activePlace = data;
+  if (!keepCandidates) state.candidates = [];
   markDirty(false);
   loadPlaces();
   renderPlaceInspector();
@@ -1284,7 +1486,7 @@ function renderMapLayers(fitBounds) {
       iconAnchor: [11, 11],
     });
     const marker = L.marker(pt, { draggable: true, icon }).addTo(layerGroup);
-    marker.bindTooltip(`${p.name} (drag to fix)`, { permanent: true, direction: 'top' });
+    marker.bindTooltip(`${p.name} (current — drag to fix)`, { permanent: true, direction: 'top' });
     marker.on('dragend', () => {
       const pos = marker.getLatLng();
       p.latitude = Number(pos.lat.toFixed(6));
@@ -1294,6 +1496,37 @@ function renderMapLayers(fitBounds) {
       toast(`Moved "${p.name}" to ${p.latitude}, ${p.longitude}`);
     });
   }
+
+  // Draw geocoded candidate pins in green so user can compare & click to confirm
+  (state.candidates || []).forEach((cand, idx) => {
+    const pt = [cand.lat, cand.lng];
+    boundsPts.push(pt);
+    const icon = L.divIcon({
+      className: '',
+      html: `<div class="candidate-marker-icon">${idx + 1}</div>`,
+      iconSize: [26, 26],
+      iconAnchor: [13, 13],
+    });
+    const m = L.marker(pt, { icon }).addTo(layerGroup);
+    m.bindTooltip(`#${idx + 1}: ${cand.label} (${cand.provider})`, { direction: 'top' });
+    m.bindPopup(`
+      <div style="color:#111;min-width:210px;">
+        <b>#${idx + 1} ${esc(cand.label)}</b><br/>
+        <small>${cand.lat}, ${cand.lng} • ${esc(cand.provider)}</small><br/><br/>
+        <button style="background:#16a34a;color:#fff;border:none;border-radius:6px;padding:6px 10px;font-weight:700;cursor:pointer;width:100%;" onclick="confirmCandidate(${idx})">
+          Confirm & Update Routes
+        </button>
+      </div>
+    `);
+    if (state.activePlace) {
+      L.polyline([[state.activePlace.place.latitude, state.activePlace.place.longitude], pt], {
+        color: '#16a34a',
+        weight: 2,
+        dashArray: '5 5',
+        opacity: 0.7,
+      }).addTo(layerGroup);
+    }
+  });
 
   if (fitBounds && boundsPts.length > 0) {
     if (boundsPts.length === 1) {
@@ -1531,6 +1764,7 @@ function renderPlaceInspector() {
       <div class="field"><label>Longitude</label><input type="number" step="0.000001" value="${place.longitude}" onchange="updatePlaceCoord('longitude', this.value)" /></div>
     </div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <button class="btn ok" onclick="findCandidatesForActivePlace()">Find Candidates on Map</button>
       <button class="btn" onclick="startMapPick('place', 'Click map to set exact location for ${esc(place.name)}')">Pick on Map</button>
       <button class="btn" onclick="map.setView([${place.latitude}, ${place.longitude}], 14)">Center Here</button>
     </div>
@@ -1542,6 +1776,23 @@ function renderPlaceInspector() {
       <input type="checkbox" id="resnapAffectedCheck" checked />
       <span>Re-snap affected route polylines via OSRM</span>
     </label>
+    ${state.candidates.length ? `
+      <div class="section-hdr">
+        <h3>Map Candidates (${state.candidates.length})</h3>
+        <button class="mini-btn" onclick="state.candidates=[]; renderPlaceInspector(); renderMapLayers(false);">Clear Pins</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px;">
+        ${state.candidates.map((c, idx) => `
+          <div class="geo-row">
+            <div style="min-width:0;flex:1;">
+              <div style="font-weight:700;">#${idx + 1} ${esc(c.label)}</div>
+              <div style="color:var(--muted);font-size:11px;">${c.lat}, ${c.lng} (${esc(c.provider)})</div>
+            </div>
+            <button class="btn ok" style="padding:4px 8px;" onclick="confirmCandidate(${idx})">Confirm</button>
+          </div>
+        `).join('')}
+      </div>
+    ` : ''}
     <div class="section-hdr">
       <h3>Routes Using This Place (${affected_routes.length})</h3>
     </div>
@@ -1581,34 +1832,64 @@ async function saveCurrentPlace() {
   }
 }
 
+async function findCandidatesForActivePlace() {
+  if (!state.activePlace) return;
+  const q = state.activePlace.place.name;
+  document.getElementById('geoQuery').value = q;
+  await searchGeocode();
+}
+
+async function confirmCandidate(idx) {
+  const c = state.candidates[idx];
+  if (!c) return;
+  if (state.activePlace) {
+    state.activePlace.place.latitude = c.lat;
+    state.activePlace.place.longitude = c.lng;
+    state.candidates = [];
+    await saveCurrentPlace();
+  } else if (state.activeRoute && state.selectedStopIndex >= 0) {
+    const st = state.activeRoute.stops[state.selectedStopIndex];
+    st.latitude = c.lat;
+    st.longitude = c.lng;
+    state.candidates = [];
+    markDirty(true);
+    renderRouteInspector();
+    renderMapLayers(true);
+    toast(`Set stop #${state.selectedStopIndex + 1} to #${idx + 1} (${c.lat}, ${c.lng}). Click Save Route to persist.`);
+  }
+}
+
 async function searchGeocode() {
   const q = document.getElementById('geoQuery').value.trim();
   const box = document.getElementById('geoResults');
-  if (!q) { box.style.display = 'none'; return; }
+  if (!q) { box.style.display = 'none'; state.candidates = []; renderMapLayers(false); return; }
   box.style.display = 'flex';
-  box.innerHTML = '<div style="font-size:12px;color:var(--muted);">Searching…</div>';
+  box.innerHTML = '<div style="font-size:12px;color:var(--muted);">Searching ArcGIS + Photon + Nominatim…</div>';
   try {
     const data = await api(`/api/geocode?q=${encodeURIComponent(q)}`);
-    if (!data.results.length) {
+    state.candidates = data.results || [];
+    renderMapLayers(true);
+    if (state.activePlace) renderPlaceInspector();
+    if (!state.candidates.length) {
       box.innerHTML = '<div style="font-size:12px;color:var(--muted);">No matches found.</div>';
       return;
     }
     box.innerHTML = '';
-    for (const r of data.results) {
+    state.candidates.forEach((r, idx) => {
       const row = document.createElement('div');
       row.className = 'geo-row';
       row.innerHTML = `
         <div style="min-width:0;flex:1;">
-          <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${esc(r.label)}">${esc(r.label)}</div>
+          <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${esc(r.label)}">#${idx + 1} ${esc(r.label)}</div>
           <div style="color:var(--muted);font-size:11px;">${r.lat}, ${r.lng} (${esc(r.provider)})</div>
         </div>
         <div style="display:flex;gap:4px;">
           <button class="mini-btn" onclick="map.setView([${r.lat}, ${r.lng}], 14)">Go</button>
-          <button class="mini-btn" onclick="applyGeocodeToSelection(${r.lat}, ${r.lng})">Apply</button>
+          <button class="mini-btn" style="background:#15803d;color:#fff;border-color:#16a34a;" onclick="confirmCandidate(${idx})">Confirm</button>
         </div>
       `;
       box.appendChild(row);
-    }
+    });
   } catch (e) {
     box.innerHTML = `<div style="color:#fca5a5;font-size:12px;">${esc(e.message)}</div>`;
   }
@@ -1664,7 +1945,7 @@ function esc(v) {
 }
 
 refreshMeta();
-loadRoutes();
+loadSources().then(loadRoutes);
 </script>
 </body>
 </html>
@@ -1718,12 +1999,17 @@ def make_handler(store: DatasetStore) -> type[http.server.BaseHTTPRequestHandler
                     self._send_json(payload)
                     return
 
+                if path == "/api/sources":
+                    self._send_json(store.get_sources())
+                    return
+
                 if path == "/api/routes":
                     q = qs.get("q", [""])[0]
                     mode = qs.get("mode", [""])[0]
+                    source = qs.get("source", [""])[0]
                     limit = int(qs.get("limit", ["80"])[0])
                     offset = int(qs.get("offset", ["0"])[0])
-                    self._send_json(store.search_routes(q, mode, limit, offset))
+                    self._send_json(store.search_routes(q, mode, source, limit, offset))
                     return
 
                 if path.startswith("/api/routes/"):
@@ -1737,9 +2023,11 @@ def make_handler(store: DatasetStore) -> type[http.server.BaseHTTPRequestHandler
 
                 if path == "/api/places":
                     q = qs.get("q", [""])[0]
+                    source = qs.get("source", [""])[0]
+                    sort_by = qs.get("sort", ["most_routes"])[0]
                     limit = int(qs.get("limit", ["80"])[0])
                     offset = int(qs.get("offset", ["0"])[0])
-                    self._send_json(store.search_places(q, limit, offset))
+                    self._send_json(store.search_places(q, source, sort_by, limit, offset))
                     return
 
                 if path.startswith("/api/places/"):
