@@ -8,8 +8,11 @@
     <name>Bicol Commuter: Ligao → Naga</name>
     <desc>type=train, from=Ligao, to=Naga, distance_km=68.27, osm_relation_id=16148783, biyahelink_id=1315</desc>
   </metadata>
-  <wpt lat="13.242533" lon="123.542325"><name>Ligao</name></wpt>
-  <wpt lat="13.620044" lon="123.186392"><name>Naga</name></wpt>
+  <wpt lat="13.242510" lon="123.541119"><name>Ligao</name></wpt>
+  <wpt lat="13.290029" lon="123.491956"><name>Polangui</name></wpt>
+  <wpt lat="13.419505" lon="123.409563"><name>Iriga</name></wpt>
+  <wpt lat="13.555013" lon="123.272196"><name>Pili</name></wpt>
+  <wpt lat="13.619544" lon="123.185918"><name>Naga</name></wpt>
   <trk>
     <name>Bicol Commuter: Ligao → Naga</name>
     <type>train</type>

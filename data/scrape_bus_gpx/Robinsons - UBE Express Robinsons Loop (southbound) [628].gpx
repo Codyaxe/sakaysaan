@@ -8,8 +8,14 @@
     <name>UBE Express Robinsons Loop (southbound)</name>
     <desc>type=bus, ref=Robinsons, from=Robinsons Place Manila, to=NAIA Terminal 3, distance_km=25.53, osm_relation_id=10994314, biyahelink_id=628</desc>
   </metadata>
-  <wpt lat="14.574762" lon="120.984454"><name>Robinsons Place Manila</name></wpt>
-  <wpt lat="14.519824" lon="121.014869"><name>NAIA Terminal 3</name></wpt>
+  <wpt lat="14.576224" lon="120.982793"><name>Robinsons Place Ermita</name></wpt>
+  <wpt lat="14.592428" lon="120.972631"><name>Plaza de Roma</name></wpt>
+  <wpt lat="14.582870" lon="120.973984"><name>Manila Hotel</name></wpt>
+  <wpt lat="14.578667" lon="120.978384"><name>Bayview Park Hotel</name></wpt>
+  <wpt lat="14.558540" lon="120.987861"><name>Hotel Jen</name></wpt>
+  <wpt lat="14.506882" lon="121.004741"><name>NAIA T1 Departures</name></wpt>
+  <wpt lat="14.510017" lon="121.012447"><name>NAIA Terminal 2 Departures</name></wpt>
+  <wpt lat="14.520353" lon="121.014272"><name>NAIA Terminal 3 Departures Bay 9</name></wpt>
   <trk>
     <name>UBE Express Robinsons Loop (southbound)</name>
     <type>bus</type>

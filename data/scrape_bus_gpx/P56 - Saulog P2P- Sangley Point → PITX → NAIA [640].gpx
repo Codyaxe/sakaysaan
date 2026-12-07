@@ -8,8 +8,10 @@
     <name>Saulog P2P: Sangley Point → PITX → NAIA</name>
     <desc>type=bus, ref=P56, from=Sangley Point, to=Ninoy Aquino International Airport, distance_km=36.95, osm_relation_id=11005814, biyahelink_id=640</desc>
   </metadata>
-  <wpt lat="14.489713" lon="120.895402"><name>Sangley Point</name></wpt>
-  <wpt lat="14.520941" lon="121.014007"><name>Ninoy Aquino International Airport</name></wpt>
+  <wpt lat="14.489645" lon="120.895151"><name>Sangley Point Airport</name></wpt>
+  <wpt lat="14.506882" lon="121.004741"><name>NAIA T1 Departures</name></wpt>
+  <wpt lat="14.510040" lon="121.012486"><name>NAIA Terminal 2</name></wpt>
+  <wpt lat="14.521031" lon="121.013882"><name>NAIA Terminal 3 Arrivals Bay 5</name></wpt>
   <trk>
     <name>Saulog P2P: Sangley Point → PITX → NAIA</name>
     <type>bus</type>

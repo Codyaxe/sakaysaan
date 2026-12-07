@@ -8,8 +8,11 @@
     <name>Jeepney Route: SM Dasmariñas → General Mariano Alvarez</name>
     <desc>type=jeepney, from=SM City Dasmariñas, to=General Mariano Alvarez, distance_km=5.94, osm_relation_id=10150608, biyahelink_id=434</desc>
   </metadata>
-  <wpt lat="14.299933" lon="120.957946"><name>SM City Dasmariñas</name></wpt>
-  <wpt lat="14.287713" lon="121.000313"><name>General Mariano Alvarez</name></wpt>
+  <wpt lat="14.299933" lon="120.957946"><name>SM City Dasmariñas Transport Terminal</name></wpt>
+  <wpt lat="14.293358" lon="120.971282"><name>UTS Boulevard East</name></wpt>
+  <wpt lat="14.290518" lon="120.977902"><name>Piela</name></wpt>
+  <wpt lat="14.284675" lon="120.995301"><name>Bulihan Phase 6</name></wpt>
+  <wpt lat="14.287713" lon="121.000313"><name>General Mariano Alvarez Arrivals</name></wpt>
   <trk>
     <name>Jeepney Route: SM Dasmariñas → General Mariano Alvarez</name>
     <type>jeepney</type>

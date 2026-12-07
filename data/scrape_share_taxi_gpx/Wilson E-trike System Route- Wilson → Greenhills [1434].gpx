@@ -8,8 +8,10 @@
     <name>Wilson E-trike System Route: Wilson → Greenhills</name>
     <desc>type=share_taxi, from=Wilson, to=Greenhills Shopping Center, distance_km=2.01, osm_relation_id=19424125, biyahelink_id=1434</desc>
   </metadata>
-  <wpt lat="14.594282" lon="121.040689"><name>Wilson</name></wpt>
-  <wpt lat="14.603553" lon="121.048462"><name>Greenhills Shopping Center</name></wpt>
+  <wpt lat="14.594038" lon="121.040065"><name>PUP-San Juan</name></wpt>
+  <wpt lat="14.597454" lon="121.039756"><name>G-Square</name></wpt>
+  <wpt lat="14.598263" lon="121.045350"><name>Cardinal Santos Medical Center</name></wpt>
+  <wpt lat="14.603578" lon="121.048505"><name>Unimart Greenhills</name></wpt>
   <trk>
     <name>Wilson E-trike System Route: Wilson → Greenhills</name>
     <type>share_taxi</type>

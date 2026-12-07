@@ -437,18 +437,41 @@ def main() -> int:
                     (dest_name, simp[-1][0], simp[-1][1]),
                 ]
 
-            # Order waypoints along polyline direction
-            indexed_wpts: list[tuple[int, str, float, float]] = []
-            for wname, wlat, wlng in wpts:
-                best_i = 0
-                best_d2 = float('inf')
-                for pi, (plat, plng) in enumerate(simp):
-                    d2 = (plat - wlat) ** 2 + (plng - wlng) ** 2
-                    if d2 < best_d2:
-                        best_d2 = d2
-                        best_i = pi
-                indexed_wpts.append((best_i, wname, wlat, wlng))
-            indexed_wpts.sort(key=lambda x: x[0])
+            # Order waypoints along polyline direction for proper_* GPXs; preserve
+            # exact OSM PTv2 stop order for BiyaheLink/OSM GPXs and align track direction.
+            if not is_proper:
+                if (
+                    len(simp_chains) == 1
+                    and len(wpts) >= 2
+                    and hav_m((wpts[0][1], wpts[0][2]), (wpts[-1][1], wpts[-1][2])) > 500.0
+                ):
+                    orig_pt = (wpts[0][1], wpts[0][2])
+                    dest_pt = (wpts[-1][1], wpts[-1][2])
+                    start_pt = (simp_chains[0][0][0], simp_chains[0][0][1])
+                    end_pt = (simp_chains[0][-1][0], simp_chains[0][-1][1])
+                    if (
+                        hav_m(start_pt, dest_pt) + hav_m(end_pt, orig_pt)
+                        < hav_m(start_pt, orig_pt) + hav_m(end_pt, dest_pt)
+                    ):
+                        simp_chains[0] = list(reversed(simp_chains[0]))
+                        geometries_out[route_id] = simp_chains[0]
+                        simp = [p for c in simp_chains for p in c]
+                indexed_wpts = [
+                    (idx, wname, wlat, wlng)
+                    for idx, (wname, wlat, wlng) in enumerate(wpts)
+                ]
+            else:
+                indexed_wpts = []
+                for wname, wlat, wlng in wpts:
+                    best_i = 0
+                    best_d2 = float('inf')
+                    for pi, (plat, plng) in enumerate(simp):
+                        d2 = (plat - wlat) ** 2 + (plng - wlng) ** 2
+                        if d2 < best_d2:
+                            best_d2 = d2
+                            best_i = pi
+                    indexed_wpts.append((best_i, wname, wlat, wlng))
+                indexed_wpts.sort(key=lambda x: x[0])
 
             cat_label = f'{mode.replace("_", " ").title()} Stop'
             source_label = folder_name if is_proper else 'BiyaheLink / OSM'
@@ -551,7 +574,7 @@ def main() -> int:
     places_list = sorted(places_by_norm.values(), key=lambda p: p['name'].lower())
 
     meta = {
-        'data_version': '1.0.0',
+        'data_version': '1.1.0',
         'bounding_box': {
             'min_lat': round(g_min_lat - 0.05, 4),
             'max_lat': round(g_max_lat + 0.05, 4),
@@ -559,7 +582,7 @@ def main() -> int:
             'max_lng': round(g_max_lng + 0.05, 4),
         },
         'source': 'GPX Route Import (proper_* & BiyaheLink scraped GPX)',
-        'last_verified': '2026-11-25',
+        'last_verified': '2026-12-07',
         'is_sample': False,
     }
 

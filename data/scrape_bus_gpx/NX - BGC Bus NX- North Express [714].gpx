@@ -8,8 +8,15 @@
     <name>BGC Bus NX: North Express</name>
     <desc>type=bus, ref=NX, from=EDSA-Ayala, to=The Fort Strip, distance_km=9.73, osm_relation_id=11192397, biyahelink_id=714</desc>
   </metadata>
-  <wpt lat="14.549347" lon="121.028998"><name>EDSA-Ayala</name></wpt>
-  <wpt lat="14.545083" lon="121.045436"><name>The Fort Strip</name></wpt>
+  <wpt lat="14.549272" lon="121.029103"><name>Ayala Terminal</name></wpt>
+  <wpt lat="14.551715" lon="121.051232"><name>NutriAsia</name></wpt>
+  <wpt lat="14.553519" lon="121.048484"><name>HSBC</name></wpt>
+  <wpt lat="14.555274" lon="121.051275"><name>Lexus Manila</name></wpt>
+  <wpt lat="14.555243" lon="121.052930"><name>Avida Towers Verte</name></wpt>
+  <wpt lat="14.558352" lon="121.053978"><name>Uptown Parade</name></wpt>
+  <wpt lat="14.552869" lon="121.050174"><name>Globe Tower</name></wpt>
+  <wpt lat="14.548967" lon="121.047242"><name>The Fort Strip</name></wpt>
+  <wpt lat="14.549017" lon="121.047320"><name>The Fort</name></wpt>
   <trk>
     <name>BGC Bus NX: North Express</name>
     <type>bus</type>

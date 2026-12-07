@@ -8,7 +8,9 @@
     <name>PITX–Batangas City (outbound)</name>
     <desc>type=bus, ref=PITX-BTGS, from=Parañaque Integrated Terminal Exchange, distance_km=105.41, osm_relation_id=10662270, biyahelink_id=527</desc>
   </metadata>
-  <wpt lat="14.509534" lon="120.991328"><name>Parañaque Integrated Terminal Exchange</name></wpt>
+  <wpt lat="14.509534" lon="120.991328"><name>PITX</name></wpt>
+  <wpt lat="14.414995" lon="121.044910"><name>Viaduct Provincial Transport Terminal</name></wpt>
+  <wpt lat="13.789720" lon="121.061881"><name>Batangas City Arrivals</name></wpt>
   <trk>
     <name>PITX–Batangas City (outbound)</name>
     <type>bus</type>

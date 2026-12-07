@@ -8,8 +8,9 @@
     <name>BGC Bus UX: Upper West Express</name>
     <desc>type=bus, ref=UX, from=EDSA-Ayala, to=Crescent Park West, distance_km=7.07, osm_relation_id=11192399, biyahelink_id=716</desc>
   </metadata>
-  <wpt lat="14.549347" lon="121.028998"><name>EDSA-Ayala</name></wpt>
-  <wpt lat="14.544965" lon="121.044776"><name>Crescent Park West</name></wpt>
+  <wpt lat="14.549272" lon="121.029103"><name>Ayala Terminal</name></wpt>
+  <wpt lat="14.554238" lon="121.045817"><name>Bonifacio Stopover</name></wpt>
+  <wpt lat="14.554441" lon="121.043841"><name>Crescent Park West</name></wpt>
   <trk>
     <name>BGC Bus UX: Upper West Express</name>
     <type>bus</type>

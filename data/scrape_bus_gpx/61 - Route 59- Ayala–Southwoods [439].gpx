@@ -8,8 +8,17 @@
     <name>Route 59: Ayala–Southwoods</name>
     <desc>type=bus, ref=61, from=Southwoods Mall, to=Ayala Center, distance_km=30.37, osm_relation_id=10183363, biyahelink_id=439</desc>
   </metadata>
-  <wpt lat="14.331045" lon="121.051280"><name>Southwoods Mall</name></wpt>
-  <wpt lat="14.550223" lon="121.028274"><name>Ayala Center</name></wpt>
+  <wpt lat="14.331045" lon="121.051280"><name>Southwoods Mall Bus Station</name></wpt>
+  <wpt lat="14.540351" lon="121.017065"><name>Magallanes Interchange</name></wpt>
+  <wpt lat="14.551730" lon="121.010930"><name>Pasay Road</name></wpt>
+  <wpt lat="14.556442" lon="121.008426"><name>Dela Rosa</name></wpt>
+  <wpt lat="14.559634" lon="121.011511"><name>Chino Roces</name></wpt>
+  <wpt lat="14.560760" lon="121.013868"><name>Urban Avenue</name></wpt>
+  <wpt lat="14.559012" lon="121.017468"><name>Salcedo Village</name></wpt>
+  <wpt lat="14.557127" lon="121.020339"><name>Paseo de Roxas</name></wpt>
+  <wpt lat="14.555830" lon="121.022346"><name>Makati Stock Exchange</name></wpt>
+  <wpt lat="14.552796" lon="121.026687"><name>Ayala Center</name></wpt>
+  <wpt lat="14.550244" lon="121.028301"><name>One Ayala</name></wpt>
   <trk>
     <name>Route 59: Ayala–Southwoods</name>
     <type>bus</type>

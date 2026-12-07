@@ -8,7 +8,10 @@
     <name>PITX–Ormoc City (outbound)</name>
     <desc>type=bus, ref=PITX-ORMC, to=Ormoc Transport Terminal, distance_km=977.3, osm_relation_id=13705104, biyahelink_id=961</desc>
   </metadata>
-  <wpt lat="11.776202" lon="124.886561"><name>Ormoc Transport Terminal</name></wpt>
+  <wpt lat="14.511265" lon="120.991761"><name>PITX</name></wpt>
+  <wpt lat="14.311097" lon="121.099512"><name>SRITT Departures</name></wpt>
+  <wpt lat="11.774931" lon="124.879388"><name>Catbalogan Public Transport Terminal</name></wpt>
+  <wpt lat="11.026574" lon="124.605552"><name>Ormoc Transport Terminal</name></wpt>
   <trk>
     <name>PITX–Ormoc City (outbound)</name>
     <type>bus</type>

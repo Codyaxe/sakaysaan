@@ -8,8 +8,13 @@
     <name>Bus Route: NLET → Baler via Tarlac, Cabanatuan City</name>
     <desc>type=bus, ref=Genesis, from=North Luzon Express Terminal, to=Baler, distance_km=259.62, osm_relation_id=5293391, biyahelink_id=109</desc>
   </metadata>
-  <wpt lat="14.795594" lon="120.955429"><name>North Luzon Express Terminal</name></wpt>
-  <wpt lat="15.753636" lon="121.560078"><name>Baler</name></wpt>
+  <wpt lat="14.795594" lon="120.955429"><name>NLET/Philippine Arena</name></wpt>
+  <wpt lat="15.472757" lon="120.968883"><name>Cabanatuan City Central Terminal</name></wpt>
+  <wpt lat="15.707647" lon="121.102211"><name>Rizal</name></wpt>
+  <wpt lat="15.806616" lon="121.143683"><name>Pantabangan</name></wpt>
+  <wpt lat="15.793760" lon="121.302656"><name>Alfonso Castañeda</name></wpt>
+  <wpt lat="15.799113" lon="121.475061"><name>Maria Aurora</name></wpt>
+  <wpt lat="15.753636" lon="121.560078"><name>Genesis Transport Baler</name></wpt>
   <trk>
     <name>Bus Route: NLET → Baler via Tarlac, Cabanatuan City</name>
     <type>bus</type>

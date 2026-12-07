@@ -8,8 +8,9 @@
     <name>PITX–Tigaon (outbound)</name>
     <desc>type=bus, ref=PITX-TGON, from=Parañaque Integrated Terminal Exchange, to=Tigaon, distance_km=429.33, osm_relation_id=10672839, biyahelink_id=542</desc>
   </metadata>
-  <wpt lat="14.511265" lon="120.991761"><name>Parañaque Integrated Terminal Exchange</name></wpt>
-  <wpt lat="13.633473" lon="123.498295"><name>Tigaon</name></wpt>
+  <wpt lat="14.511265" lon="120.991761"><name>PITX</name></wpt>
+  <wpt lat="13.559310" lon="123.374997"><name>Ocampo</name></wpt>
+  <wpt lat="13.633556" lon="123.498127"><name>Tigaon</name></wpt>
   <trk>
     <name>PITX–Tigaon (outbound)</name>
     <type>bus</type>

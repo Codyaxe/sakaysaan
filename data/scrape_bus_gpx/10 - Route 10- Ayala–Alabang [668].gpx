@@ -8,8 +8,15 @@
     <name>Route 10: Ayala–Alabang</name>
     <desc>type=bus, ref=10, from=Vista Terminal Exchange, to=Ayala Center, distance_km=19.88, osm_relation_id=11115721, biyahelink_id=668</desc>
   </metadata>
-  <wpt lat="14.415840" lon="121.046432"><name>Vista Terminal Exchange</name></wpt>
-  <wpt lat="14.550529" lon="121.027999"><name>Ayala Center</name></wpt>
+  <wpt lat="14.415847" lon="121.046545"><name>VTX</name></wpt>
+  <wpt lat="14.454239" lon="121.045732"><name>Sucat Exit</name></wpt>
+  <wpt lat="14.487689" lon="121.045171"><name>Bicutan Interchange</name></wpt>
+  <wpt lat="14.540351" lon="121.017065"><name>Magallanes Interchange</name></wpt>
+  <wpt lat="14.558162" lon="121.008647"><name>Buendia Crossing</name></wpt>
+  <wpt lat="14.559634" lon="121.011511"><name>Chino Roces</name></wpt>
+  <wpt lat="14.557127" lon="121.020339"><name>Paseo de Roxas</name></wpt>
+  <wpt lat="14.552796" lon="121.026687"><name>Ayala Center</name></wpt>
+  <wpt lat="14.550529" lon="121.027999"><name>One Ayala</name></wpt>
   <trk>
     <name>Route 10: Ayala–Alabang</name>
     <type>bus</type>

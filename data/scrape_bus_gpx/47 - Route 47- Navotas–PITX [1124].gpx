@@ -8,8 +8,14 @@
     <name>Route 47: Navotas–PITX</name>
     <desc>type=bus, ref=47, from=PITX, to=LRT Gil Puyat Station, distance_km=6.91, osm_relation_id=15019289, biyahelink_id=1124</desc>
   </metadata>
-  <wpt lat="14.510814" lon="120.991660"><name>PITX</name></wpt>
-  <wpt lat="14.554347" lon="120.998730"><name>LRT Gil Puyat Station</name></wpt>
+  <wpt lat="14.510821" lon="120.991632"><name>PITX</name></wpt>
+  <wpt lat="14.520142" lon="120.993814"><name>MIA Road</name></wpt>
+  <wpt lat="14.531626" lon="120.993577"><name>Baclaran</name></wpt>
+  <wpt lat="14.546111" lon="120.991192"><name>Arnaiz Avenue</name></wpt>
+  <wpt lat="14.551761" lon="120.989839"><name>Gil Puyat Overpass</name></wpt>
+  <wpt lat="14.552827" lon="120.991809"><name>Gil Puyat &amp; Harrison</name></wpt>
+  <wpt lat="14.553401" lon="120.995256"><name>Gil Puyat &amp; Leveriza</name></wpt>
+  <wpt lat="14.554204" lon="120.998458"><name>Gil Puyat &amp; F. Fernando</name></wpt>
   <trk>
     <name>Route 47: Navotas–PITX</name>
     <type>bus</type>

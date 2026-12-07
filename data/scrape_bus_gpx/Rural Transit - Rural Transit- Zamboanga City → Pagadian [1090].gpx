@@ -8,8 +8,12 @@
     <name>Rural Transit: Zamboanga City → Pagadian</name>
     <desc>type=bus, ref=Rural Transit, from=Zamboanga City, to=Cagayan de Oro, distance_km=264.69, osm_relation_id=14972726, biyahelink_id=1090</desc>
   </metadata>
-  <wpt lat="6.950608" lon="122.108411"><name>Zamboanga City</name></wpt>
-  <wpt lat="7.842496" lon="123.438436"><name>Cagayan de Oro</name></wpt>
+  <wpt lat="6.950608" lon="122.108411"><name>Zamboanga City Integrated Bus Terminal</name></wpt>
+  <wpt lat="7.785770" lon="122.591329"><name>RTMI Ipil Terminal</name></wpt>
+  <wpt lat="7.708505" lon="122.866179"><name>Siay Integrated Bus Terminal</name></wpt>
+  <wpt lat="7.640776" lon="122.936100"><name>Imelda Bus Terminal</name></wpt>
+  <wpt lat="7.730118" lon="123.062330"><name>Buug Public Bus Terminal</name></wpt>
+  <wpt lat="7.842882" lon="123.438864"><name>Pagadian Integrated Bus Terminal</name></wpt>
   <trk>
     <name>Rural Transit: Zamboanga City → Pagadian</name>
     <type>bus</type>

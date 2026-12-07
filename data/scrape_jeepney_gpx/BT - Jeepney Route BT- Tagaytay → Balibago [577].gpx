@@ -8,8 +8,22 @@
     <name>Jeepney Route BT: Tagaytay → Balibago</name>
     <desc>type=jeepney, ref=BT, from=Tagaytay City, to=Balibago, Santa Rosa, distance_km=24.92, osm_relation_id=10775424, biyahelink_id=577</desc>
   </metadata>
-  <wpt lat="14.127605" lon="120.979933"><name>Tagaytay City</name></wpt>
-  <wpt lat="14.292251" lon="121.103348"><name>Balibago, Santa Rosa</name></wpt>
+  <wpt lat="14.127605" lon="120.979933"><name>Tagaytay Terminal</name></wpt>
+  <wpt lat="14.133310" lon="120.983288"><name>Lagusan Drive</name></wpt>
+  <wpt lat="14.136792" lon="120.986783"><name>Good Shepherd Bahay Pastulan</name></wpt>
+  <wpt lat="14.199518" lon="121.022587"><name>PNPA</name></wpt>
+  <wpt lat="14.207253" lon="121.023480"><name>Meridian</name></wpt>
+  <wpt lat="14.208730" lon="121.025062"><name>Santa Rosa Heights</name></wpt>
+  <wpt lat="14.208787" lon="121.024996"><name>Santa Rosa Heights/Purok 1 Puting Kahoy</name></wpt>
+  <wpt lat="14.220249" lon="121.036981"><name>AUP</name></wpt>
+  <wpt lat="14.226164" lon="121.045462"><name>Silang Boundary</name></wpt>
+  <wpt lat="14.227290" lon="121.047884"><name>Sto. Domingo</name></wpt>
+  <wpt lat="14.267112" lon="121.078125"><name>Walter Mart Santa Rosa Bel-Air</name></wpt>
+  <wpt lat="14.277321" lon="121.083341"><name>Pulong Santa Cruz</name></wpt>
+  <wpt lat="14.282859" lon="121.086862"><name>Coca-Cola</name></wpt>
+  <wpt lat="14.288828" lon="121.093913"><name>Walter Mart Santa Rosa</name></wpt>
+  <wpt lat="14.293049" lon="121.100132"><name>Monde Nissin</name></wpt>
+  <wpt lat="14.292251" lon="121.103348"><name>Sta. Rosa Complex Terminal (Jeepney)</name></wpt>
   <trk>
     <name>Jeepney Route BT: Tagaytay → Balibago</name>
     <type>jeepney</type>

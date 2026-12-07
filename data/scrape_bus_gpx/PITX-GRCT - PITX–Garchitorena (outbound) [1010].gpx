@@ -8,7 +8,9 @@
     <name>PITX–Garchitorena (outbound)</name>
     <desc>type=bus, ref=PITX-GRCT, from=Parañaque Integrated Terminal Exchange, to=Garchitorena, distance_km=506.18, osm_relation_id=14076259, biyahelink_id=1010</desc>
   </metadata>
-  <wpt lat="14.511265" lon="120.991761"><name>Parañaque Integrated Terminal Exchange</name></wpt>
+  <wpt lat="14.511265" lon="120.991761"><name>PITX</name></wpt>
+  <wpt lat="13.694684" lon="123.492027"><name>Goa Bus Departures</name></wpt>
+  <wpt lat="13.711116" lon="123.744234"><name>Presentacion Transport Terminal</name></wpt>
   <wpt lat="13.883753" lon="123.700210"><name>Garchitorena</name></wpt>
   <trk>
     <name>PITX–Garchitorena (outbound)</name>

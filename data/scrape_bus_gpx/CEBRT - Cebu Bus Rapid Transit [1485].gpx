@@ -8,8 +8,23 @@
     <name>Cebu Bus Rapid Transit</name>
     <desc>type=bus, ref=CEBRT, from=Il Corso, to=IT Park, distance_km=14.88, osm_relation_id=20586939, biyahelink_id=1485</desc>
   </metadata>
-  <wpt lat="10.264766" lon="123.875939"><name>Il Corso</name></wpt>
-  <wpt lat="10.331440" lon="123.906494"><name>IT Park</name></wpt>
+  <wpt lat="10.263533" lon="123.874955"><name>Il Corso BRT Terminal</name></wpt>
+  <wpt lat="10.267311" lon="123.878200"><name>City di Mare BRT Stop</name></wpt>
+  <wpt lat="10.281668" lon="123.879743"><name>SM Seaside</name></wpt>
+  <wpt lat="10.290507" lon="123.877782"><name>Mambaling BRT Stop</name></wpt>
+  <wpt lat="10.294277" lon="123.881875"><name>CIT</name></wpt>
+  <wpt lat="10.296990" lon="123.887227"><name>V. Rama</name></wpt>
+  <wpt lat="10.298646" lon="123.894831"><name>CSBT BRT Station</name></wpt>
+  <wpt lat="10.301597" lon="123.896100"><name>CNU BRT Station</name></wpt>
+  <wpt lat="10.309039" lon="123.893494"><name>Fuente BRT Station</name></wpt>
+  <wpt lat="10.315675" lon="123.891101"><name>Capitol BRT Station</name></wpt>
+  <wpt lat="10.317780" lon="123.896560"><name>Sacred Heart</name></wpt>
+  <wpt lat="10.319547" lon="123.902182"><name>Ayala South</name></wpt>
+  <wpt lat="10.319971" lon="123.904916"><name>Pag-IBIG</name></wpt>
+  <wpt lat="10.317385" lon="123.908749"><name>Samar Loop</name></wpt>
+  <wpt lat="10.316781" lon="123.904226"><name>Negros Road</name></wpt>
+  <wpt lat="10.324084" lon="123.906359"><name>Luz</name></wpt>
+  <wpt lat="10.331393" lon="123.906430"><name>IT Park BRT Stop</name></wpt>
   <trk>
     <name>Cebu Bus Rapid Transit</name>
     <type>bus</type>

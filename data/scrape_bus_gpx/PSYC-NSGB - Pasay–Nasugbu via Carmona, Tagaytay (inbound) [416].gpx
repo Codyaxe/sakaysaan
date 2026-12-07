@@ -8,8 +8,13 @@
     <name>Pasay–Nasugbu via Carmona, Tagaytay (inbound)</name>
     <desc>type=bus, ref=PSYC-NSGB, from=Nasugbu, to=DLTBCo Pasay, distance_km=111.32, osm_relation_id=10086921, biyahelink_id=416</desc>
   </metadata>
-  <wpt lat="14.069710" lon="120.632620"><name>Nasugbu</name></wpt>
-  <wpt lat="14.554152" lon="120.997097"><name>DLTBCo Pasay</name></wpt>
+  <wpt lat="14.069710" lon="120.632620"><name>DLTBCo Nasugbu</name></wpt>
+  <wpt lat="14.048204" lon="120.698782"><name>Tuy Grand Transport Terminal</name></wpt>
+  <wpt lat="14.275531" lon="120.965117"><name>Washington Place</name></wpt>
+  <wpt lat="14.290518" lon="120.977902"><name>Piela</name></wpt>
+  <wpt lat="14.297621" lon="121.019473"><name>Terraverde</name></wpt>
+  <wpt lat="14.540351" lon="121.017065"><name>Magallanes Interchange</name></wpt>
+  <wpt lat="14.554597" lon="120.996860"><name>DLTBCo Buendia/Gil Puyat</name></wpt>
   <trk>
     <name>Pasay–Nasugbu via Carmona, Tagaytay (inbound)</name>
     <type>bus</type>

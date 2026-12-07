@@ -8,8 +8,10 @@
     <name>UBE Express Laguna Route (inbound)</name>
     <desc>type=bus, ref=Laguna Route, from=Robinsons Santa Rosa Market, to=NAIA Terminal 3, distance_km=46.9, osm_relation_id=8265844, biyahelink_id=241</desc>
   </metadata>
-  <wpt lat="14.319004" lon="121.097482"><name>Robinsons Santa Rosa Market</name></wpt>
-  <wpt lat="14.520062" lon="121.014934"><name>NAIA Terminal 3</name></wpt>
+  <wpt lat="14.319004" lon="121.097482"><name>Robinsons Place Sta. Rosa</name></wpt>
+  <wpt lat="14.506577" lon="121.004318"><name>NAIA Terminal 1</name></wpt>
+  <wpt lat="14.510028" lon="121.012472"><name>NAIA Terminal 2</name></wpt>
+  <wpt lat="14.520062" lon="121.014934"><name>NAIA Terminal 3 Arrivals Bay 13</name></wpt>
   <trk>
     <name>UBE Express Laguna Route (inbound)</name>
     <type>bus</type>

@@ -8,8 +8,9 @@
     <name>Manila–Tuguegarao City (outbound)</name>
     <desc>type=bus, ref=MNLA-TUGG, from=Manila, to=Tuguegarao City, distance_km=548.54, osm_relation_id=17892714, biyahelink_id=1354</desc>
   </metadata>
-  <wpt lat="14.608916" lon="120.993050"><name>Manila</name></wpt>
-  <wpt lat="17.627291" lon="121.728370"><name>Tuguegarao City</name></wpt>
+  <wpt lat="14.608916" lon="120.993050"><name>GV Florida Manila Bus Station</name></wpt>
+  <wpt lat="15.617728" lon="120.631773"><name>GV Florida - Pura Terminal</name></wpt>
+  <wpt lat="17.627291" lon="121.728370"><name>GV Florida - Tuguegarao Terminal</name></wpt>
   <trk>
     <name>Manila–Tuguegarao City (outbound)</name>
     <type>bus</type>

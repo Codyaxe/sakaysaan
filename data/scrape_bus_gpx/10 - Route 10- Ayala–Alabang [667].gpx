@@ -8,8 +8,12 @@
     <name>Route 10: Ayala–Alabang</name>
     <desc>type=bus, ref=10, from=Ayala Center, to=Vista Terminal Exchange, distance_km=17.44, osm_relation_id=11115720, biyahelink_id=667</desc>
   </metadata>
-  <wpt lat="14.550529" lon="121.027999"><name>Ayala Center</name></wpt>
-  <wpt lat="14.414301" lon="121.044906"><name>Vista Terminal Exchange</name></wpt>
+  <wpt lat="14.550547" lon="121.028026"><name>One Ayala</name></wpt>
+  <wpt lat="14.486406" lon="121.044631"><name>Bicutan Interchange</name></wpt>
+  <wpt lat="14.453402" lon="121.044772"><name>Sucat Exit</name></wpt>
+  <wpt lat="14.420735" lon="121.043550"><name>South Station</name></wpt>
+  <wpt lat="14.418123" lon="121.044745"><name>Alabang Rotonda</name></wpt>
+  <wpt lat="14.414917" lon="121.045162"><name>Alabang Viaduct</name></wpt>
   <trk>
     <name>Route 10: Ayala–Alabang</name>
     <type>bus</type>

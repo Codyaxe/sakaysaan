@@ -8,8 +8,15 @@
     <name>P&amp;O Transport: Tagkawayan → Batangas City</name>
     <desc>type=bus, ref=P&amp;O, from=Tagkawayan, to=Batangas City, distance_km=231.07, osm_relation_id=11181684, biyahelink_id=697</desc>
   </metadata>
-  <wpt lat="13.969670" lon="122.538550"><name>Tagkawayan</name></wpt>
-  <wpt lat="13.754002" lon="121.043847"><name>Batangas City</name></wpt>
+  <wpt lat="13.969581" lon="122.538452"><name>P&amp;O Tagkawayan</name></wpt>
+  <wpt lat="14.073867" lon="122.372804"><name>Tabugon</name></wpt>
+  <wpt lat="13.953162" lon="122.297505"><name>P&amp;0/Raymond Calauag</name></wpt>
+  <wpt lat="13.957920" lon="121.617727"><name>Lucena City Arrivals</name></wpt>
+  <wpt lat="13.957962" lon="121.616796"><name>Lucena City Departures</name></wpt>
+  <wpt lat="13.958066" lon="121.616862"><name>P&amp;O Lucena City</name></wpt>
+  <wpt lat="13.789695" lon="121.061922"><name>Batangas City Bus Arrivals</name></wpt>
+  <wpt lat="13.789720" lon="121.061881"><name>Batangas City Arrivals</name></wpt>
+  <wpt lat="13.754002" lon="121.043847"><name>Batangas Port Bus Terminal</name></wpt>
   <trk>
     <name>P&amp;O Transport: Tagkawayan → Batangas City</name>
     <type>bus</type>

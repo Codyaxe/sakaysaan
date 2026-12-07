@@ -8,8 +8,24 @@
     <name>Tacloban City-Imelda Village (outbound)</name>
     <desc>type=bus, ref=5, from=Imelda Village, to=Tacloban City, distance_km=7.06, osm_relation_id=19847419, biyahelink_id=1456</desc>
   </metadata>
-  <wpt lat="11.245148" lon="125.003204"><name>Imelda Village</name></wpt>
-  <wpt lat="11.196049" lon="124.995286"><name>Tacloban City</name></wpt>
+  <wpt lat="11.245198" lon="125.003246"><name>Justice Romualdez Street/M. H. del Pilar Street</name></wpt>
+  <wpt lat="11.246830" lon="125.000524"><name>Rizal Avenue/Justice Romualdez Street (Gaisano Capital)</name></wpt>
+  <wpt lat="11.243390" lon="124.998568"><name>A. Mate Avenue/Avenida Veteranos</name></wpt>
+  <wpt lat="11.241272" lon="125.001024"><name>Avenida Veteranos/Divine Word Hospital</name></wpt>
+  <wpt lat="11.238256" lon="125.001327"><name>Paterno Street/Santa Clara Street</name></wpt>
+  <wpt lat="11.235478" lon="125.000617"><name>Ninoy Aquino Avenue/LNU Youngfield Campus</name></wpt>
+  <wpt lat="11.231148" lon="124.999561"><name>Ninoy Aquino Avenue/Mother of Mercy Hospital</name></wpt>
+  <wpt lat="11.228220" lon="124.998115"><name>Ninoy Aquino Avenue/El Reposo Street</name></wpt>
+  <wpt lat="11.226185" lon="124.995674"><name>Ninoy Aquino Avenue/Apitong Boundary</name></wpt>
+  <wpt lat="11.221881" lon="124.992324"><name>Crossing Apitong</name></wpt>
+  <wpt lat="11.216935" lon="124.994588"><name>Picas Triangle</name></wpt>
+  <wpt lat="11.215900" lon="124.996060"><name>Crossing Caibaan</name></wpt>
+  <wpt lat="11.212607" lon="124.994549"><name>Caibaan Road/Caibaan Boundary</name></wpt>
+  <wpt lat="11.208616" lon="124.993273"><name>Crossing V&amp;G</name></wpt>
+  <wpt lat="11.204906" lon="124.992618"><name>Caibaan</name></wpt>
+  <wpt lat="11.201701" lon="124.992501"><name>Caibaan Road/Palmera Street</name></wpt>
+  <wpt lat="11.198650" lon="124.993366"><name>Crossing Imelda Village</name></wpt>
+  <wpt lat="11.195915" lon="124.995332"><name>Imelda Village</name></wpt>
   <trk>
     <name>Tacloban City-Imelda Village (outbound)</name>
     <type>bus</type>

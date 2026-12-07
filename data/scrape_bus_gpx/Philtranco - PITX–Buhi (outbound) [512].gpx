@@ -8,8 +8,9 @@
     <name>PITX–Buhi (outbound)</name>
     <desc>type=bus, ref=Philtranco, from=Parañaque Integrated Terminal Exchange, to=Buhi, distance_km=437.08, osm_relation_id=10650070, biyahelink_id=512</desc>
   </metadata>
-  <wpt lat="14.511265" lon="120.991761"><name>Parañaque Integrated Terminal Exchange</name></wpt>
-  <wpt lat="13.418876" lon="123.515835"><name>Buhi</name></wpt>
+  <wpt lat="14.511265" lon="120.991761"><name>PITX</name></wpt>
+  <wpt lat="13.423063" lon="123.416492"><name>Iriga City Central Terminal</name></wpt>
+  <wpt lat="13.418876" lon="123.515835"><name>Buhi Terminal</name></wpt>
   <trk>
     <name>PITX–Buhi (outbound)</name>
     <type>bus</type>

@@ -8,11 +8,15 @@
     <name>BGC Bus W: West Route</name>
     <desc>type=bus, ref=W, from=EDSA-Ayala, to=Fort Victoria, distance_km=5.47, osm_relation_id=14706521, biyahelink_id=1046</desc>
   </metadata>
-  <wpt lat="14.545126" lon="121.046066"><name>McKinley Parkway</name></wpt>
-  <wpt lat="14.550169" lon="121.045353"><name>Net One</name></wpt>
-  <wpt lat="14.554164" lon="121.045791"><name>Bonifacio Stopover</name></wpt>
-  <wpt lat="14.554424" lon="121.043921"><name>Crescent Park West</name></wpt>
-  <wpt lat="14.547596" lon="121.046044"><name>Fort Victoria</name></wpt>
+  <wpt lat="14.549272" lon="121.029103"><name>Ayala Terminal</name></wpt>
+  <wpt lat="14.545104" lon="121.046225"><name>McKinley Parkway</name></wpt>
+  <wpt lat="14.546416" lon="121.047855"><name>Arya Residences</name></wpt>
+  <wpt lat="14.546628" lon="121.050094"><name>The Finance Centre</name></wpt>
+  <wpt lat="14.549017" lon="121.047320"><name>The Fort</name></wpt>
+  <wpt lat="14.550223" lon="121.045424"><name>One/NEO</name></wpt>
+  <wpt lat="14.554238" lon="121.045817"><name>Bonifacio Stopover</name></wpt>
+  <wpt lat="14.554441" lon="121.043841"><name>Crescent Park West</name></wpt>
+  <wpt lat="14.547574" lon="121.045979"><name>Fort Victoria</name></wpt>
   <trk>
     <name>BGC Bus W: West Route</name>
     <type>bus</type>

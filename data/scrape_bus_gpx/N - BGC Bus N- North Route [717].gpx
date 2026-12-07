@@ -8,8 +8,17 @@
     <name>BGC Bus N: North Route</name>
     <desc>type=bus, ref=N, from=North Station, to=St. Michael, distance_km=8.05, osm_relation_id=11192400, biyahelink_id=717</desc>
   </metadata>
-  <wpt lat="14.559984" lon="121.056913"><name>North Station</name></wpt>
-  <wpt lat="14.560112" lon="121.055557"><name>St. Michael</name></wpt>
+  <wpt lat="14.560095" lon="121.056858"><name>North Station</name></wpt>
+  <wpt lat="14.558810" lon="121.054043"><name>Uptown Parksuites</name></wpt>
+  <wpt lat="14.552350" lon="121.055801"><name>Park Triangle</name></wpt>
+  <wpt lat="14.555243" lon="121.052930"><name>Avida Towers Verte</name></wpt>
+  <wpt lat="14.552887" lon="121.050107"><name>Globe Tower</name></wpt>
+  <wpt lat="14.549017" lon="121.047320"><name>The Fort</name></wpt>
+  <wpt lat="14.554238" lon="121.045817"><name>Bonifacio Stopover</name></wpt>
+  <wpt lat="14.554441" lon="121.043841"><name>Crescent Park West</name></wpt>
+  <wpt lat="14.551715" lon="121.051232"><name>NutriAsia</name></wpt>
+  <wpt lat="14.556937" lon="121.053591"><name>Uptown Mall</name></wpt>
+  <wpt lat="14.560057" lon="121.055457"><name>St. Michael</name></wpt>
   <trk>
     <name>BGC Bus N: North Route</name>
     <type>bus</type>

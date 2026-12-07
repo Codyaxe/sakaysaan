@@ -8,8 +8,11 @@
     <name>Route 37: Fairview–Monumento via VGC</name>
     <desc>type=bus, ref=37, from=Monumento, to=Fairview, distance_km=8.91, osm_relation_id=15019301, biyahelink_id=1136</desc>
   </metadata>
-  <wpt lat="14.652968" lon="120.983899"><name>Monumento</name></wpt>
-  <wpt lat="14.711845" lon="120.994392"><name>Fairview</name></wpt>
+  <wpt lat="14.653749" lon="120.983976"><name>LRT Monumento Station</name></wpt>
+  <wpt lat="14.656972" lon="120.986044"><name>MCU (EDSA)</name></wpt>
+  <wpt lat="14.657013" lon="120.988768"><name>Bonny Serrano</name></wpt>
+  <wpt lat="14.657174" lon="120.998438"><name>Bagong Barrio</name></wpt>
+  <wpt lat="14.711986" lon="120.993888"><name>Valenzuela Gateway Complex</name></wpt>
   <trk>
     <name>Route 37: Fairview–Monumento via VGC</name>
     <type>bus</type>

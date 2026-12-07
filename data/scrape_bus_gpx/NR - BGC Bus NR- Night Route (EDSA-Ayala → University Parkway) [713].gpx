@@ -8,8 +8,16 @@
     <name>BGC Bus NR: Night Route (EDSA-Ayala → University Parkway)</name>
     <desc>type=bus, ref=NR, from=EDSA-Ayala, to=University Parkway, distance_km=8.23, osm_relation_id=11192396, biyahelink_id=713</desc>
   </metadata>
-  <wpt lat="14.549086" lon="121.029365"><name>EDSA-Ayala</name></wpt>
-  <wpt lat="14.551451" lon="121.057299"><name>University Parkway</name></wpt>
+  <wpt lat="14.549272" lon="121.029103"><name>Ayala Terminal</name></wpt>
+  <wpt lat="14.545469" lon="121.045832"><name>McKinley Parkway</name></wpt>
+  <wpt lat="14.549017" lon="121.047320"><name>The Fort</name></wpt>
+  <wpt lat="14.550223" lon="121.045424"><name>One/NEO</name></wpt>
+  <wpt lat="14.554238" lon="121.045817"><name>Bonifacio Stopover</name></wpt>
+  <wpt lat="14.554441" lon="121.043841"><name>Crescent Park West</name></wpt>
+  <wpt lat="14.553519" lon="121.048484"><name>HSBC</name></wpt>
+  <wpt lat="14.552887" lon="121.050107"><name>Globe Tower</name></wpt>
+  <wpt lat="14.551715" lon="121.051232"><name>NutriAsia</name></wpt>
+  <wpt lat="14.551504" lon="121.056888"><name>Market! Market! - Every Nation</name></wpt>
   <trk>
     <name>BGC Bus NR: Night Route (EDSA-Ayala → University Parkway)</name>
     <type>bus</type>

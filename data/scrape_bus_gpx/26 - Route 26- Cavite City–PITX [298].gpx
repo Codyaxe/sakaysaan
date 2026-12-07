@@ -8,8 +8,10 @@
     <name>Route 26: Cavite City–PITX</name>
     <desc>type=bus, ref=26, from=Cavite City, to=Parañaque Integrated Terminal Exchange, distance_km=26.1, osm_relation_id=9035426, biyahelink_id=298</desc>
   </metadata>
-  <wpt lat="14.487514" lon="120.895057"><name>Cavite City</name></wpt>
-  <wpt lat="14.510969" lon="120.991682"><name>Parañaque Integrated Terminal Exchange</name></wpt>
+  <wpt lat="14.487282" lon="120.894931"><name>Cavite City West</name></wpt>
+  <wpt lat="14.426158" lon="120.891703"><name>Vista Mall Kawit</name></wpt>
+  <wpt lat="14.447884" lon="120.915984"><name>Zeus</name></wpt>
+  <wpt lat="14.510969" lon="120.991682"><name>PITX</name></wpt>
   <trk>
     <name>Route 26: Cavite City–PITX</name>
     <type>bus</type>

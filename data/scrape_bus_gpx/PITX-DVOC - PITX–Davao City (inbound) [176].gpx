@@ -8,8 +8,10 @@
     <name>PITX–Davao City (inbound)</name>
     <desc>type=bus, ref=PITX-DVOC, from=Davao City, to=Parañaque Integrated Terminal Exchange, distance_km=1495.26, osm_relation_id=8202470, biyahelink_id=176</desc>
   </metadata>
-  <wpt lat="7.055344" lon="125.601158"><name>Davao City</name></wpt>
-  <wpt lat="14.510969" lon="120.991682"><name>Parañaque Integrated Terminal Exchange</name></wpt>
+  <wpt lat="7.055344" lon="125.601158"><name>Davao City Overland Transport Terminal</name></wpt>
+  <wpt lat="9.117288" lon="125.547680"><name>Cabadbaran City Land Transport Terminal</name></wpt>
+  <wpt lat="14.311175" lon="121.099747"><name>SRITT Arrivals</name></wpt>
+  <wpt lat="14.510969" lon="120.991682"><name>PITX</name></wpt>
   <trk>
     <name>PITX–Davao City (inbound)</name>
     <type>bus</type>

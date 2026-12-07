@@ -8,8 +8,11 @@
     <name>Bacoor (SoMo)–Makati CBD P2P (inbound)</name>
     <desc>type=bus, ref=BM, from=SoMo, to=Trasierra, distance_km=36.04, osm_relation_id=8676820, biyahelink_id=258</desc>
   </metadata>
-  <wpt lat="14.385402" lon="120.978940"><name>SoMo</name></wpt>
-  <wpt lat="14.552046" lon="121.018305"><name>Trasierra</name></wpt>
+  <wpt lat="14.385402" lon="120.978940"><name>SoMo Departures</name></wpt>
+  <wpt lat="14.552529" lon="121.023338"><name>Landmark</name></wpt>
+  <wpt lat="14.557494" lon="121.020315"><name>Paseo de Roxas</name></wpt>
+  <wpt lat="14.575226" lon="121.019265"><name>Circuit Makati</name></wpt>
+  <wpt lat="14.551876" lon="121.018354"><name>Trasierra</name></wpt>
   <trk>
     <name>Bacoor (SoMo)–Makati CBD P2P (inbound)</name>
     <type>bus</type>

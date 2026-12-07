@@ -8,8 +8,14 @@
     <name>ArcoVia City–Tabaco City</name>
     <desc>type=bus, from=ArcoVia Transport Hub, to=Tabaco Port, distance_km=518.12, osm_relation_id=18016447, biyahelink_id=1368</desc>
   </metadata>
-  <wpt lat="14.577670" lon="121.076764"><name>ArcoVia Transport Hub</name></wpt>
-  <wpt lat="13.370817" lon="123.722686"><name>Tabaco Port</name></wpt>
+  <wpt lat="14.577670" lon="121.076764"><name>ArcoVia City Transport Hub</name></wpt>
+  <wpt lat="14.186783" lon="121.136376"><name>Turbina</name></wpt>
+  <wpt lat="14.067445" lon="121.301084"><name>San Pablo City Central Terminal</name></wpt>
+  <wpt lat="13.957920" lon="121.617727"><name>Lucena City Arrivals</name></wpt>
+  <wpt lat="13.957962" lon="121.616796"><name>Lucena City Departures</name></wpt>
+  <wpt lat="13.619357" lon="123.189521"><name>Bicol Central Station</name></wpt>
+  <wpt lat="13.143209" lon="123.745729"><name>Legazpi City Grand Central Terminal</name></wpt>
+  <wpt lat="13.370172" lon="123.721598"><name>Tabaco City Integrated Central Terminal</name></wpt>
   <trk>
     <name>ArcoVia City–Tabaco City</name>
     <type>bus</type>

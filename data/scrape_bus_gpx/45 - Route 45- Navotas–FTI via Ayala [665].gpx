@@ -8,8 +8,17 @@
     <name>Route 45: Navotas–FTI via Ayala</name>
     <desc>type=bus, ref=45, from=FTI, to=LRT Gil Puyat Station, distance_km=11.75, osm_relation_id=11115718, biyahelink_id=665</desc>
   </metadata>
-  <wpt lat="14.506247" lon="121.042046"><name>FTI</name></wpt>
-  <wpt lat="14.553610" lon="120.994234"><name>LRT Gil Puyat Station</name></wpt>
+  <wpt lat="14.506117" lon="121.042413"><name>Arca South Transport Terminal</name></wpt>
+  <wpt lat="14.549154" lon="121.028350"><name>Ayala</name></wpt>
+  <wpt lat="14.552865" lon="121.027044"><name>Ayala Center</name></wpt>
+  <wpt lat="14.555717" lon="121.023053"><name>Makati Stock Exchange</name></wpt>
+  <wpt lat="14.557494" lon="121.020315"><name>Paseo de Roxas</name></wpt>
+  <wpt lat="14.559609" lon="121.017055"><name>Salcedo Village</name></wpt>
+  <wpt lat="14.559817" lon="121.011247"><name>Chino Roces</name></wpt>
+  <wpt lat="14.558288" lon="121.008246"><name>Buendia Crossing</name></wpt>
+  <wpt lat="14.555452" lon="121.001745"><name>Bautista</name></wpt>
+  <wpt lat="14.554743" lon="120.998844"><name>Gil Puyat &amp; Dominga</name></wpt>
+  <wpt lat="14.553812" lon="120.995084"><name>Gil Puyat &amp; Leveriza</name></wpt>
   <trk>
     <name>Route 45: Navotas–FTI via Ayala</name>
     <type>bus</type>

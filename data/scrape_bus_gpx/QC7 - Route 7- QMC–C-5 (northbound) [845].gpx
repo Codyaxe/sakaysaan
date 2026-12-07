@@ -8,8 +8,18 @@
     <name>Route 7: QMC–C-5 (northbound)</name>
     <desc>type=bus, ref=QC7, from=C-5/Ortigas Extension, to=Quezon City Hall/NHA, distance_km=10.56, osm_relation_id=11973606, biyahelink_id=845</desc>
   </metadata>
-  <wpt lat="14.591961" lon="121.079853"><name>C-5/Ortigas Extension</name></wpt>
-  <wpt lat="14.649112" lon="121.051525"><name>Quezon City Hall/NHA</name></wpt>
+  <wpt lat="14.591961" lon="121.079853"><name>Ortigas East Terminal</name></wpt>
+  <wpt lat="14.591808" lon="121.079827"><name>Ortigas East</name></wpt>
+  <wpt lat="14.601877" lon="121.079433"><name>Green Meadows Avenue</name></wpt>
+  <wpt lat="14.609947" lon="121.076457"><name>Richmond Drive</name></wpt>
+  <wpt lat="14.618582" lon="121.072049"><name>Bonny Serrano</name></wpt>
+  <wpt lat="14.623282" lon="121.074259"><name>Quirino Memorial Medical Center</name></wpt>
+  <wpt lat="14.626919" lon="121.074281"><name>Katipunan</name></wpt>
+  <wpt lat="14.626929" lon="121.074364"><name>Katipunan Flyover</name></wpt>
+  <wpt lat="14.637063" lon="121.074608"><name>ADMU Gate 2</name></wpt>
+  <wpt lat="14.646968" lon="121.074571"><name>Santa Maria della Strada Parish</name></wpt>
+  <wpt lat="14.647793" lon="121.064972"><name>Krus na Ligas</name></wpt>
+  <wpt lat="14.649112" lon="121.051525"><name>QMC Interchange</name></wpt>
   <trk>
     <name>Route 7: QMC–C-5 (northbound)</name>
     <type>bus</type>

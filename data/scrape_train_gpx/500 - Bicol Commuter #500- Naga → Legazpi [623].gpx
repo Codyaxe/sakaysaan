@@ -8,8 +8,14 @@
     <name>Bicol Commuter #500: Naga → Legazpi</name>
     <desc>type=train, ref=500, from=Naga, to=Legazpi, distance_km=101.47, osm_relation_id=10976183, biyahelink_id=623</desc>
   </metadata>
-  <wpt lat="13.617855" lon="123.184683"><name>Naga</name></wpt>
-  <wpt lat="13.151611" lon="123.750197"><name>Legazpi</name></wpt>
+  <wpt lat="13.619544" lon="123.185918"><name>Naga</name></wpt>
+  <wpt lat="13.555013" lon="123.272196"><name>Pili</name></wpt>
+  <wpt lat="13.419505" lon="123.409563"><name>Iriga</name></wpt>
+  <wpt lat="13.290029" lon="123.491956"><name>Polangui</name></wpt>
+  <wpt lat="13.242510" lon="123.541119"><name>Ligao</name></wpt>
+  <wpt lat="13.190088" lon="123.615432"><name>Travesia Guinobatan</name></wpt>
+  <wpt lat="13.150819" lon="123.715957"><name>Daraga</name></wpt>
+  <wpt lat="13.151575" lon="123.751603"><name>Legazpi</name></wpt>
   <trk>
     <name>Bicol Commuter #500: Naga → Legazpi</name>
     <type>train</type>

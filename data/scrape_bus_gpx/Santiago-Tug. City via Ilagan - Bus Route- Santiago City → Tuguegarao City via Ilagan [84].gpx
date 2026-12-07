@@ -8,8 +8,9 @@
     <name>Bus Route: Santiago City → Tuguegarao City via Ilagan</name>
     <desc>type=bus, ref=Santiago-Tug. City via Ilagan, from=Cauayan, to=Tuguegarao, distance_km=152.94, osm_relation_id=3901902, biyahelink_id=84</desc>
   </metadata>
-  <wpt lat="16.689056" lon="121.556397"><name>Cauayan</name></wpt>
-  <wpt lat="17.633816" lon="121.737209"><name>Tuguegarao</name></wpt>
+  <wpt lat="16.689621" lon="121.556287"><name>Santiago City Integrated Bus Terminal</name></wpt>
+  <wpt lat="16.975054" lon="121.772403"><name>Cauayan-Reina Mercedes Boundary</name></wpt>
+  <wpt lat="17.633988" lon="121.736371"><name>Tuguegarao Transport Terminal</name></wpt>
   <trk>
     <name>Bus Route: Santiago City → Tuguegarao City via Ilagan</name>
     <type>bus</type>

@@ -8,8 +8,13 @@
     <name>Route 15: BGC–Pacita Complex via Susana Heights Exit</name>
     <desc>type=bus, ref=15, from=Pacita Complex, to=Bonifacio Global City, distance_km=30.65, osm_relation_id=12371984, biyahelink_id=864</desc>
   </metadata>
-  <wpt lat="14.347271" lon="121.064566"><name>Pacita Complex</name></wpt>
-  <wpt lat="14.548678" lon="121.056457"><name>Bonifacio Global City</name></wpt>
+  <wpt lat="14.347135" lon="121.064664"><name>Pacita Complex Bus Terminal</name></wpt>
+  <wpt lat="14.371057" lon="121.049653"><name>Villa Carolina I</name></wpt>
+  <wpt lat="14.376657" lon="121.047038"><name>Tunasan Intersection</name></wpt>
+  <wpt lat="14.381626" lon="121.044712"><name>Santo Niño Village</name></wpt>
+  <wpt lat="14.387204" lon="121.044613"><name>Susana Heights Exit</name></wpt>
+  <wpt lat="14.555801" lon="121.062332"><name>C-5–Kalayaan</name></wpt>
+  <wpt lat="14.548874" lon="121.056361"><name>Market! Market!</name></wpt>
   <trk>
     <name>Route 15: BGC–Pacita Complex via Susana Heights Exit</name>
     <type>bus</type>

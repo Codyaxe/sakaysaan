@@ -8,8 +8,10 @@
     <name>PITX–San Juan, Batangas (outbound)</name>
     <desc>type=bus, ref=PITX-SJBT, from=Parañaque Integrated Terminal Exchange, to=San Juan, Batangas, distance_km=122.88, osm_relation_id=10736930, biyahelink_id=567</desc>
   </metadata>
-  <wpt lat="14.509534" lon="120.991328"><name>Parañaque Integrated Terminal Exchange</name></wpt>
-  <wpt lat="13.825686" lon="121.391745"><name>San Juan, Batangas</name></wpt>
+  <wpt lat="14.509534" lon="120.991328"><name>PITX</name></wpt>
+  <wpt lat="13.818301" lon="121.132785"><name>Ibaan Bayan</name></wpt>
+  <wpt lat="13.845372" lon="121.206360"><name>Rosario Munisipyo</name></wpt>
+  <wpt lat="13.825752" lon="121.391745"><name>ALPS San Juan</name></wpt>
   <trk>
     <name>PITX–San Juan, Batangas (outbound)</name>
     <type>bus</type>

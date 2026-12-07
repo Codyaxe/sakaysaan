@@ -8,8 +8,26 @@
     <name>Route 33: Starmall SJDM–North EDSA</name>
     <desc>type=bus, ref=33, from=North EDSA, to=Starmall SJDM, distance_km=14.96, osm_relation_id=9552779, biyahelink_id=367</desc>
   </metadata>
-  <wpt lat="14.655973" lon="121.028987"><name>North EDSA</name></wpt>
-  <wpt lat="14.734781" lon="121.056358"><name>Starmall SJDM</name></wpt>
+  <wpt lat="14.656218" lon="121.028993"><name>SM City North EDSA</name></wpt>
+  <wpt lat="14.659369" lon="121.019987"><name>Abra Street</name></wpt>
+  <wpt lat="14.663545" lon="121.022576"><name>Shorthorn Street</name></wpt>
+  <wpt lat="14.665262" lon="121.029574"><name>Senatorial Drive</name></wpt>
+  <wpt lat="14.669154" lon="121.033144"><name>Metro North Medical Center and Hospital</name></wpt>
+  <wpt lat="14.677533" lon="121.032263"><name>Tandang Sora Intersection</name></wpt>
+  <wpt lat="14.682023" lon="121.032147"><name>D. Muñoz Street</name></wpt>
+  <wpt lat="14.688691" lon="121.030508"><name>Old Sauyo Road</name></wpt>
+  <wpt lat="14.691019" lon="121.028350"><name>Quirino–Mindanao Avenue</name></wpt>
+  <wpt lat="14.693062" lon="121.030134"><name>Don Julio Gregorio Street</name></wpt>
+  <wpt lat="14.696958" lon="121.032775"><name>T. Carreon Street</name></wpt>
+  <wpt lat="14.701542" lon="121.035552"><name>Rockville Avenue</name></wpt>
+  <wpt lat="14.707182" lon="121.038834"><name>SM City Novaliches</name></wpt>
+  <wpt lat="14.716713" lon="121.040397"><name>Novaliches Elementary School</name></wpt>
+  <wpt lat="14.721824" lon="121.040324"><name>Novaliches Plaza Mall</name></wpt>
+  <wpt lat="14.729105" lon="121.042889"><name>Greenfield Subdivision</name></wpt>
+  <wpt lat="14.731911" lon="121.049213"><name>Zabarte–Sacred Heart Intersection</name></wpt>
+  <wpt lat="14.733784" lon="121.055597"><name>Landers Fairview</name></wpt>
+  <wpt lat="14.727142" lon="121.058599"><name>Toyota Fairview</name></wpt>
+  <wpt lat="14.734972" lon="121.056612"><name>SM City Fairview</name></wpt>
   <trk>
     <name>Route 33: Starmall SJDM–North EDSA</name>
     <type>bus</type>

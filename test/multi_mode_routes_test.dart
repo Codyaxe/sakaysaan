@@ -2144,6 +2144,17 @@ void main() {
         list.sort((a, b) => a.stopOrder.compareTo(b.stopOrder));
       }
 
+      // Guard against regressions back to 2-endpoint OSM routes:
+      // LRT Line 1 and EDSA Carousel must keep their OSM intermediate stops.
+      final lrt1Stops = stopsByRouteId['route_light_rail_159'] ?? const [];
+      final edsaStops = stopsByRouteId['route_bus_363'] ?? const [];
+      expect(lrt1Stops.length, greaterThan(10));
+      expect(edsaStops.length, greaterThan(10));
+      expect(
+        lrt1Stops.any((s) => s.stopName.trim() == '/'),
+        isFalse,
+      );
+
       final geomStore = AssetRouteGeometryStore(
         loadString: (path) => File(path).readAsString(),
       );

@@ -8,8 +8,11 @@
     <name>BGC Bus LX: Lower West Express</name>
     <desc>type=bus, ref=LX, from=EDSA-Ayala, to=Fort Victoria, distance_km=6.42, osm_relation_id=6821217, biyahelink_id=141</desc>
   </metadata>
-  <wpt lat="14.549347" lon="121.028998"><name>EDSA-Ayala</name></wpt>
-  <wpt lat="14.545083" lon="121.045436"><name>Fort Victoria</name></wpt>
+  <wpt lat="14.549272" lon="121.029103"><name>Ayala Terminal</name></wpt>
+  <wpt lat="14.545469" lon="121.045832"><name>McKinley Parkway</name></wpt>
+  <wpt lat="14.549017" lon="121.047320"><name>The Fort</name></wpt>
+  <wpt lat="14.550223" lon="121.045424"><name>One/NEO</name></wpt>
+  <wpt lat="14.547574" lon="121.045979"><name>Fort Victoria</name></wpt>
   <trk>
     <name>BGC Bus LX: Lower West Express</name>
     <type>bus</type>

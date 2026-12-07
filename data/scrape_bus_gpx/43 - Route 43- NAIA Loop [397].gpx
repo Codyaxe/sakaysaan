@@ -9,7 +9,10 @@
     <desc>type=bus, ref=43, from=PITX, to=NAIA, distance_km=17.68, osm_relation_id=9965055, biyahelink_id=397</desc>
   </metadata>
   <wpt lat="14.510814" lon="120.991660"><name>PITX</name></wpt>
-  <wpt lat="14.510814" lon="120.991660"><name>NAIA</name></wpt>
+  <wpt lat="14.510005" lon="121.009435"><name>MIAA Complex</name></wpt>
+  <wpt lat="14.508084" lon="121.004532"><name>NAIA Terminal 1</name></wpt>
+  <wpt lat="14.509294" lon="120.991315"><name>PITX LRT Station</name></wpt>
+  <wpt lat="14.510896" lon="120.991188"><name>PITX</name></wpt>
   <trk>
     <name>Route 43: NAIA Loop</name>
     <type>bus</type>

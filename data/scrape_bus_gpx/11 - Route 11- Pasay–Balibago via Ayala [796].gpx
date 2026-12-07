@@ -8,8 +8,17 @@
     <name>Route 11: Pasay–Balibago via Ayala</name>
     <desc>type=bus, ref=11, from=Balibago Complex, to=Pasay, distance_km=40.32, osm_relation_id=11545320, biyahelink_id=796</desc>
   </metadata>
-  <wpt lat="14.293578" lon="121.104301"><name>Balibago Complex</name></wpt>
-  <wpt lat="14.555639" lon="120.996849"><name>Pasay</name></wpt>
+  <wpt lat="14.293667" lon="121.104322"><name>Balibago Complex Bus Terminal</name></wpt>
+  <wpt lat="14.310568" lon="121.100000"><name>SRITT</name></wpt>
+  <wpt lat="14.549154" lon="121.028350"><name>Ayala</name></wpt>
+  <wpt lat="14.552865" lon="121.027044"><name>Ayala Center</name></wpt>
+  <wpt lat="14.555717" lon="121.023053"><name>Makati Stock Exchange</name></wpt>
+  <wpt lat="14.557494" lon="121.020315"><name>Paseo de Roxas</name></wpt>
+  <wpt lat="14.559609" lon="121.017055"><name>Salcedo Village</name></wpt>
+  <wpt lat="14.561235" lon="121.014542"><name>Ayala Avenue</name></wpt>
+  <wpt lat="14.559817" lon="121.011247"><name>Chino Roces</name></wpt>
+  <wpt lat="14.558288" lon="121.008246"><name>Buendia Crossing</name></wpt>
+  <wpt lat="14.555282" lon="120.997001"><name>LRT Gil Puyat Station</name></wpt>
   <trk>
     <name>Route 11: Pasay–Balibago via Ayala</name>
     <type>bus</type>

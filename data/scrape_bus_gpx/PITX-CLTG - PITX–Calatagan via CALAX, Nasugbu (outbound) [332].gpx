@@ -8,8 +8,9 @@
     <name>PITX–Calatagan via CALAX, Nasugbu (outbound)</name>
     <desc>type=bus, ref=PITX-CLTG, from=Parañaque Integrated Terminal Exchange, to=Calatagan, distance_km=137.99, osm_relation_id=9332901, biyahelink_id=332</desc>
   </metadata>
-  <wpt lat="14.509534" lon="120.991328"><name>Parañaque Integrated Terminal Exchange</name></wpt>
-  <wpt lat="13.828563" lon="120.629448"><name>Calatagan</name></wpt>
+  <wpt lat="14.509534" lon="120.991328"><name>PITX</name></wpt>
+  <wpt lat="14.050397" lon="120.650282"><name>Nasugbu Rotonda</name></wpt>
+  <wpt lat="13.828612" lon="120.629308"><name>Calatagan Bus Terminal</name></wpt>
   <trk>
     <name>PITX–Calatagan via CALAX, Nasugbu (outbound)</name>
     <type>bus</type>

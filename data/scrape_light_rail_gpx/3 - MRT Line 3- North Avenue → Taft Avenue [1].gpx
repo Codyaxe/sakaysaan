@@ -8,8 +8,19 @@
     <name>MRT Line 3: North Avenue → Taft Avenue</name>
     <desc>type=light_rail, ref=3, from=North Avenue, to=Taft Avenue, distance_km=16.91, osm_relation_id=109159, biyahelink_id=1</desc>
   </metadata>
-  <wpt lat="14.654959" lon="121.030477"><name>North Avenue</name></wpt>
-  <wpt lat="14.537804" lon="121.003389"><name>Taft Avenue</name></wpt>
+  <wpt lat="14.651694" lon="121.032633"><name>North Avenue</name></wpt>
+  <wpt lat="14.642449" lon="121.038645"><name>Quezon Avenue</name></wpt>
+  <wpt lat="14.635333" lon="121.043275"><name>GMA Kamuning</name></wpt>
+  <wpt lat="14.619478" lon="121.051057"><name>Araneta Center - Cubao</name></wpt>
+  <wpt lat="14.607541" lon="121.056574"><name>Santolan-Annapolis</name></wpt>
+  <wpt lat="14.587341" lon="121.056519"><name>Ortigas</name></wpt>
+  <wpt lat="14.581102" lon="121.053408"><name>Shaw Boulevard</name></wpt>
+  <wpt lat="14.573093" lon="121.047644"><name>Boni</name></wpt>
+  <wpt lat="14.566719" lon="121.045438"><name>Guadalupe</name></wpt>
+  <wpt lat="14.553952" lon="121.033684"><name>Buendia</name></wpt>
+  <wpt lat="14.548755" lon="121.027540"><name>Ayala</name></wpt>
+  <wpt lat="14.541743" lon="121.019050"><name>Magallanes</name></wpt>
+  <wpt lat="14.537597" lon="121.001890"><name>Taft Avenue</name></wpt>
   <trk>
     <name>MRT Line 3: North Avenue → Taft Avenue</name>
     <type>light_rail</type>
